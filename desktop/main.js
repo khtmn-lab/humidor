@@ -1,5 +1,5 @@
 // PC-App (Electron): öffnet die Humidor-App in einem eigenen Fenster.
-const { app, BrowserWindow, shell } = require("electron");
+const { app, BrowserWindow, shell, session } = require("electron");
 const path = require("path");
 
 // Sobald die Handy-Website online ist, hier ihre Adresse eintragen.
@@ -26,5 +26,6 @@ function createWindow() {
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: "deny" }; });
 }
 
-app.whenReady().then(createWindow);
+// Beim Start den Zwischenspeicher leeren, damit immer die neueste Version der Website geladen wird
+app.whenReady().then(() => session.defaultSession.clearCache()).then(createWindow);
 app.on("window-all-closed", () => app.quit());
