@@ -260,6 +260,37 @@ svg.cigsvg{display:block;height:auto;overflow:visible;filter:drop-shadow(0 2px 2
   .stats-top .brandcard{height:0;min-height:100%;overflow:auto}
 }
 
+/* Sterne mit halben Schritten */
+.starbar{position:relative;display:inline-block;color:var(--line);letter-spacing:1px;white-space:nowrap;line-height:1}
+.starbar::before{content:"★★★★★";position:absolute;left:0;top:0;width:var(--p);overflow:hidden;color:var(--brass);letter-spacing:1px}
+.rate small{color:var(--mute);font-size:12px;margin-left:4px}
+.stars{align-items:center;border-radius:8px}
+.stars:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.star.half{background:linear-gradient(90deg,var(--brass) 50%,var(--line) 50%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.rateval{margin-left:10px;font:600 14px var(--sans);color:var(--ink)}
+.hint{display:block;color:var(--mute);font-size:12px;font-weight:400;margin-top:2px}
+.lbl .hint{display:inline;margin-left:6px}
+
+/* Geschmacks-Rad */
+.radar{display:block;width:100%;max-width:360px;height:auto;margin:0 auto}
+.radar .rg{fill:none;stroke:var(--line);stroke-width:1}
+.radar .ra{stroke:var(--line);stroke-width:1}
+.radar .rv{fill:color-mix(in srgb,var(--brass) 35%,transparent);stroke:var(--brass);stroke-width:2;stroke-linejoin:round}
+.radar .rp{fill:var(--brass)}
+.radar .rl{fill:var(--mute);font:500 11px var(--sans)}
+.radar .rl.on{fill:var(--ink);font-weight:600}
+.radar.edit{cursor:crosshair;touch-action:manipulation}
+.flavor{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px;align-items:center;margin-top:6px}
+.flavrows{display:grid;gap:4px}
+.frow{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--ink)}
+.fdots{display:flex;gap:3px}
+.fdot{width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:transparent;cursor:pointer;padding:0}
+.fdot.on{background:var(--brass);border-color:var(--brass)}
+@media(max-width:560px){.flavor{grid-template-columns:minmax(0,1fr)}}
+.entry{grid-template-columns:6.5em minmax(0,1fr) auto}
+.entry-wheel{width:210px}
+@media(max-width:760px){.entry{grid-template-columns:minmax(0,1fr)}.entry-wheel{width:100%;max-width:280px;margin:0 auto}}
+
 /* Weltkarte */
 .mapcard{margin-bottom:16px}
 .maphead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
