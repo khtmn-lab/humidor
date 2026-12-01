@@ -1,0 +1,152 @@
+/* Mein Humidor: Mitternachtsblau und Gold.
+   Farben ändern: einfach die Werte unter :root anpassen. */
+:root{
+  color-scheme:dark;
+  --bg:#0a1122;          /* Hintergrund */
+  --ink:#efe8d6;         /* Textfarbe */
+  --mute:#9ba7c0;        /* gedämpfter Text */
+  --line:#223154;        /* Linien und Ränder */
+  --panel:#101a31;       /* Flächen, Eingabefelder */
+  --card:#111c37;        /* Karten */
+  --navy:#0d1a38;--navy2:#1a2d5a;
+  --gold:#d4af37;--gold2:#f0d78a;--goldink:#1a1405;
+  --danger:#f08a80;
+  --tabh:64px;
+  --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-t:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;background:radial-gradient(1200px 600px at 50% -200px,#16254a 0,transparent 70%),var(--bg);background-color:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+.wrap{padding-left:max(16px,4vw,env(safe-area-inset-left,0px));padding-right:max(16px,4vw,env(safe-area-inset-right,0px));max-width:1240px;margin:0 auto}
+.muted{color:var(--mute)}
+
+/* Kopfleiste */
+.appbar{background:linear-gradient(135deg,var(--navy),var(--navy2));border-bottom:1px solid color-mix(in srgb,var(--gold) 45%,transparent);position:relative;overflow:hidden;padding-top:var(--safe-t)}
+.appbar::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(212,175,55,.05) 0 1px,transparent 1px 14px);pointer-events:none}
+.appbar-in{position:relative;z-index:1;display:flex;align-items:center;gap:16px;max-width:1240px;margin:0 auto;padding:18px max(16px,4vw)}
+h1{font:700 clamp(24px,4.6vw,40px)/1.1 Cinzel,Georgia,serif;letter-spacing:.06em;margin:0;margin-right:auto;background:linear-gradient(180deg,var(--gold2),var(--gold) 60%,#a8821f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.figs{display:flex;gap:22px}
+.fig1{text-align:right}
+.fig1 b{display:block;font:600 28px/1 "Cormorant Garamond",Georgia,serif;color:var(--gold2);white-space:nowrap}
+.fig1 span{font:500 10px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#b9c3d8;white-space:nowrap}
+.iconbtn{background:rgba(255,255,255,.04);border:1px solid color-mix(in srgb,var(--gold) 35%,transparent);color:var(--gold2);border-radius:50%;width:42px;height:42px;display:grid;place-items:center;cursor:pointer;flex:none}
+
+/* Reiter: am Handy unten, am PC oben */
+.tabs{display:flex;justify-content:center;gap:6px;max-width:1240px;margin:0 auto;padding:14px max(16px,4vw) 0}
+.tabs button{display:flex;align-items:center;gap:8px;background:transparent;border:1px solid transparent;color:var(--mute);font:500 13px Cinzel,Georgia,serif;letter-spacing:.08em;padding:10px 18px;border-radius:999px;cursor:pointer;min-height:44px}
+.tabs svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tabs button[aria-selected=true]{color:var(--gold);border-color:color-mix(in srgb,var(--gold) 50%,transparent);background:color-mix(in srgb,var(--gold) 8%,transparent)}
+main{padding-block:18px calc(110px + var(--safe-b))}
+
+@media (max-width:760px){
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;margin:0;max-width:none;justify-content:space-around;gap:0;padding:6px 8px calc(6px + var(--safe-b));background:color-mix(in srgb,#070d1b 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+  .tabs button{flex-direction:column;gap:2px;font-size:10px;padding:6px 10px;border:0;border-radius:12px;flex:1}
+  .tabs button[aria-selected=true]{background:transparent}
+  .tabs svg{width:24px;height:24px}
+  .fab{bottom:calc(var(--tabh) + 18px + var(--safe-b))!important}
+}
+
+/* Plus-Knopf */
+.fab{position:fixed;right:max(18px,4vw);bottom:calc(26px + var(--safe-b));z-index:21;width:60px;height:60px;border-radius:50%;border:0;cursor:pointer;color:var(--goldink);background:linear-gradient(180deg,var(--gold2),var(--gold));box-shadow:0 10px 30px rgba(0,0,0,.5),0 0 0 4px color-mix(in srgb,var(--gold) 18%,transparent);display:grid;place-items:center}
+.fab:active{transform:scale(.96)}
+
+/* Suchleiste */
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.bar input,.bar select{font:16px Inter,sans-serif;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);min-height:44px}
+.bar input{flex:1 1 200px}
+
+/* Knöpfe */
+.btn{font:600 15px Inter,sans-serif;border-radius:12px;padding:10px 16px;min-height:44px;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink);white-space:nowrap}
+.btn:hover{border-color:var(--gold)}
+.btn.pri{background:linear-gradient(180deg,var(--gold2),var(--gold));color:var(--goldink);border-color:var(--gold)}
+.btn.ghost{background:transparent}
+.btn.sm{padding:6px 14px;min-height:38px;font-size:14px}
+.btn.del{color:var(--danger)}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,.tabs button:focus-visible,.star:focus-visible,.ccard:focus-visible,.fab:focus-visible,.iconbtn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+/* Zigarren-Karten */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.ccard{background:linear-gradient(160deg,#13203f,#0d162c);border:1px solid var(--line);border-radius:18px;padding:16px 16px 14px;display:grid;gap:12px;cursor:pointer;transition:border-color .2s,transform .2s}
+.ccard:hover{border-color:color-mix(in srgb,var(--gold) 55%,transparent)}
+.ccard.out{opacity:.6}
+.ctop{display:flex;align-items:flex-start;gap:12px}
+.cname{margin-right:auto}
+.cname b{display:block;font:600 22px/1.15 "Cormorant Garamond",Georgia,serif}
+.cname small{display:block;color:var(--mute);font-size:13px;letter-spacing:.04em}
+.qty{font:700 30px/1 "Cormorant Garamond",Georgia,serif;color:var(--gold2);white-space:nowrap}
+.qty small{font:500 10px Inter;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);display:block;text-align:right}
+.tray{height:30px;display:flex;align-items:center}
+.cig{position:relative;border-radius:3px 999px 999px 3px;box-shadow:inset 0 -3px 4px rgba(0,0,0,.28),inset 0 2px 2px rgba(255,255,255,.18)}
+.cig i{position:absolute;top:0;bottom:0;width:9%;max-width:16px;min-width:6px;right:16%;background:linear-gradient(180deg,#f0cf6a,var(--gold) 50%,#9c7617);border-radius:1px}
+.cfoot{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.dim{font-size:13px;color:var(--mute)}
+.rate{color:var(--gold);white-space:nowrap;font-size:14px}
+@media(prefers-reduced-motion:no-preference){.cig{transition:width .3s}}
+
+.empty{text-align:center;padding:56px 16px;color:var(--mute);border:1px dashed var(--line);border-radius:18px}
+.empty .cig{margin:0 auto 18px}
+.empty h2{font:600 28px "Cormorant Garamond",Georgia,serif;color:var(--ink);margin:0 0 12px}
+
+/* Tagebuch */
+.log{display:grid;gap:12px}
+.entry{border:1px solid var(--line);border-radius:18px;padding:14px 16px;background:var(--card);display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;cursor:pointer}
+.entry:hover{border-color:color-mix(in srgb,var(--gold) 55%,transparent)}
+.date{font:600 13px Inter;color:var(--gold);white-space:nowrap;padding-top:4px;letter-spacing:.04em}
+.entry h3{margin:0;font:600 22px/1.2 "Cormorant Garamond",Georgia,serif}
+.entry p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.meta{color:var(--mute);font-size:14px;margin-top:2px}
+@media(max-width:560px){.entry{grid-template-columns:minmax(0,1fr)}.entry .date{padding:0}}
+
+/* Statistik */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16em),1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:18px;padding:16px;background:var(--card)}
+.card h3{margin:0 0 10px;font:600 22px "Cormorant Garamond",Georgia,serif;color:var(--gold2)}
+.hb{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.hb .tr{height:10px;background:var(--line);border-radius:6px;overflow:hidden}
+.hb .tr span{display:block;height:100%;background:linear-gradient(90deg,#a8821f,var(--gold))}
+.hb em{font-style:normal;white-space:nowrap;font-variant-numeric:tabular-nums}
+.note{color:var(--mute);font-size:14px;margin:14px 0 0}
+.warn{background:color-mix(in srgb,var(--danger) 14%,var(--bg));border-radius:12px;padding:10px 14px;margin-bottom:14px}
+
+/* Fenster (Dialoge) */
+dialog{border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);border-radius:20px;padding:0;width:min(640px,calc(100vw - 20px));max-height:calc(100svh - 20px);background:linear-gradient(180deg,#121d38,var(--bg));color:var(--ink);box-shadow:0 24px 70px rgba(0,0,0,.6)}
+dialog::backdrop{background:rgba(4,8,20,.72);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+dialog form{padding:20px}
+dialog h2{margin:0 0 14px;font:700 22px Cinzel,Georgia,serif;letter-spacing:.04em;color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid .full{grid-column:1/-1}
+@media(max-width:560px){.grid{grid-template-columns:minmax(0,1fr)}}
+label,.lbl{display:grid;gap:4px;font-size:14px;font-weight:500;color:var(--mute)}
+label.check{display:flex;align-items:center;gap:10px;color:var(--ink)}
+label.check input{width:20px;height:20px;accent-color:var(--gold)}
+label input,label select,label textarea{font:16px Inter,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);width:100%}
+label input:focus,label select:focus,label textarea:focus,.bar input:focus,.bar select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 30%,transparent)}
+textarea{min-height:90px;resize:vertical}
+.stars{display:flex;gap:2px}
+.star{background:none;border:0;font-size:30px;line-height:1;cursor:pointer;color:var(--line);padding:4px;min-width:40px;min-height:44px}
+.star.on{color:var(--gold)}
+.acts{display:flex;justify-content:space-between;gap:10px;margin-top:18px;flex-wrap:wrap}
+.acts div{display:flex;gap:10px;flex-wrap:wrap}
+.preview{grid-column:1/-1;height:34px;display:flex;align-items:center;border:1px dashed var(--line);border-radius:12px;padding:0 10px}
+
+/* Anmeldung */
+.login{min-height:100vh;display:grid;place-items:center;padding:24px 16px}
+.login-card{width:min(400px,100%);display:grid;gap:14px;background:linear-gradient(180deg,#121d38,#0c152b);border:1px solid color-mix(in srgb,var(--gold) 40%,transparent);border-radius:22px;padding:28px 22px;box-shadow:0 30px 80px rgba(0,0,0,.55)}
+.login-card h1{margin:0 auto 6px;text-align:center}
+.login-logo{margin:0 auto;border-radius:18px}
+.l-msg{font-size:14px;color:var(--gold2);min-height:1.2em}
+.l-msg.err{color:var(--danger)}
+
+/* Handy: kompakte Kopfleiste und Suchleiste */
+@media (max-width:760px){
+  .figs{gap:14px}.fig1 b{font-size:22px}.fig1 span{font-size:9px;letter-spacing:.1em}
+  .fig1+.fig1{display:none}
+  .appbar-in{padding-block:14px;gap:12px}
+  .appbar h1{font-size:22px;white-space:nowrap;letter-spacing:.03em}
+  .bar input{flex:1 1 100%}
+  .bar select,.bar .btn{flex:1 1 0;min-width:0}
+}
