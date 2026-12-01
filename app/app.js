@@ -7,8 +7,8 @@ const FORMATS=[["Petit Corona",117,42],["Corona",142,42],["Corona Gorda",143,46]
 const WRAPPERS=[["Claro","#c79a62"],["Connecticut","#b98852"],["Natural","#a26d3d"],["Colorado","#8b4f2a"],["Habano","#7a4426"],["Corojo","#74401f"],["Maduro","#4b2c1a"],["Oscuro","#2c1b12"]];
 const WCOL=Object.fromEntries(WRAPPERS);
 
-const S={cigars:[],smokes:[],tab:"humidor",q:"",sort:"brand",hideZero:false,loaded:false,err:null,user:null};
-let sb=null,editC=null,editS=null,rating=0;
+const S={cigars:[],smokes:[],tab:"humidor",q:"",sort:"brand",hideZero:false,loaded:false,err:null,user:null,photoUrls:{}};
+let sb=null,editC=null,editS=null,rating=0,photoFile=null,photoRemoved=false;
 
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -39,9 +39,42 @@ const DB={
   },
   async remove(table,id){const res=await sb.from(table).delete().eq("id",id);if(res.error)throw res.error}
 };
+
+/* ---------- Fotos (privater Speicher "photos", Ordner = Nutzer-ID) ---------- */
+const PHOTO_MAX=1200,PHOTO_QUALITY=.82;
+function shrinkImage(file){
+  return new Promise((res,rej)=>{
+    const img=new Image(),url=URL.createObjectURL(file);
+    img.onload=()=>{
+      const k=Math.min(1,PHOTO_MAX/Math.max(img.naturalWidth,img.naturalHeight));
+      const c=document.createElement("canvas");c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+      c.toBlob(b=>b?res(b):rej(new Error("Bild konnte nicht verarbeitet werden")),"image/jpeg",PHOTO_QUALITY);
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error("Dieses Bildformat wird nicht unterstützt"))};
+    img.src=url;
+  });
+}
+const Photos={
+  async upload(file){
+    const blob=await shrinkImage(file);
+    const path=`${S.user.id}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;
+    const {error}=await sb.storage.from("photos").upload(path,blob,{contentType:"image/jpeg",upsert:false});
+    if(error)throw error;
+    return path;
+  },
+  async remove(path){if(path){const {error}=await sb.storage.from("photos").remove([path]);if(error)console.warn(error)}},
+  async loadUrls(){
+    const need=[...new Set(S.cigars.map(c=>c.photo).filter(p=>p&&!S.photoUrls[p]))];
+    if(!need.length)return;
+    const {data,error}=await sb.storage.from("photos").createSignedUrls(need,60*60*24);
+    if(error){console.warn(error);return}
+    data.forEach(d=>{if(d.signedUrl)S.photoUrls[d.path]=d.signedUrl});
+  }
+};
 async function refresh(){
   if(!S.user)return;
-  try{await DB.loadAll();if(S.err&&S.err.startsWith("Keine Verbindung"))S.err=null}
+  try{await DB.loadAll();await Photos.loadUrls();if(S.err&&S.err.startsWith("Keine Verbindung"))S.err=null}
   catch(e){S.err="Keine Verbindung zum Online-Speicher. Prüfe dein Internet, die App versucht es weiter."}
   render();
 }
@@ -73,7 +106,9 @@ function renderHumidor(){
   const maxL=Math.max(180,...list.map(c=>c.length||0));
   return`<div class="cards">`+list.map(c=>{
     const dims=[c.format,c.strength].filter(Boolean).join(" · ");
-    return`<article class="ccard ${c.qty>0?"":"out"}" tabindex="0" data-act="editCigar" data-id="${esc(c.id)}">
+    const purl=c.photo&&S.photoUrls[c.photo];
+    return`<article class="ccard ${c.qty>0?"":"out"} ${purl?"has-photo":""}" tabindex="0" data-act="editCigar" data-id="${esc(c.id)}">
+      ${purl?`<img class="cphoto" src="${esc(purl)}" alt="" loading="lazy">`:""}
       <div class="ctop"><div class="cname"><b>${esc(c.brand)}${c.line?" "+esc(c.line):""}</b>${c.country?`<small>${esc(c.country)}</small>`:""}</div><div class="qty">${c.qty||0}<small>Stück</small></div></div>
       <div class="tray">${cigarHTML(c.length,c.ring,c.wrapper,maxL)}</div>
       <div class="cfoot"><div><div class="dim">${esc(dims)}</div>${c._r?`<span class="rate" title="Ø aus deinen Notizen">${stars(Math.round(c._r))}</span>`:""}</div><button class="btn sm" data-act="smoke" data-id="${esc(c.id)}" ${c.qty>0?"":"disabled"}>Geraucht</button></div>
@@ -128,7 +163,15 @@ function openCigar(c){
   editC=c||null;$("dCigarH").textContent=c?"Zigarre bearbeiten":"Zigarre hinzufügen";$("c-del").hidden=!c;
   const v=c||{qty:1,bought:today()};
   ["brand","line","format","country","length","ring","wrapper","strength","qty","price","bought","shop","notes"].forEach(k=>$("c-"+k).value=v[k]??"");
+  photoFile=null;photoRemoved=false;$("c-photoFile").value="";
+  showPhotoPreview(c&&c.photo?S.photoUrls[c.photo]:null);
   prevCigar();$("dCigar").showModal();
+}
+let previewUrl=null;
+function showPhotoPreview(src){
+  const img=$("c-photoImg");img.hidden=!src;if(src)img.src=src;else img.removeAttribute("src");
+  $("c-photoDel").hidden=!src;
+  $("c-photoPick").firstChild.textContent=src?"Foto ändern":"Foto hinzufügen";
 }
 function prevCigar(){$("c-prev").innerHTML=cigarHTML(num($("c-length").value),num($("c-ring").value),$("c-wrapper").value,220)}
 function openSmoke(s,cigarId){
@@ -158,10 +201,24 @@ function wireUi(){
   $("fCigar").onsubmit=async e=>{
     e.preventDefault();
     const d={brand:$("c-brand").value.trim(),line:$("c-line").value.trim(),format:$("c-format").value,country:$("c-country").value.trim(),length:num($("c-length").value),ring:num($("c-ring").value),wrapper:$("c-wrapper").value,strength:$("c-strength").value,qty:Math.max(0,Math.round(num($("c-qty").value)||0)),price:num($("c-price").value),bought:$("c-bought").value,shop:$("c-shop").value.trim(),notes:$("c-notes").value.trim(),createdAt:editC?.createdAt||Date.now(),updatedAt:Date.now()};
+    const oldPhoto=editC?.photo||null;d.photo=oldPhoto;
+    const file=photoFile,removed=photoRemoved;
     $("dCigar").close();
-    try{await DB.save("cigars",editC?.id,d);S.err=null;await refresh()}catch(err){fail(err)}
+    try{
+      if(file){S.err="Foto wird hochgeladen …";render();d.photo=await Photos.upload(file)}
+      else if(removed)d.photo=null;
+      await DB.save("cigars",editC?.id,d);
+      if(oldPhoto&&oldPhoto!==d.photo)await Photos.remove(oldPhoto);
+      S.err=null;await refresh();
+    }catch(err){fail(err)}
   };
-  $("c-del").onclick=()=>confirmBtn($("c-del"),async()=>{$("dCigar").close();try{await DB.remove("cigars",editC.id);await refresh()}catch(err){fail(err)}});
+  $("c-photoFile").onchange=e=>{
+    const f=e.target.files&&e.target.files[0];if(!f)return;
+    photoFile=f;photoRemoved=false;
+    if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=URL.createObjectURL(f);showPhotoPreview(previewUrl);
+  };
+  $("c-photoDel").onclick=()=>{photoFile=null;photoRemoved=true;$("c-photoFile").value="";showPhotoPreview(null)};
+  $("c-del").onclick=()=>confirmBtn($("c-del"),async()=>{$("dCigar").close();try{const p=editC.photo;await DB.remove("cigars",editC.id);await Photos.remove(p);await refresh()}catch(err){fail(err)}});
   $("fSmoke").onsubmit=async e=>{
     e.preventDefault();
     const cid=$("s-cigar").value;
