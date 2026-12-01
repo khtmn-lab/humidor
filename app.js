@@ -1,4 +1,17 @@
 "use strict";
+/* Versionsnummer: bei jeder Veröffentlichung hier, in version.json und bei ?v= in index.html gleich hochzählen.
+   Die App prüft beim Öffnen version.json und lädt sich selbst neu, wenn es eine neuere Version gibt. */
+const APP_V=6;
+async function checkUpdate(){
+  try{
+    if(!location.protocol.startsWith("http"))return;
+    const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;
+    const {v}=await r.json();
+    if(v>APP_V){const u=new URL(location.href);if(u.searchParams.get("v")===String(v))return;u.searchParams.set("v",v);location.replace(u.toString())}
+  }catch(e){}
+}
+checkUpdate();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate()});
 /* Mein Humidor – App-Logik
    Daten liegen in Supabase in zwei Tabellen: "cigars" (Bestand) und "smokes" (Rauchnotizen).
    Jede Zeile hat eine Spalte "data" mit allen Feldern der Zigarre bzw. Notiz. */
