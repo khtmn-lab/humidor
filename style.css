@@ -1,22 +1,59 @@
-/* Mein Humidor – Design „Clubraum“: dunkles Ledergrün, Messing, Garamond.
-   Farben ändern: einfach die Werte unter :root anpassen. */
-:root{
+/* Mein Humidor – vier Farbschemata, umschaltbar im Konto-Fenster.
+   Standard ist B „Clubraum“. Jedes Schema setzt nur Variablen; alle Regeln darunter nutzen sie.
+   Farben ändern: einfach die Werte im jeweiligen Block anpassen. */
+:root,:root[data-theme=B]{
   color-scheme:dark;
   --bg:#13241d;          /* Hintergrund */
   --head:#0e1c16;        /* Kopfleiste */
+  --headink:#ece4d4;     /* Text in der Kopfleiste */
+  --headmute:#9fb0a5;
+  --tabbg:#0e1c16;       /* Reiterleiste unten am Handy */
   --card:#1a2f26;        /* Karten */
   --panel:#162a21;       /* Eingabefelder */
   --ink:#ece4d4;         /* Textfarbe */
   --mute:#9fb0a5;        /* gedämpfter Text */
   --line:#2a4236;        /* Linien und Ränder */
-  --brass:#b8925a;       /* Akzent (Messing) */
+  --hover:#3d5a4b;       /* Rand beim Darüberfahren */
+  --soft:#22392e;        /* markierte Flächen */
+  --brass:#b8925a;       /* Akzent */
   --brass2:#cba571;      /* Akzent hell (Hover) */
-  --brassink:#13241d;    /* Text auf Messing */
+  --brassink:#13241d;    /* Text auf Akzent */
   --danger:#e59a8c;
+  --warnbg:#3a2a22;--warnline:#5a3d30;
+  --backdrop:rgba(5,12,9,.7);
+  --mapbg:#0f1d17;--maplow:#4c5a45;
+  --title:"EB Garamond",Georgia,serif;
   --serif:"EB Garamond",Georgia,serif;
   --sans:"IBM Plex Sans",system-ui,sans-serif;
   --safe-b:env(safe-area-inset-bottom,0px);
   --safe-t:env(safe-area-inset-top,0px);
+}
+/* A: Zigarrenkiste – hell, Zedernholz, Dunkelrot */
+:root[data-theme=A]{
+  color-scheme:light;
+  --bg:#f3ece0;--head:#f3ece0;--headink:#2a1d14;--headmute:#7a6656;--tabbg:#fbf7f0;
+  --card:#fbf7f0;--panel:#fffdf9;--ink:#2a1d14;--mute:#7a6656;--line:#dccfbc;--hover:#c4ae90;--soft:#eee2cf;
+  --brass:#8c2f2a;--brass2:#a53a34;--brassink:#ffffff;--danger:#b3261e;
+  --warnbg:#f6dcd6;--warnline:#e2b3a9;--backdrop:rgba(42,29,20,.45);--mapbg:#ece3d4;--maplow:#d8b8a6;
+  --title:"Libre Caslon Display",Georgia,serif;--serif:"Libre Caslon Text",Georgia,serif;--sans:"Source Sans 3",system-ui,sans-serif;
+}
+/* C: Tabak & Papier – modern, weiß, schwarze Kopfzeile, Tabakbraun */
+:root[data-theme=C]{
+  color-scheme:light;
+  --bg:#f6f5f2;--head:#1d1d1b;--headink:#f6f5f2;--headmute:#b5b0a8;--tabbg:#ffffff;
+  --card:#ffffff;--panel:#ffffff;--ink:#1d1d1b;--mute:#6f6b65;--line:#e2dfda;--hover:#c9c3ba;--soft:#f1ece6;
+  --brass:#a0522d;--brass2:#b5653d;--brassink:#ffffff;--danger:#b3261e;
+  --warnbg:#f6dcd6;--warnline:#e2b3a9;--backdrop:rgba(29,29,27,.45);--mapbg:#ecebe7;--maplow:#dcc0ae;
+  --title:"Newsreader",Georgia,serif;--serif:"Newsreader",Georgia,serif;--sans:"Public Sans",system-ui,sans-serif;
+}
+/* D: Mitternacht – flaches Nachtblau, mattes Gold */
+:root[data-theme=D]{
+  color-scheme:dark;
+  --bg:#0f1626;--head:#0b111e;--headink:#e9e2d0;--headmute:#8e98ac;--tabbg:#0b111e;
+  --card:#172033;--panel:#131b2d;--ink:#e9e2d0;--mute:#8e98ac;--line:#263049;--hover:#3a4766;--soft:#1f2a42;
+  --brass:#c9a45c;--brass2:#d8b673;--brassink:#0f1626;--danger:#f08a80;
+  --warnbg:#3a2730;--warnline:#5a3a44;--backdrop:rgba(5,8,16,.7);--mapbg:#0c1220;--maplow:#4a4a45;
+  --title:"Marcellus",Georgia,serif;--serif:"Marcellus",Georgia,serif;--sans:"Karla",system-ui,sans-serif;
 }
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
@@ -28,13 +65,15 @@ body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1
 /* Kopfleiste */
 .appbar{background:var(--head);border-bottom:1px solid var(--line);padding-top:var(--safe-t)}
 .appbar-in{display:flex;align-items:flex-end;gap:16px;max-width:1240px;margin:0 auto;padding:22px max(16px,4vw) 18px}
-h1{font:500 clamp(28px,4.6vw,40px)/1.05 var(--serif);margin:0;margin-right:auto;color:var(--ink)}
+h1{font:500 clamp(28px,4.6vw,40px)/1.05 var(--title);margin:0;margin-right:auto;color:var(--ink)}
+.appbar h1{color:var(--headink)}
 .figs{display:flex;gap:24px}
 .fig1{text-align:right}
-.fig1 b{display:block;font:500 30px/1 var(--serif);color:var(--ink);white-space:nowrap}
-.fig1 span{font:500 10px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
-.iconbtn{background:transparent;border:1px solid var(--line);color:var(--mute);border-radius:50%;width:40px;height:40px;display:grid;place-items:center;cursor:pointer;flex:none;align-self:center}
-.iconbtn:hover{color:var(--ink);border-color:var(--mute)}
+.fig1 b{display:block;font:500 30px/1 var(--serif);color:var(--headink);white-space:nowrap}
+.fig1 span{font:500 10px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--headmute);white-space:nowrap}
+.iconbtn{background:transparent;border:1px solid var(--headmute);color:var(--headmute);border-radius:50%;width:42px;height:42px;display:grid;place-items:center;cursor:pointer;flex:none;align-self:center;overflow:hidden;padding:0;font:600 15px var(--sans)}
+.iconbtn:hover{color:var(--headink);border-color:var(--headink)}
+.iconbtn img{width:100%;height:100%;object-fit:cover}
 
 /* Reiter: am PC oben, am Handy unten */
 .tabs{display:flex;gap:28px;max-width:1240px;margin:0 auto;padding:0 max(16px,4vw);border-bottom:1px solid var(--line)}
@@ -69,7 +108,7 @@ main{padding-block:20px calc(110px + var(--safe-b))}
 /* Zigarren-Karten */
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:16px;align-items:start}
 .ccard{overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:12px;cursor:pointer;transition:border-color .15s}
-.ccard:hover{border-color:#3d5a4b}
+.ccard:hover{border-color:var(--hover)}
 .ccard.out{opacity:.55}
 .ctop{display:flex;align-items:flex-start;gap:12px}
 .cname{margin-right:auto}
@@ -92,7 +131,7 @@ main{padding-block:20px calc(110px + var(--safe-b))}
 /* Tagebuch */
 .log{display:grid;gap:12px}
 .entry{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--card);display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:4px 16px;cursor:pointer}
-.entry:hover{border-color:#3d5a4b}
+.entry:hover{border-color:var(--hover)}
 .date{font:500 13px var(--sans);color:var(--brass);white-space:nowrap;padding-top:5px}
 .entry h3{margin:0;font:600 21px/1.2 var(--serif)}
 .entry p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -108,11 +147,11 @@ main{padding-block:20px calc(110px + var(--safe-b))}
 .hb .tr span{display:block;height:100%;background:var(--brass)}
 .hb em{font-style:normal;white-space:nowrap;font-variant-numeric:tabular-nums}
 .note{color:var(--mute);font-size:14px;margin:16px 0 0}
-.warn{background:#3a2a22;border:1px solid #5a3d30;border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:14px}
+.warn{background:var(--warnbg);border:1px solid var(--warnline);border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:14px}
 
 /* Fenster (Dialoge) */
 dialog{border:1px solid var(--line);border-radius:12px;padding:0;width:min(640px,calc(100vw - 20px));max-height:calc(100svh - 20px);background:var(--bg);color:var(--ink);box-shadow:0 20px 50px rgba(0,0,0,.5)}
-dialog::backdrop{background:rgba(5,12,9,.7)}
+dialog::backdrop{background:var(--backdrop)}
 dialog form{padding:22px}
 dialog h2{margin:0 0 16px;font:500 28px var(--serif)}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -135,14 +174,14 @@ textarea{min-height:90px;resize:vertical}
 .combo{position:relative}
 .combo-list{position:absolute;z-index:30;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;max-height:240px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 30px rgba(0,0,0,.45)}
 .combo-list li{padding:9px 10px;border-radius:6px;cursor:pointer;font-size:15px}
-.combo-list li[aria-selected=true],.combo-list li:hover{background:#22392e}
+.combo-list li[aria-selected=true],.combo-list li:hover{background:var(--soft)}
 .combo-list li small{color:var(--mute);margin-left:6px}
 .combo-list li.new{color:var(--brass)}
 
 /* Farbauswahl */
 .swatches{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .sw{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--ink);font:500 13px var(--sans);cursor:pointer;min-height:40px}
-.sw i{width:26px;height:26px;border-radius:50%;border:1px solid rgba(255,255,255,.18);flex:none}
+.sw i{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);flex:none}
 .sw[aria-checked=true]{border-color:var(--brass);box-shadow:inset 0 0 0 1px var(--brass)}
 .sw:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
 
@@ -152,25 +191,46 @@ svg.cigsvg{display:block;height:auto;overflow:visible;filter:drop-shadow(0 2px 2
 .preview svg.cigsvg{max-height:30px}
 .empty svg.cigsvg{margin:0 auto 18px}
 
+/* Profil und Farbschema (Konto-Fenster) */
+.profile{display:flex;align-items:center;gap:16px;margin-bottom:16px}
+.avatar{width:88px;height:88px;border-radius:50%;flex:none;overflow:hidden;background:var(--soft);border:1px solid var(--line);display:grid;place-items:center;font:500 34px var(--title);color:var(--brass)}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.profile-btns{display:flex;flex-wrap:wrap;gap:8px}
+.profile-btns label.btn{display:inline-flex;align-items:center;color:var(--ink);font-size:14px;font-weight:600}
+.tagfield{position:relative}
+.tagfield span{position:absolute;left:12px;bottom:11px;color:var(--mute);pointer-events:none}
+.tagfield input{padding-left:28px}
+.sect{margin:20px 0 8px;font:600 20px var(--serif)}
+.themes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.theme{display:grid;gap:8px;text-align:left;padding:10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.theme[aria-checked=true]{border-color:var(--brass);box-shadow:inset 0 0 0 1px var(--brass)}
+.theme .mini{height:54px;border-radius:6px;display:flex;align-items:flex-end;gap:6px;padding:8px;border:1px solid rgba(128,128,128,.25)}
+.theme .mini b{font-size:20px;line-height:1;margin-right:auto}
+.theme .mini i{width:14px;height:14px;border-radius:50%}
+.theme span{font:600 13px var(--sans)}
+.theme small{display:block;color:var(--mute);font-weight:400}
+.profilename{font:600 22px/1.2 var(--serif)}
+.profiletag{color:var(--mute);font-size:14px}
+
 /* Weltkarte */
 .mapcard{margin-bottom:16px}
 .maphead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .maphead h3{margin:0}
 .mapbtns{display:flex;gap:6px}
 .mapbtns .btn.on{border-color:var(--brass);color:var(--brass)}
-.worldmap{position:relative;border-radius:8px;overflow:hidden;background:#0f1d17;border:1px solid var(--line);touch-action:none}
+.worldmap{position:relative;border-radius:8px;overflow:hidden;background:var(--mapbg);border:1px solid var(--line);touch-action:none}
 .worldmap svg{display:block;width:100%;height:auto;cursor:grab}
-.worldmap path{stroke:#0f1d17;stroke-width:.6;vector-effect:non-scaling-stroke}
+.worldmap path{stroke:var(--mapbg);stroke-width:.6;vector-effect:non-scaling-stroke}
 .worldmap path.has{cursor:pointer}
 .worldmap path.has:hover{filter:brightness(1.15)}
 .worldmap path.sel{stroke:var(--ink);stroke-width:1.6}
 .maploading{padding:60px 16px;text-align:center;color:var(--mute);font-size:14px}
 .mapscale{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute);margin:10px 0 4px}
-.mapscale i{width:120px;height:8px;border-radius:4px;background:linear-gradient(90deg,#4c5a45,var(--brass))}
+.mapscale i{width:120px;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--maplow),var(--brass))}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .chip{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:6px 12px;font:500 13px var(--sans);cursor:pointer;min-height:36px}
 .chip b{color:var(--brass);font-weight:600;margin-left:4px}
-.chip.on{border-color:var(--brass);background:#22392e}
+.chip.on{border-color:var(--brass);background:var(--soft)}
 .countryview{margin-bottom:20px;scroll-margin-top:12px}
 .cvhead{display:flex;align-items:center;justify-content:space-between;margin:4px 0 12px}
 .cvhead h3{margin:0;font:600 24px var(--serif)}
@@ -193,7 +253,7 @@ svg.cigsvg{display:block;height:auto;overflow:visible;filter:drop-shadow(0 2px 2
 
 /* Handy */
 @media (max-width:760px){
-  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;margin:0;max-width:none;justify-content:space-around;gap:0;padding:4px 8px calc(4px + var(--safe-b));background:var(--head);border-top:1px solid var(--line);border-bottom:0}
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;margin:0;max-width:none;justify-content:space-around;gap:0;padding:4px 8px calc(4px + var(--safe-b));background:var(--tabbg);border-top:1px solid var(--line);border-bottom:0}
   .tabs button{flex-direction:column;gap:3px;font-size:11px;font-weight:500;padding:6px 10px;flex:1;box-shadow:none}
   .tabs button[aria-selected=true]{box-shadow:none}
   .tabs svg{width:24px;height:24px}

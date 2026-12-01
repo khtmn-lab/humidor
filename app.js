@@ -1,7 +1,7 @@
 "use strict";
 /* Versionsnummer: bei jeder Veröffentlichung hier, in version.json und bei ?v= in index.html gleich hochzählen.
    Die App prüft beim Öffnen version.json und lädt sich selbst neu, wenn es eine neuere Version gibt. */
-const APP_V=7;
+const APP_V=8;
 async function checkUpdate(){
   try{
     if(!location.protocol.startsWith("http"))return;
@@ -250,7 +250,8 @@ async function drawMap(){
   const max=Math.max(1,...[...byIso.values()].map(o=>o.qty));
   const css=getComputedStyle(document.documentElement);
   const base=css.getPropertyValue("--line").trim()||"#2a4236",hot=css.getPropertyValue("--brass").trim()||"#b8925a";
-  const fill=iso=>{const o=byIso.get(iso);if(!o)return base;const t=.25+.75*Math.sqrt(o.qty/max);return mix("#3a4f3f",hot,t)};
+  const low=css.getPropertyValue("--maplow").trim()||"#4c5a45";
+  const fill=iso=>{const o=byIso.get(iso);if(!o)return base;const t=.2+.8*Math.sqrt(o.qty/max);return mix(low,hot,t)};
   const W=box.clientWidth||600,H=Math.round(W*(W<600?.8:.52));
   box.innerHTML="";
   const svg=d3.select(box).append("svg").attr("viewBox",`0 0 ${W} ${H}`).attr("role","img").attr("aria-label","Weltkarte nach Herkunft");
@@ -424,7 +425,7 @@ function wireUi(){
   $("view").onclick=act;
   $("view").onkeydown=e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("article[data-act]")){e.preventDefault();act(e)}};
 
-  $("acctBtn").onclick=()=>{$("a-mail").textContent=S.user?.email||"";$("dAcct").showModal()};
+  setupAccount();
   $("a-out").onclick=async()=>{$("dAcct").close();await sb.auth.signOut()};
   $("a-export").onclick=()=>{
     const blob=new Blob([JSON.stringify({exportiert:new Date().toISOString(),cigars:S.cigars,smokes:S.smokes},null,2)],{type:"application/json"});
@@ -447,8 +448,99 @@ function authError(e){
   if(/Password should be/i.test(m))return"Das Passwort muss mindestens 6 Zeichen haben.";
   return"Das hat nicht geklappt"+(m?": "+m:"")+".";
 }
+/* ---------- Farbschemata ---------- */
+const THEMES={
+  A:{name:"Zigarrenkiste",desc:"hell, Zedernholz, Dunkelrot",bg:"#f3ece0",card:"#fbf7f0",accent:"#8c2f2a",ink:"#2a1d14",meta:"#f3ece0",font:"Libre Caslon Display",
+     fonts:"family=Libre+Caslon+Display&family=Libre+Caslon+Text:wght@400;700&family=Source+Sans+3:wght@400;500;600"},
+  B:{name:"Clubraum",desc:"Ledergrün, Messing",bg:"#13241d",card:"#1a2f26",accent:"#b8925a",ink:"#ece4d4",meta:"#0e1c16",font:"EB Garamond",
+     fonts:"family=EB+Garamond:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600"},
+  C:{name:"Tabak & Papier",desc:"modern, weiß, Tabakbraun",bg:"#f6f5f2",card:"#1d1d1b",accent:"#a0522d",ink:"#f6f5f2",meta:"#1d1d1b",font:"Newsreader",
+     fonts:"family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Public+Sans:wght@400;500;600"},
+  D:{name:"Mitternacht",desc:"Nachtblau, mattes Gold",bg:"#0f1626",card:"#172033",accent:"#c9a45c",ink:"#e9e2d0",meta:"#0b111e",font:"Marcellus",
+     fonts:"family=Marcellus&family=Karla:wght@400;500;600;700"}
+};
+let currentTheme="B";
+function applyTheme(t){
+  if(!THEMES[t])t="B";
+  currentTheme=t;
+  document.documentElement.setAttribute("data-theme",t);
+  const href="https://fonts.googleapis.com/css2?"+THEMES[t].fonts+"&display=swap";
+  if($("fontLink").getAttribute("href")!==href)$("fontLink").setAttribute("href",href);
+  const m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",THEMES[t].meta);
+  try{localStorage.setItem("hum-theme",t)}catch(e){}
+  if(S.loaded)render();
+}
+try{applyTheme(localStorage.getItem("hum-theme")||"B")}catch(e){applyTheme("B")}
+
+/* ---------- Profil (gespeichert im Benutzerkonto: name, tag, avatar, theme) ---------- */
+const profile=()=>S.user?.user_metadata||{};
+const initials=n=>String(n||"").trim().split(/\s+/).map(w=>w[0]).join("").slice(0,2).toUpperCase();
+async function avatarUrl(path){
+  if(!path)return null;
+  if(S.photoUrls[path])return S.photoUrls[path];
+  const {data}=await sb.storage.from("photos").createSignedUrls([path],60*60*24);
+  const u=data&&data[0]&&data[0].signedUrl;if(u)S.photoUrls[path]=u;return u||null;
+}
+async function renderAvatar(el,path,name,fallbackIcon){
+  const u=await avatarUrl(path).catch(()=>null);
+  if(u)el.innerHTML=`<img src="${esc(u)}" alt="">`;
+  else if(name)el.textContent=initials(name);
+  else el.innerHTML=fallbackIcon||"";
+}
+const PERSON_ICON=`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+function refreshHeaderAvatar(){const p=profile();renderAvatar($("acctBtn"),p.avatar,p.name,PERSON_ICON)}
+const cleanTag=t=>String(t||"").trim().replace(/^@+/,"").toLowerCase().replace(/[^a-z0-9_.]/g,"").slice(0,24);
+
+function setupAccount(){
+  let pic=null,picRemoved=false,saved=false,startTheme="B",picUrl=null;
+  $("a-themes").innerHTML=Object.entries(THEMES).map(([k,t])=>`<button type="button" class="theme" role="radio" aria-checked="false" data-theme="${k}">
+    <div class="mini" style="background:${t.bg}"><b style="font-family:'${t.font}',Georgia,serif;color:${k==="A"?t.ink:k==="C"?"#1d1d1b":t.ink}">Aa</b><i style="background:${t.card};border:1px solid rgba(128,128,128,.4)"></i><i style="background:${t.accent}"></i></div>
+    <span>${esc(t.name)}<small>${esc(t.desc)}</small></span></button>`).join("");
+  const markTheme=()=>$("a-themes").querySelectorAll(".theme").forEach(b=>b.setAttribute("aria-checked",b.dataset.theme===currentTheme));
+  // Schriften für die Vorschau einmal laden
+  const pl=document.createElement("link");pl.rel="stylesheet";pl.href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Newsreader:opsz,wght@6..72,500&family=Marcellus&family=EB+Garamond:wght@500&display=swap";document.head.appendChild(pl);
+  $("a-themes").onclick=e=>{const b=e.target.closest(".theme");if(!b)return;applyTheme(b.dataset.theme);markTheme()};
+  const showPreview=()=>{
+    const name=$("a-name").value.trim(),tag=cleanTag($("a-tag").value);
+    $("a-showName").textContent=name||"Dein Name";
+    $("a-showTag").textContent=tag?"@"+tag:"@usertag";
+  };
+  ["a-name","a-tag"].forEach(id=>$(id).addEventListener("input",showPreview));
+  $("a-tag").addEventListener("blur",()=>{$("a-tag").value=cleanTag($("a-tag").value)});
+  const showPic=async()=>{
+    const p=profile(),av=$("a-avatar");
+    if(pic){if(picUrl)URL.revokeObjectURL(picUrl);picUrl=URL.createObjectURL(pic);av.innerHTML=`<img src="${picUrl}" alt="">`}
+    else if(picRemoved||!p.avatar)av.textContent=initials($("a-name").value)||"?";
+    else await renderAvatar(av,p.avatar,$("a-name").value,"?");
+    $("a-picDel").hidden=!(pic||(!picRemoved&&p.avatar));
+  };
+  $("a-picFile").onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;pic=f;picRemoved=false;showPic()};
+  $("a-picDel").onclick=()=>{pic=null;picRemoved=true;$("a-picFile").value="";showPic()};
+  $("acctBtn").onclick=()=>{
+    const p=profile();saved=false;pic=null;picRemoved=false;$("a-picFile").value="";startTheme=currentTheme;
+    $("a-mail").textContent=S.user?.email||"";
+    $("a-name").value=p.name||"";$("a-tag").value=p.tag||"";
+    showPreview();showPic();markTheme();$("dAcct").showModal();
+  };
+  $("dAcct").addEventListener("close",()=>{if(!saved&&currentTheme!==startTheme)applyTheme(startTheme)});
+  $("fAcct").onsubmit=async e=>{
+    e.preventDefault();
+    const p=profile();let avatar=p.avatar||null;const old=avatar;
+    const btn=$("fAcct").querySelector(".btn.pri");btn.disabled=true;btn.textContent="Speichere …";
+    try{
+      if(pic)avatar=await Photos.upload(pic);else if(picRemoved)avatar=null;
+      const {data,error}=await sb.auth.updateUser({data:{name:$("a-name").value.trim(),tag:cleanTag($("a-tag").value),avatar,theme:currentTheme}});
+      if(error)throw error;
+      if(old&&old!==avatar)Photos.remove(old);
+      S.user=data.user;saved=true;$("dAcct").close();refreshHeaderAvatar();
+    }catch(err){fail(err)}
+    finally{btn.disabled=false;btn.textContent="Speichern"}
+  };
+}
+
 function showApp(user){
   S.user=user;
+  if(user){const t=user.user_metadata&&user.user_metadata.theme;if(t&&t!==currentTheme)applyTheme(t);refreshHeaderAvatar()}
   $("login").hidden=!!user;$("app").hidden=!user;
   if(user){S.loaded=false;render();refresh()}else{S.cigars=[];S.smokes=[];S.loaded=false}
 }

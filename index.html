@@ -9,13 +9,17 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Humidor">
-<link rel="manifest" href="manifest.webmanifest?v=7">
-<link rel="icon" href="icons/icon-192.png?v=7">
-<link rel="apple-touch-icon" href="icons/icon-180.png?v=7">
+<link rel="manifest" href="manifest.webmanifest?v=8">
+<link rel="icon" href="icons/icon-192.png?v=8">
+<link rel="apple-touch-icon" href="icons/icon-180.png?v=8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link id="fontLink" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script>
+// Farbschema sofort setzen (vor dem Zeichnen), damit nichts aufblitzt
+(function(){try{var t=localStorage.getItem("hum-theme");if(t&&/^[ABCD]$/.test(t))document.documentElement.setAttribute("data-theme",t)}catch(e){}})();
+</script>
 <!-- ?v=… bei jeder Veröffentlichung hochzählen (gleiche Zahl wie APP_V in app.js und version.json) -->
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 
@@ -132,18 +136,37 @@
 </form></dialog>
 
 <!-- Konto -->
-<dialog id="dAcct"><form method="dialog">
-  <h2>Konto</h2>
-  <p class="muted">Angemeldet als <b id="a-mail"></b></p>
-  <p class="muted">Deine Daten werden online gespeichert und erscheinen auf allen Geräten, auf denen du dich mit diesem Konto anmeldest.</p>
-  <div class="acts"><button type="button" class="btn" id="a-export">Sicherung herunterladen</button><div><button type="button" class="btn del" id="a-out">Abmelden</button><button class="btn pri">Fertig</button></div></div>
+<dialog id="dAcct"><form id="fAcct">
+  <h2>Dein Profil</h2>
+  <div class="profile">
+    <div class="avatar" id="a-avatar"></div>
+    <div>
+      <div class="profilename" id="a-showName"></div>
+      <div class="profiletag" id="a-showTag"></div>
+      <div class="profile-btns" style="margin-top:8px">
+        <label class="btn sm" id="a-picPick">Bild ändern<input type="file" id="a-picFile" accept="image/*" hidden></label>
+        <button type="button" class="btn sm del" id="a-picDel" hidden>Entfernen</button>
+      </div>
+    </div>
+  </div>
+  <div class="grid">
+    <label>Name<input id="a-name" maxlength="40" autocomplete="nickname" placeholder="z. B. Knut"></label>
+    <label class="tagfield">Usertag<span>@</span><input id="a-tag" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="humidorfreund"></label>
+  </div>
+
+  <h3 class="sect">Farbschema</h3>
+  <div class="themes" id="a-themes" role="radiogroup" aria-label="Farbschema"></div>
+
+  <h3 class="sect">Konto</h3>
+  <p class="muted" style="margin:0 0 4px">Angemeldet als <b id="a-mail"></b>. Deine Daten erscheinen auf allen Geräten, auf denen du dich mit diesem Konto anmeldest.</p>
+  <div class="acts"><div><button type="button" class="btn" id="a-export">Sicherung herunterladen</button><button type="button" class="btn del" id="a-out">Abmelden</button></div><div><button type="button" class="btn" data-close>Abbrechen</button><button class="btn pri">Speichern</button></div></div>
 </form></dialog>
 
 <datalist id="brands"></datalist>
 <datalist id="countries"><option>Kuba</option><option>Dominikanische Republik</option><option>Nicaragua</option><option>Honduras</option><option>Mexiko</option><option>Ecuador</option><option>Brasilien</option><option>Costa Rica</option><option>Kanaren</option></datalist>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="config.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
