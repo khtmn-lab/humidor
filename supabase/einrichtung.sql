@@ -17,6 +17,10 @@ create table if not exists public.smokes (
   updated_at timestamptz not null default now()
 );
 
+-- Angemeldete Nutzer dürfen die Tabellen benutzen (welche Zeilen, regeln die Policies unten)
+grant select, insert, update, delete on public.cigars to authenticated;
+grant select, insert, update, delete on public.smokes to authenticated;
+
 alter table public.cigars enable row level security;
 alter table public.smokes enable row level security;
 
