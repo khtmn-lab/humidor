@@ -1,7 +1,7 @@
 "use strict";
 /* Versionsnummer: bei jeder Veröffentlichung hier, in version.json und bei ?v= in index.html gleich hochzählen.
    Die App prüft beim Öffnen version.json und lädt sich selbst neu, wenn es eine neuere Version gibt. */
-const APP_V=8;
+const APP_V=9;
 async function checkUpdate(){
   try{
     if(!location.protocol.startsWith("http"))return;
@@ -44,7 +44,9 @@ const saveUi=()=>{try{localStorage.setItem("hum-ui",JSON.stringify({tab:S.tab,so
 /* ---------- Online-Speicher ---------- */
 const DB={
   async loadAll(){
-    const [c,s]=await Promise.all([sb.from("cigars").select("id,data"),sb.from("smokes").select("id,data")]);
+    // nur eigene Zeilen (Freunde dürfen fremde Zigarren lesen, die sollen hier nicht auftauchen)
+    const me=S.user.id;
+    const [c,s]=await Promise.all([sb.from("cigars").select("id,data").eq("user_id",me),sb.from("smokes").select("id,data").eq("user_id",me)]);
     if(c.error)throw c.error;if(s.error)throw s.error;
     S.cigars=c.data.map(r=>({...r.data,id:r.id}));
     S.smokes=s.data.map(r=>({...r.data,id:r.id}));
@@ -96,7 +98,94 @@ async function refresh(){
   if(!S.user)return;
   try{await DB.loadAll();await Photos.loadUrls();if(S.err&&S.err.startsWith("Keine Verbindung"))S.err=null}
   catch(e){S.err="Keine Verbindung zum Online-Speicher. Prüfe dein Internet, die App versucht es weiter."}
+  await Friends.load();
   render();
+}
+
+/* ---------- Freunde ----------
+   Tabellen "profiles" (Name, Usertag, Bild – für alle Angemeldeten lesbar) und "friendships"
+   (requester -> addressee, status pending/accepted). Freunde dürfen den Bestand des anderen lesen. */
+Object.assign(S,{friends:[],reqIn:[],reqOut:[],friendsReady:false,friendsMissing:false,friendView:null,friendCigars:[],friendMsg:""});
+const Friends={
+  async load(){
+    try{
+      const me=S.user.id;
+      const {data:fs,error}=await sb.from("friendships").select("id,requester,addressee,status,created_at");
+      if(error)throw error;
+      const ids=[...new Set(fs.map(f=>f.requester===me?f.addressee:f.requester))];
+      let profs=[];
+      if(ids.length){const r=await sb.from("profiles").select("user_id,name,tag,avatar").in("user_id",ids);if(r.error)throw r.error;profs=r.data}
+      const P=new Map(profs.map(p=>[p.user_id,p]));
+      const other=f=>{const id=f.requester===me?f.addressee:f.requester;return{fid:f.id,id,...(P.get(id)||{name:"Unbekannt",tag:""})}};
+      S.friends=fs.filter(f=>f.status==="accepted").map(other).sort((a,b)=>(a.name||a.tag||"").localeCompare(b.name||b.tag||"","de"));
+      S.reqIn=fs.filter(f=>f.status==="pending"&&f.addressee===me).map(other);
+      S.reqOut=fs.filter(f=>f.status==="pending"&&f.requester===me).map(other);
+      const av=S.friends.map(f=>f.avatar).filter(p=>p&&!S.photoUrls[p]);
+      if(av.length){const {data}=await sb.storage.from("photos").createSignedUrls(av,60*60*24);(data||[]).forEach(d=>{if(d.signedUrl)S.photoUrls[d.path]=d.signedUrl})}
+      S.friendsReady=true;S.friendsMissing=false;
+    }catch(e){
+      // Tabellen noch nicht eingerichtet (freunde.sql) oder offline
+      S.friendsMissing=/relation|does not exist|schema cache|not find/i.test((e&&e.message)||"")||(e&&(e.code==="42P01"||e.code==="PGRST205"));
+      S.friendsReady=true;
+    }
+  },
+  async add(tagRaw){
+    const tag=cleanTag(tagRaw);
+    if(!tag)return"Bitte einen Usertag eingeben.";
+    const {data,error}=await sb.from("profiles").select("user_id,name,tag").eq("tag",tag).maybeSingle();
+    if(error)return"Suche hat nicht geklappt ("+error.message+").";
+    if(!data)return`Niemand mit @${tag} gefunden.`;
+    if(data.user_id===S.user.id)return"Das bist du selbst 🙂";
+    const known=[...S.friends,...S.reqIn,...S.reqOut].find(f=>f.id===data.user_id);
+    if(known)return S.friends.includes(known)?`@${tag} ist schon dein Freund.`:`Mit @${tag} gibt es schon eine offene Anfrage.`;
+    const r=await sb.from("friendships").insert({requester:S.user.id,addressee:data.user_id});
+    if(r.error)return"Anfrage hat nicht geklappt ("+r.error.message+").";
+    await Friends.load();
+    return`Anfrage an ${data.name||"@"+tag} gesendet.`;
+  },
+  async accept(fid){const r=await sb.from("friendships").update({status:"accepted"}).eq("id",fid);if(r.error)throw r.error;await Friends.load()},
+  async remove(fid){const r=await sb.from("friendships").delete().eq("id",fid);if(r.error)throw r.error;await Friends.load()},
+  async openFriend(id){
+    S.friendView=id;S.friendCigars=null;render();
+    const {data,error}=await sb.from("cigars").select("id,data").eq("user_id",id);
+    S.friendCigars=error?[]:data.map(r=>({...r.data,id:r.id}));
+    const need=[...new Set(S.friendCigars.map(c=>c.photo).filter(p=>p&&!S.photoUrls[p]))];
+    if(need.length){const {data:u}=await sb.storage.from("photos").createSignedUrls(need,60*60*24);(u||[]).forEach(d=>{if(d.signedUrl)S.photoUrls[d.path]=d.signedUrl})}
+    render();
+  }
+};
+async function syncProfile(){
+  // eigenes öffentliches Profil (für die Freundesuche) aus dem Konto übernehmen
+  const p=profile();if(!S.user)return null;
+  const {error}=await sb.from("profiles").upsert({user_id:S.user.id,name:p.name||null,tag:p.tag||null,avatar:p.avatar||null,updated_at:new Date().toISOString()});
+  return error;
+}
+function personHTML(f,extra){
+  const u=f.avatar&&S.photoUrls[f.avatar];
+  return`<div class="person"><div class="pav">${u?`<img src="${esc(u)}" alt="">`:esc(initials(f.name||f.tag)||"?")}</div><div class="pname"><b>${esc(f.name||"@"+f.tag)}</b>${f.tag?`<small>@${esc(f.tag)}</small>`:""}</div>${extra||""}</div>`;
+}
+function renderFriends(){
+  if(S.friendView){
+    const f=S.friends.find(x=>x.id===S.friendView)||{name:"Freund"};
+    const list=S.friendCigars;
+    const stock=(list||[]).reduce((a,c)=>a+(c.qty||0),0);
+    return`<div class="fv-head"><button class="btn sm" data-fr="back">← Zurück</button>${personHTML(f,`<div class="pcount"><b>${stock}</b><small>im Humidor</small></div>`)}</div>
+      ${list===null?`<div class="empty">Lade den Humidor …</div>`:list.length?cardsHTML(list.sort((a,b)=>((a.brand||"")+(a.line||"")).localeCompare((b.brand||"")+(b.line||""),"de")),true):`<div class="empty">Der Humidor von ${esc(f.name||"deinem Freund")} ist noch leer.</div>`}`;
+  }
+  if(S.friendsMissing)return`<div class="empty"><h2>Freunde sind noch nicht eingerichtet</h2><p>Dafür muss einmal die Datei <b>supabase/freunde.sql</b> in Supabase ausgeführt werden.</p></div>`;
+  const p=profile();
+  const myTag=p.tag?`Andere finden dich unter <b>@${esc(p.tag)}</b>.`:`Leg in deinem <a href="#" data-fr="profile">Profil</a> einen Usertag fest, damit Freunde dich finden.`;
+  const reqIn=S.reqIn.map(f=>`<li>${personHTML(f,`<div class="pbtns"><button class="btn sm pri" data-fr="accept" data-id="${esc(f.fid)}">Annehmen</button><button class="btn sm" data-fr="decline" data-id="${esc(f.fid)}">Ablehnen</button></div>`)}</li>`).join("");
+  const reqOut=S.reqOut.map(f=>`<li>${personHTML(f,`<div class="pbtns"><span class="muted small">wartet</span><button class="btn sm" data-fr="decline" data-id="${esc(f.fid)}">Zurückziehen</button></div>`)}</li>`).join("");
+  const friends=S.friends.map(f=>`<li class="friend" data-fr="open" data-id="${esc(f.id)}" tabindex="0">${personHTML(f,`<div class="pbtns"><button class="btn sm" data-fr="open" data-id="${esc(f.id)}">Humidor ansehen</button></div>`)}</li>`).join("");
+  return`<section class="card addfriend"><h3>Freund hinzufügen</h3>
+      <form class="addrow" id="fAddFriend"><div class="tagfield"><span>@</span><input id="friendTag" placeholder="usertag" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Usertag des Freundes"></div><button class="btn pri">Anfrage senden</button></form>
+      <p class="note" id="friendMsg">${esc(S.friendMsg||"")}</p><p class="note">${myTag}</p></section>
+    ${reqIn?`<h3 class="sect">Anfragen an dich</h3><ul class="plist">${reqIn}</ul>`:""}
+    <h3 class="sect">Deine Freunde${S.friends.length?` <small class="muted">(${S.friends.length})</small>`:""}</h3>
+    ${friends?`<ul class="plist">${friends}</ul>`:`<div class="empty">Noch keine Freunde. Schick oben eine Anfrage über den Usertag.</div>`}
+    ${reqOut?`<h3 class="sect">Gesendete Anfragen</h3><ul class="plist">${reqOut}</ul>`:""}
+    <p class="note">Freunde sehen deinen Humidor-Bestand und deine Fotos, aber nicht dein Rauchtagebuch. Ändern können sie nichts.</p>`;
 }
 function fail(e){console.error(e);S.err="Speichern hat nicht geklappt"+(e&&e.message?" ("+e.message+")":"")+". Bitte noch einmal versuchen.";render()}
 
@@ -155,17 +244,17 @@ function renderHumidor(){
   if(!list.length)return`<div class="empty">Keine Zigarre passt zur Suche.</div>`;
   return cardsHTML(list);
 }
-function cardsHTML(list){
+function cardsHTML(list,ro){
   const maxL=Math.max(180,...list.map(c=>c.length||0));
   return`<div class="cards">`+list.map(c=>{
     if(c._r===undefined)c={...c,_r:ratingOf(c.id)};
     const dims=[c.format,c.strength].filter(Boolean).join(" · ");
     const purl=c.photo&&S.photoUrls[c.photo];
-    return`<article class="ccard ${c.qty>0?"":"out"} ${purl?"has-photo":""}" tabindex="0" data-act="editCigar" data-id="${esc(c.id)}">
+    return`<article class="ccard ${c.qty>0?"":"out"} ${purl?"has-photo":""} ${ro?"ro":""}" ${ro?"":`tabindex="0" data-act="editCigar" data-id="${esc(c.id)}"`}>
       ${purl?`<img class="cphoto" src="${esc(purl)}" alt="" loading="lazy">`:""}
       <div class="ctop"><div class="cname"><b>${esc(c.brand)}${c.line?" "+esc(c.line):""}</b>${c.country?`<small>${esc(c.country)}</small>`:""}</div><div class="qty">${c.qty||0}<small>Stück</small></div></div>
       <div class="tray">${cigarHTML(c,maxL)}</div>
-      <div class="cfoot"><div><div class="dim">${esc(dims)}</div>${c._r?`<span class="rate" title="Ø aus deinen Notizen">${stars(Math.round(c._r))}</span>`:""}</div><button class="btn sm" data-act="smoke" data-id="${esc(c.id)}" ${c.qty>0?"":"disabled"}>Geraucht</button></div>
+      <div class="cfoot"><div><div class="dim">${esc(dims)}</div>${c._r?`<span class="rate" title="Ø aus deinen Notizen">${stars(Math.round(c._r))}</span>`:""}</div>${ro?"":`<button class="btn sm" data-act="smoke" data-id="${esc(c.id)}" ${c.qty>0?"":"disabled"}>Geraucht</button>`}</div>
     </article>`}).join("")+`</div>`;
 }
 function renderLog(){
@@ -194,15 +283,26 @@ function renderStats(){
   const avg=S.smokes.filter(s=>s.rating);const dur=S.smokes.filter(s=>s.duration);
   return mapHTML()+`<div class="stats">`+bars("Bestand nach Marke",Object.entries(stock).sort((a,b)=>b[1]-a[1]).slice(0,8),v=>v+"×")+bars("Am besten bewertet",best,v=>v.toFixed(1).replace(".",",")+" ★")+(S.smokes.length&&mrows.some(r=>r[1])?bars("Geraucht pro Monat",mrows,null):"")+bars("Lieblingsformate",cnt(S.smokes,s=>s.format),null)+`</div><p class="note">${S.cigars.length} Sorten · ${sy} geraucht in ${y} · ${S.smokes.length} Rauchnotizen${avg.length?` · Ø Bewertung ${(avg.reduce((a,s)=>a+s.rating,0)/avg.length).toFixed(1).replace(".",",")} von 5`:""}${dur.length?` · Ø Rauchdauer ${Math.round(dur.reduce((a,s)=>a+s.duration,0)/dur.length)} Min.`:""}</p>`;
 }
+function moveTabIndicator(){
+  const ind=$("tabInd"),b=document.querySelector(`#tabs button[data-tab="${S.tab}"]`);if(!ind||!b)return;
+  const first=!ind.dataset.ready;
+  if(first)ind.style.transition="none";
+  ind.style.width=b.offsetWidth+"px";ind.style.transform=`translateX(${b.offsetLeft}px)`;ind.style.opacity=1;
+  if(first&&b.offsetWidth){void ind.offsetWidth;ind.style.transition="";ind.dataset.ready="1"}
+}
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>moveTabIndicator());
 function render(){
   renderFigs();
   document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===S.tab));
-  $("bar").hidden=S.tab==="stats";$("sort").hidden=S.tab!=="humidor";$("hideZero").hidden=S.tab!=="humidor";
-  $("fab").hidden=S.tab==="stats";
+  moveTabIndicator();
+  $("bar").hidden=S.tab==="stats"||S.tab==="friends";$("sort").hidden=S.tab!=="humidor";$("hideZero").hidden=S.tab!=="humidor";
+  $("fab").hidden=S.tab==="stats"||S.tab==="friends";
   $("hideZero").setAttribute("aria-pressed",S.hideZero);$("hideZero").textContent=S.hideZero?"Leere anzeigen":"Leere ausblenden";$("sort").value=S.sort;
   $("msg").innerHTML=S.err?`<div class="warn">${esc(S.err)}</div>`:"";
   if(!S.loaded){$("view").innerHTML=`<div class="empty">Lade deine Zigarren …</div>`;return}
-  $("view").innerHTML=S.tab==="humidor"?renderHumidor():S.tab==="log"?renderLog():renderStats();
+  const keepTag=S.tab==="friends"&&$("friendTag")?$("friendTag").value:"";
+  $("view").innerHTML=S.tab==="humidor"?renderHumidor():S.tab==="log"?renderLog():S.tab==="friends"?renderFriends():renderStats();
+  if(keepTag&&$("friendTag"))$("friendTag").value=keepTag;
   if(S.tab==="stats")drawMap();
 }
 
@@ -404,12 +504,22 @@ function wireUi(){
   };
   $("s-del").onclick=()=>confirmBtn($("s-del"),async()=>{$("dSmoke").close();try{await DB.remove("smokes",editS.id);await refresh()}catch(err){fail(err)}});
 
-  $("tabs").onclick=e=>{const b=e.target.closest("button");if(b){S.tab=b.dataset.tab;saveUi();render();window.scrollTo(0,0)}};
+  $("tabs").onclick=e=>{const b=e.target.closest("button");if(b){S.tab=b.dataset.tab;S.friendView=null;S.friendMsg="";saveUi();render();window.scrollTo(0,0);if(S.tab==="friends")Friends.load().then(render)}};
+  window.addEventListener("resize",moveTabIndicator);
   $("q").oninput=e=>{S.q=e.target.value;render()};
   $("sort").onchange=e=>{S.sort=e.target.value;saveUi();render()};
   $("hideZero").onclick=()=>{S.hideZero=!S.hideZero;saveUi();render()};
   $("fab").onclick=()=>S.tab==="log"?openSmoke():openCigar();
   const act=e=>{
+    const fr=e.target.closest("[data-fr]");
+    if(fr&&!(fr.tagName==="LI"&&e.target.closest("button"))){
+      e.preventDefault();const a=fr.dataset.fr,id=fr.dataset.id;
+      if(a==="back"){S.friendView=null;render();return}
+      if(a==="profile"){$("acctBtn").click();return}
+      if(a==="open"){Friends.openFriend(id);window.scrollTo(0,0);return}
+      (async()=>{try{fr.disabled=true;if(a==="accept")await Friends.accept(id);else if(a==="decline")await Friends.remove(id);render()}catch(err){fail(err)}})();
+      return;
+    }
     const ch=e.target.closest("[data-country]");
     if(ch){S.mapCountry=ch.dataset.country||null;render();if(S.mapCountry){const cv=document.querySelector(".countryview");if(cv)cv.scrollIntoView({behavior:"smooth",block:"start"})}return}
     const mv=e.target.closest("[data-mapview]");
@@ -423,6 +533,12 @@ function wireUi(){
     else if(a==="editSmoke")openSmoke(S.smokes.find(s=>s.id===id));
   };
   $("view").onclick=act;
+  $("view").addEventListener("submit",async e=>{
+    if(e.target.id!=="fAddFriend")return;e.preventDefault();
+    const btn=e.target.querySelector("button");btn.disabled=true;
+    try{S.friendMsg=await Friends.add($("friendTag").value);if(/gesendet/.test(S.friendMsg))$("friendTag").value=""}catch(err){S.friendMsg="Das hat nicht geklappt."}
+    btn.disabled=false;render();
+  });
   $("view").onkeydown=e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("article[data-act]")){e.preventDefault();act(e)}};
 
   setupAccount();
@@ -517,6 +633,7 @@ function setupAccount(){
   $("a-picFile").onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;pic=f;picRemoved=false;showPic()};
   $("a-picDel").onclick=()=>{pic=null;picRemoved=true;$("a-picFile").value="";showPic()};
   $("acctBtn").onclick=()=>{
+    $("a-msg").textContent="";
     const p=profile();saved=false;pic=null;picRemoved=false;$("a-picFile").value="";startTheme=currentTheme;
     $("a-mail").textContent=S.user?.email||"";
     $("a-name").value=p.name||"";$("a-tag").value=p.tag||"";
@@ -529,18 +646,23 @@ function setupAccount(){
     const btn=$("fAcct").querySelector(".btn.pri");btn.disabled=true;btn.textContent="Speichere …";
     try{
       if(pic)avatar=await Photos.upload(pic);else if(picRemoved)avatar=null;
-      const {data,error}=await sb.auth.updateUser({data:{name:$("a-name").value.trim(),tag:cleanTag($("a-tag").value),avatar,theme:currentTheme}});
+      const tag=cleanTag($("a-tag").value),name=$("a-name").value.trim();
+      if(tag&&tag.length<2)throw new Error("Der Usertag braucht mindestens 2 Zeichen");
+      // Usertag im öffentlichen Profil reservieren (muss eindeutig sein)
+      const pe=await sb.from("profiles").upsert({user_id:S.user.id,name:name||null,tag:tag||null,avatar:avatar||null,updated_at:new Date().toISOString()});
+      if(pe.error&&pe.error.code==="23505")throw new Error(`@${tag} ist schon vergeben, bitte einen anderen wählen`);
+      const {data,error}=await sb.auth.updateUser({data:{name,tag,avatar,theme:currentTheme}});
       if(error)throw error;
       if(old&&old!==avatar)Photos.remove(old);
-      S.user=data.user;saved=true;$("dAcct").close();refreshHeaderAvatar();
-    }catch(err){fail(err)}
+      S.user=data.user;saved=true;$("dAcct").close();refreshHeaderAvatar();if(S.tab==="friends")render();
+    }catch(err){$("a-msg").textContent=(err&&err.message)||"Speichern hat nicht geklappt."}
     finally{btn.disabled=false;btn.textContent="Speichern"}
   };
 }
 
 function showApp(user){
   S.user=user;
-  if(user){const t=user.user_metadata&&user.user_metadata.theme;if(t&&t!==currentTheme)applyTheme(t);refreshHeaderAvatar()}
+  if(user){const t=user.user_metadata&&user.user_metadata.theme;if(t&&t!==currentTheme)applyTheme(t);refreshHeaderAvatar();syncProfile().catch(()=>{})}
   $("login").hidden=!!user;$("app").hidden=!user;
   if(user){S.loaded=false;render();refresh()}else{S.cigars=[];S.smokes=[];S.loaded=false}
 }
