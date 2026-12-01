@@ -1,7 +1,7 @@
 "use strict";
 /* Versionsnummer: bei jeder Veröffentlichung hier, in version.json und bei ?v= in index.html gleich hochzählen.
    Die App prüft beim Öffnen version.json und lädt sich selbst neu, wenn es eine neuere Version gibt. */
-const APP_V=10;
+const APP_V=11;
 async function checkUpdate(){
   try{
     if(!location.protocol.startsWith("http"))return;
@@ -36,7 +36,27 @@ const num=v=>{const n=parseFloat(v);return isFinite(n)?n:null};
 const today=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 const fmtD=d=>{if(!d)return"";const [y,m,t]=d.split("-");return t+"."+m+"."+y};
 const eur=n=>n.toLocaleString("de-DE",{style:"currency",currency:"EUR"});
-const stars=r=>r?"★".repeat(r)+"☆".repeat(5-r):"";
+// Sterne-Anzeige mit halben Sternen (z. B. 3,5)
+const fmtR=r=>String(Math.round(r*2)/2).replace(".",",");
+const stars=r=>r?`<span class="starbar" style="--p:${(Math.round(r*2)/2/5*100).toFixed(0)}%" role="img" aria-label="${fmtR(r)} von 5 Sternen">★★★★★</span>`:"";
+
+/* Geschmacks-Rad: Aromen mit Stärke 0–5 */
+const FLAVORS=[["erdig","Erdig"],["holz","Holz/Zeder"],["leder","Leder"],["wuerzig","Pfeffer/Würze"],["kakao","Kakao"],["kaffee","Kaffee"],["nussig","Nussig"],["suess","Süß/Honig"],["cremig","Cremig"],["fruchtig","Fruchtig"]];
+function radarSVG(vals,opt){
+  opt=opt||{};const R=88,N=FLAVORS.length,L=opt.labels!==false;
+  const pt=(i,r)=>{const a=-Math.PI/2+i*2*Math.PI/N;return[Math.cos(a)*r,Math.sin(a)*r]};
+  const f=n=>n.toFixed(1);
+  let s=`<svg class="radar ${opt.cls||""}" viewBox="${L?"-178 -120 356 240":"-96 -96 192 192"}" role="img" aria-label="Geschmacksprofil">`;
+  for(let k=1;k<=5;k++)s+=`<polygon class="rg" points="${FLAVORS.map((_,i)=>pt(i,R*k/5).map(f).join(",")).join(" ")}"/>`;
+  FLAVORS.forEach((_,i)=>{const [x,y]=pt(i,R);s+=`<line class="ra" x1="0" y1="0" x2="${f(x)}" y2="${f(y)}"/>`});
+  const has=FLAVORS.some(([k])=>vals[k]>0);
+  if(has){
+    s+=`<polygon class="rv" points="${FLAVORS.map(([k],i)=>pt(i,R*(vals[k]||0)/5).map(f).join(",")).join(" ")}"/>`;
+    FLAVORS.forEach(([k],i)=>{if(vals[k]>0){const [x,y]=pt(i,R*vals[k]/5);s+=`<circle class="rp" cx="${f(x)}" cy="${f(y)}" r="3.5"/>`}});
+  }
+  if(L)FLAVORS.forEach(([k,lab],i)=>{const [x,y]=pt(i,R+14);const anc=Math.abs(x)<8?"middle":x>0?"start":"end";s+=`<text class="rl ${vals[k]>0?"on":""}" x="${f(x)}" y="${f(y+4)}" text-anchor="${anc}">${esc(lab)}</text>`});
+  return s+`</svg>`;
+}
 
 try{const p=JSON.parse(localStorage.getItem("hum-ui")||"{}");Object.assign(S,{tab:p.tab||"humidor",sort:p.sort||"brand",hideZero:!!p.hideZero})}catch(e){}
 const saveUi=()=>{try{localStorage.setItem("hum-ui",JSON.stringify({tab:S.tab,sort:S.sort,hideZero:S.hideZero}))}catch(e){}};
@@ -254,7 +274,7 @@ function cardsHTML(list,ro){
       ${purl?`<img class="cphoto" src="${esc(purl)}" alt="" loading="lazy">`:""}
       <div class="ctop"><div class="cname"><b>${esc(c.brand)}${c.line?" "+esc(c.line):""}</b>${c.country?`<small>${esc(c.country)}</small>`:""}</div><div class="qty">${c.qty||0}<small>Stück</small></div></div>
       <div class="tray">${cigarHTML(c,maxL)}</div>
-      <div class="cfoot"><div><div class="dim">${esc(dims)}</div>${c._r?`<span class="rate" title="Ø aus deinen Notizen">${stars(Math.round(c._r))}</span>`:""}</div>${ro?"":`<button class="btn sm" data-act="smoke" data-id="${esc(c.id)}" ${c.qty>0?"":"disabled"}>Geraucht</button>`}</div>
+      <div class="cfoot"><div><div class="dim">${esc(dims)}</div>${c._r?`<span class="rate" title="Ø aus deinen Notizen">${stars(c._r)}</span>`:""}</div>${ro?"":`<button class="btn sm" data-act="smoke" data-id="${esc(c.id)}" ${c.qty>0?"":"disabled"}>Geraucht</button>`}</div>
     </article>`}).join("")+`</div>`;
 }
 function renderLog(){
@@ -263,7 +283,7 @@ function renderLog(){
   if(!list.length)return`<div class="empty">Keine Notiz passt zur Suche.</div>`;
   return`<div class="log">`+list.map(s=>{
     const meta=[s.format,s.duration?s.duration+" Min.":"",s.drink?"mit "+s.drink:"",s.place,s.draw?"Zug: "+s.draw:""].filter(Boolean).join(" · ");
-    return`<article class="entry" tabindex="0" data-act="editSmoke" data-id="${esc(s.id)}"><div class="date">${esc(fmtD(s.date))}</div><div><h3>${esc(s.brand)}${s.line?" "+esc(s.line):""}</h3>${s.rating?`<div class="rate">${stars(s.rating)}</div>`:""}${meta?`<div class="meta">${esc(meta)}</div>`:""}${s.notes?`<p>${esc(s.notes)}</p>`:""}</div></article>`}).join("")+`</div>`;
+    return`<article class="entry" tabindex="0" data-act="editSmoke" data-id="${esc(s.id)}"><div class="date">${esc(fmtD(s.date))}</div><div><h3>${esc(s.brand)}${s.line?" "+esc(s.line):""}</h3>${s.rating?`<div class="rate">${stars(s.rating)} <small>${fmtR(s.rating)}</small></div>`:""}${meta?`<div class="meta">${esc(meta)}</div>`:""}${s.notes?`<p>${esc(s.notes)}</p>`:""}</div>${s.flavors&&Object.keys(s.flavors).length?`<div class="entry-wheel">${radarSVG(s.flavors)}</div>`:""}</article>`}).join("")+`</div>`;
 }
 function bars(title,rows,fmt,cls){
   if(!rows.length)return"";const m=Math.max(...rows.map(r=>r[1]));
@@ -283,7 +303,12 @@ function renderStats(){
   const avg=S.smokes.filter(s=>s.rating);const dur=S.smokes.filter(s=>s.duration);
   const m=mapHTML();
   const brandCard=bars("Bestand nach Marke",Object.entries(stock).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"de")),v=>v+"×","brandcard");
-  return`<div class="stats-top ${m.map?"":"nomap"}">${m.map}${brandCard}</div>${m.country}`+`<div class="stats">`+bars("Am besten bewertet",best,v=>v.toFixed(1).replace(".",",")+" ★")+(S.smokes.length&&mrows.some(r=>r[1])?bars("Geraucht pro Monat",mrows,null):"")+bars("Lieblingsformate",cnt(S.smokes,s=>s.format),null)+`</div><p class="note">${S.cigars.length} Sorten · ${sy} geraucht in ${y} · ${S.smokes.length} Rauchnotizen${avg.length?` · Ø Bewertung ${(avg.reduce((a,s)=>a+s.rating,0)/avg.length).toFixed(1).replace(".",",")} von 5`:""}${dur.length?` · Ø Rauchdauer ${Math.round(dur.reduce((a,s)=>a+s.duration,0)/dur.length)} Min.`:""}</p>`;
+  return`<div class="stats-top ${m.map?"":"nomap"}">${m.map}${brandCard}</div>${m.country}`+`<div class="stats">`+flavorStatsHTML()+bars("Am besten bewertet",best,v=>v.toFixed(1).replace(".",",")+" ★")+(S.smokes.length&&mrows.some(r=>r[1])?bars("Geraucht pro Monat",mrows,null):"")+bars("Lieblingsformate",cnt(S.smokes,s=>s.format),null)+`</div><p class="note">${S.cigars.length} Sorten · ${sy} geraucht in ${y} · ${S.smokes.length} Rauchnotizen${avg.length?` · Ø Bewertung ${(avg.reduce((a,s)=>a+s.rating,0)/avg.length).toFixed(1).replace(".",",")} von 5`:""}${dur.length?` · Ø Rauchdauer ${Math.round(dur.reduce((a,s)=>a+s.duration,0)/dur.length)} Min.`:""}</p>`;
+}
+function flavorStatsHTML(){
+  const w=S.smokes.filter(s=>s.flavors&&Object.keys(s.flavors).length);if(!w.length)return"";
+  const avg={};FLAVORS.forEach(([k])=>{avg[k]=w.reduce((a,s)=>a+(s.flavors[k]||0),0)/w.length});
+  return`<div class="card"><h3>Dein Geschmacksprofil</h3>${radarSVG(avg)}<p class="note" style="margin-top:4px">Durchschnitt aus ${w.length} Rauchnotiz${w.length>1?"en":""}</p></div>`;
 }
 function moveTabIndicator(){
   const ind=$("tabInd"),b=document.querySelector(`#tabs button[data-tab="${S.tab}"]`);if(!ind||!b)return;
@@ -313,7 +338,7 @@ function render(){
 const COUNTRY_ISO={"kuba":"192","cuba":"192","dominikanische republik":"214","dom. rep.":"214","dom rep":"214","domrep":"214","dominican republic":"214","nicaragua":"558","honduras":"340","mexiko":"484","mexico":"484","ecuador":"218","brasilien":"076","brazil":"076","costa rica":"188","kanaren":"724","kanarische inseln":"724","spanien":"724","deutschland":"276","usa":"840","vereinigte staaten":"840","panama":"591","peru":"604","indonesien":"360","philippinen":"608","kamerun":"120","jamaika":"388","puerto rico":"630","schweiz":"756","italien":"380","niederlande":"528","kolumbien":"170","guatemala":"320","dänemark":"208","belgien":"056","el salvador":"222","venezuela":"862","argentinien":"032","china":"156","indien":"356","japan":"392"};
 const MAP_LIBS=["https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js","https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"];
 const MAP_DATA="https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json";
-let WORLD=null,mapLoading=null,mapView="mine";
+let WORLD=null,mapLoading=null,mapView="world";
 const isoOf=name=>COUNTRY_ISO[norm(String(name||"").trim())]||null;
 function countryStock(){
   const m=new Map();
@@ -354,7 +379,7 @@ async function drawMap(){
   const base=css.getPropertyValue("--line").trim()||"#2a4236",hot=css.getPropertyValue("--brass").trim()||"#b8925a";
   const low=css.getPropertyValue("--maplow").trim()||"#4c5a45";
   const fill=iso=>{const o=byIso.get(iso);if(!o)return base;const t=.2+.8*Math.sqrt(o.qty/max);return mix(low,hot,t)};
-  const W=box.clientWidth||600,H=Math.round(W*(W<600?.8:.52));
+  const W=box.clientWidth||600,H=Math.round(W*(mapView==="world"?.5:W<600?.8:.52));
   box.innerHTML="";
   const svg=d3.select(box).append("svg").attr("viewBox",`0 0 ${W} ${H}`).attr("role","img").attr("aria-label","Weltkarte nach Herkunft");
   const proj=d3.geoNaturalEarth1().fitExtent([[4,4],[W-4,H-4]],{type:"FeatureCollection",features:feats});
@@ -382,9 +407,32 @@ function fillSelects(){
   const fo=FORMATS.map(f=>`<option value="${esc(f[0])}">${esc(f[0])}${f[1]?` (${f[1]} × ${f[2]})`:""}</option>`).join("");
   $("c-format").innerHTML='<option value="">–</option>'+fo;$("s-format").innerHTML='<option value="">–</option>'+fo;
   buildSwatches("c-wrapperSw","c-wrapper",WRAPPERS);buildSwatches("c-bandSw","c-band",BANDS);
-  $("s-stars").innerHTML=[1,2,3,4,5].map(i=>`<button type="button" class="star" role="radio" data-r="${i}" aria-label="${i} von 5">★</button>`).join("");
+  $("s-stars").innerHTML=[1,2,3,4,5].map(i=>`<button type="button" class="star" data-r="${i}" tabindex="-1" aria-hidden="true">★</button>`).join("")+`<span class="rateval" id="s-rateval"></span>`;
+  $("s-stars").tabIndex=0;
 }
-function setRating(r){rating=r;$("s-stars").querySelectorAll(".star").forEach(b=>{b.classList.toggle("on",+b.dataset.r<=r);b.setAttribute("aria-checked",+b.dataset.r===r)})}
+function setRating(r){
+  rating=Math.max(0,Math.min(5,Math.round(r*2)/2));
+  $("s-stars").querySelectorAll(".star").forEach(b=>{const i=+b.dataset.r;b.classList.toggle("on",rating>=i);b.classList.toggle("half",rating===i-.5)});
+  $("s-rateval").textContent=rating?fmtR(rating)+" / 5":"keine";
+  $("s-stars").setAttribute("aria-valuenow",rating);$("s-stars").setAttribute("aria-valuetext",rating?fmtR(rating)+" von 5 Sternen":"keine Bewertung");
+}
+/* Geschmacks-Rad im Formular */
+let flav={};
+function drawFlavor(){
+  $("s-wheel").innerHTML=radarSVG(flav,{cls:"edit"});
+  $("s-flavRows").innerHTML=FLAVORS.map(([k,lab])=>`<div class="frow"><span>${esc(lab)}</span><div class="fdots">${[1,2,3,4,5].map(n=>`<button type="button" class="fdot ${(flav[k]||0)>=n?"on":""}" data-k="${k}" data-n="${n}" aria-label="${esc(lab)} ${n} von 5"></button>`).join("")}</div></div>`).join("");
+}
+function setupFlavor(){
+  $("s-flavRows").onclick=e=>{const b=e.target.closest(".fdot");if(!b)return;const k=b.dataset.k,n=+b.dataset.n;flav[k]=(flav[k]===n)?n-1:n;if(!flav[k])delete flav[k];drawFlavor()};
+  $("s-wheel").onclick=e=>{
+    const svg=$("s-wheel").querySelector("svg");if(!svg)return;
+    const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());
+    const N=FLAVORS.length;let a=Math.atan2(q.y,q.x)+Math.PI/2;if(a<0)a+=2*Math.PI;
+    const i=Math.round(a/(2*Math.PI/N))%N,d=Math.hypot(q.x,q.y);
+    const v=Math.max(0,Math.min(5,Math.round(d/88*5)));const k=FLAVORS[i][0];
+    if(v)flav[k]=v;else delete flav[k];drawFlavor();
+  };
+}
 function openCigar(c){
   editC=c||null;$("dCigarH").textContent=c?"Zigarre bearbeiten":"Zigarre hinzufügen";$("c-del").hidden=!c;
   const v=c||{qty:1,bought:today()};
@@ -453,7 +501,7 @@ function openSmoke(s,cigarId){
   ["brand","line","format","date","drink","place","draw","notes"].forEach(k=>$("s-"+k).value=v[k]??"");$("s-dur").value=v.duration??"";
   $("s-cigar").value=v.cigarId||"";if(!s&&cigarId)fromCigar();
   $("s-take").checked=!s;$("s-takeL").hidden=!!s||!$("s-cigar").value;
-  setRating(v.rating||0);$("dSmoke").showModal();
+  setRating(v.rating||0);flav={...(v.flavors||{})};drawFlavor();$("dSmoke").showModal();
 }
 function fromCigar(){const c=S.cigars.find(x=>x.id===$("s-cigar").value);if(c){$("s-brand").value=c.brand||"";$("s-line").value=c.line||"";$("s-format").value=c.format||""}$("s-takeL").hidden=!!editS||!c}
 function confirmBtn(b,go){
@@ -468,7 +516,10 @@ function wireUi(){
   $("c-shape").addEventListener("change",prevCigar);
   closeBrandCombo=setupBrandCombo();
   $("s-cigar").onchange=fromCigar;
-  $("s-stars").onclick=e=>{const b=e.target.closest(".star");if(b)setRating(+b.dataset.r===rating?0:+b.dataset.r)};
+  // Klick auf linke Sternhälfte = halber Stern, rechte = ganzer; nochmal derselbe Wert = keine Bewertung
+  $("s-stars").onclick=e=>{const b=e.target.closest(".star");if(!b)return;const r=b.getBoundingClientRect();const v=+b.dataset.r-(e.clientX-r.left<r.width/2?.5:0);setRating(v===rating?0:v)};
+  $("s-stars").onkeydown=e=>{if(e.key==="ArrowRight"||e.key==="ArrowUp"){e.preventDefault();setRating(rating+.5)}else if(e.key==="ArrowLeft"||e.key==="ArrowDown"){e.preventDefault();setRating(rating-.5)}};
+  setupFlavor();
   document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
 
   $("fCigar").onsubmit=async e=>{
@@ -495,7 +546,7 @@ function wireUi(){
   $("fSmoke").onsubmit=async e=>{
     e.preventDefault();
     const cid=$("s-cigar").value;
-    const d={cigarId:cid||null,brand:$("s-brand").value.trim(),line:$("s-line").value.trim(),format:$("s-format").value,date:$("s-date").value,rating:rating||null,duration:num($("s-dur").value),drink:$("s-drink").value.trim(),place:$("s-place").value.trim(),draw:$("s-draw").value,notes:$("s-notes").value.trim(),createdAt:editS?.createdAt||Date.now(),updatedAt:Date.now()};
+    const d={cigarId:cid||null,brand:$("s-brand").value.trim(),line:$("s-line").value.trim(),format:$("s-format").value,date:$("s-date").value,rating:rating||null,duration:num($("s-dur").value),drink:$("s-drink").value.trim(),place:$("s-place").value.trim(),draw:$("s-draw").value,notes:$("s-notes").value.trim(),flavors:Object.keys(flav).length?{...flav}:null,createdAt:editS?.createdAt||Date.now(),updatedAt:Date.now()};
     const take=!editS&&cid&&$("s-take").checked;$("dSmoke").close();
     try{
       await DB.save("smokes",editS?.id,d);
