@@ -140,8 +140,12 @@ function renderHumidor(){
   const by={brand:(a,b)=>((a.brand||"")+(a.line||"")).localeCompare((b.brand||"")+(b.line||""),"de"),qty:(a,b)=>(b.qty||0)-(a.qty||0),len:(a,b)=>(b.length||0)-(a.length||0),rating:(a,b)=>(b._r||0)-(a._r||0),new:(a,b)=>(b.createdAt||0)-(a.createdAt||0)};
   list.sort(by[S.sort]||by.brand);
   if(!list.length)return`<div class="empty">Keine Zigarre passt zur Suche.</div>`;
+  return cardsHTML(list);
+}
+function cardsHTML(list){
   const maxL=Math.max(180,...list.map(c=>c.length||0));
   return`<div class="cards">`+list.map(c=>{
+    if(c._r===undefined)c={...c,_r:ratingOf(c.id)};
     const dims=[c.format,c.strength].filter(Boolean).join(" · ");
     const purl=c.photo&&S.photoUrls[c.photo];
     return`<article class="ccard ${c.qty>0?"":"out"} ${purl?"has-photo":""}" tabindex="0" data-act="editCigar" data-id="${esc(c.id)}">
@@ -175,7 +179,7 @@ function renderStats(){
   const mrows=Object.entries(months).map(([k,v])=>[mn[+k.slice(5)-1]+" "+k.slice(2,4),v]);
   const y=String(now.getFullYear());const sy=S.smokes.filter(s=>(s.date||"").startsWith(y)).length;
   const avg=S.smokes.filter(s=>s.rating);const dur=S.smokes.filter(s=>s.duration);
-  return`<div class="stats">`+bars("Bestand nach Marke",Object.entries(stock).sort((a,b)=>b[1]-a[1]).slice(0,8),v=>v+"×")+bars("Am besten bewertet",best,v=>v.toFixed(1).replace(".",",")+" ★")+(S.smokes.length&&mrows.some(r=>r[1])?bars("Geraucht pro Monat",mrows,null):"")+bars("Lieblingsformate",cnt(S.smokes,s=>s.format),null)+`</div><p class="note">${S.cigars.length} Sorten · ${sy} geraucht in ${y} · ${S.smokes.length} Rauchnotizen${avg.length?` · Ø Bewertung ${(avg.reduce((a,s)=>a+s.rating,0)/avg.length).toFixed(1).replace(".",",")} von 5`:""}${dur.length?` · Ø Rauchdauer ${Math.round(dur.reduce((a,s)=>a+s.duration,0)/dur.length)} Min.`:""}</p>`;
+  return mapHTML()+`<div class="stats">`+bars("Bestand nach Marke",Object.entries(stock).sort((a,b)=>b[1]-a[1]).slice(0,8),v=>v+"×")+bars("Am besten bewertet",best,v=>v.toFixed(1).replace(".",",")+" ★")+(S.smokes.length&&mrows.some(r=>r[1])?bars("Geraucht pro Monat",mrows,null):"")+bars("Lieblingsformate",cnt(S.smokes,s=>s.format),null)+`</div><p class="note">${S.cigars.length} Sorten · ${sy} geraucht in ${y} · ${S.smokes.length} Rauchnotizen${avg.length?` · Ø Bewertung ${(avg.reduce((a,s)=>a+s.rating,0)/avg.length).toFixed(1).replace(".",",")} von 5`:""}${dur.length?` · Ø Rauchdauer ${Math.round(dur.reduce((a,s)=>a+s.duration,0)/dur.length)} Min.`:""}</p>`;
 }
 function render(){
   renderFigs();
@@ -186,6 +190,75 @@ function render(){
   $("msg").innerHTML=S.err?`<div class="warn">${esc(S.err)}</div>`:"";
   if(!S.loaded){$("view").innerHTML=`<div class="empty">Lade deine Zigarren …</div>`;return}
   $("view").innerHTML=S.tab==="humidor"?renderHumidor():S.tab==="log"?renderLog():renderStats();
+  if(S.tab==="stats")drawMap();
+}
+
+/* ---------- Weltkarte (Statistik) ----------
+   Länder werden nach Bestand eingefärbt. Herkunft (Freitext) -> ISO-Ländercode der Karte. */
+const COUNTRY_ISO={"kuba":"192","cuba":"192","dominikanische republik":"214","dom. rep.":"214","dom rep":"214","domrep":"214","dominican republic":"214","nicaragua":"558","honduras":"340","mexiko":"484","mexico":"484","ecuador":"218","brasilien":"076","brazil":"076","costa rica":"188","kanaren":"724","kanarische inseln":"724","spanien":"724","deutschland":"276","usa":"840","vereinigte staaten":"840","panama":"591","peru":"604","indonesien":"360","philippinen":"608","kamerun":"120","jamaika":"388","puerto rico":"630","schweiz":"756","italien":"380","niederlande":"528","kolumbien":"170","guatemala":"320","dänemark":"208","belgien":"056","el salvador":"222","venezuela":"862","argentinien":"032","china":"156","indien":"356","japan":"392"};
+const MAP_LIBS=["https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js","https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"];
+const MAP_DATA="https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json";
+let WORLD=null,mapLoading=null,mapView="mine";
+const isoOf=name=>COUNTRY_ISO[norm(String(name||"").trim())]||null;
+function countryStock(){
+  const m=new Map();
+  S.cigars.forEach(c=>{const n=(c.country||"").trim();if(!n)return;const k=norm(n);const e=m.get(k)||{name:n,qty:0,sorts:0,iso:isoOf(n)};e.qty+=c.qty||0;e.sorts++;m.set(k,e)});
+  return[...m.values()].sort((a,b)=>b.qty-a.qty||b.sorts-a.sorts);
+}
+function mapHTML(){
+  if(!S.cigars.length)return"";
+  const list=countryStock();
+  const chips=list.map(e=>`<button class="chip ${S.mapCountry&&norm(S.mapCountry)===norm(e.name)?"on":""}" data-country="${esc(e.name)}">${esc(e.name)} <b>${e.qty}</b></button>`).join("");
+  const sel=S.mapCountry?S.cigars.filter(c=>norm(c.country)===norm(S.mapCountry)):[];
+  return`<section class="card mapcard"><div class="maphead"><h3>Herkunft deiner Zigarren</h3><div class="mapbtns"><button class="btn sm ${mapView==="mine"?"on":""}" data-mapview="mine">Meine Länder</button><button class="btn sm ${mapView==="world"?"on":""}" data-mapview="world">Welt</button></div></div>
+  <div class="worldmap" id="worldmap"><div class="maploading">Karte wird geladen …</div></div>
+  <div class="mapscale"><span>wenig</span><i></i><span>viel</span></div>
+  ${list.length?`<div class="chips">${chips}</div>`:`<p class="note">Trag bei deinen Zigarren die Herkunft ein, dann erscheinen die Länder hier.</p>`}
+  </section>
+  ${S.mapCountry?`<section class="countryview"><div class="cvhead"><h3>${esc(S.mapCountry)}</h3><button class="btn sm" data-country="">Schließen</button></div>${sel.length?cardsHTML(sel):`<div class="empty">Keine Zigarren aus ${esc(S.mapCountry)}.</div>`}</section>`:""}`;
+}
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=()=>rej(new Error("Laden fehlgeschlagen"));document.head.appendChild(s)})}
+async function ensureMap(){
+  if(WORLD)return;
+  if(!mapLoading)mapLoading=(async()=>{
+    for(const src of MAP_LIBS)await loadScript(src);
+    WORLD=await (await fetch(MAP_DATA)).json();
+  })().catch(e=>{mapLoading=null;throw e});
+  await mapLoading;
+}
+async function drawMap(){
+  const box=$("worldmap");if(!box)return;
+  try{await ensureMap()}catch(e){box.innerHTML=`<div class="maploading">Die Karte braucht eine Internetverbindung.</div>`;return}
+  if(!document.body.contains(box))return;
+  const d3=window.d3;
+  const feats=topojson.feature(WORLD,WORLD.objects.countries).features.filter(f=>f.id!=="010");
+  const stock=countryStock();const byIso=new Map();
+  stock.forEach(e=>{if(e.iso){const o=byIso.get(e.iso)||{name:e.name,qty:0};o.qty+=e.qty;byIso.set(e.iso,o)}});
+  const max=Math.max(1,...[...byIso.values()].map(o=>o.qty));
+  const css=getComputedStyle(document.documentElement);
+  const base=css.getPropertyValue("--line").trim()||"#2a4236",hot=css.getPropertyValue("--brass").trim()||"#b8925a";
+  const fill=iso=>{const o=byIso.get(iso);if(!o)return base;const t=.25+.75*Math.sqrt(o.qty/max);return mix("#3a4f3f",hot,t)};
+  const W=box.clientWidth||600,H=Math.round(W*(W<600?.8:.52));
+  box.innerHTML="";
+  const svg=d3.select(box).append("svg").attr("viewBox",`0 0 ${W} ${H}`).attr("role","img").attr("aria-label","Weltkarte nach Herkunft");
+  const proj=d3.geoNaturalEarth1().fitExtent([[4,4],[W-4,H-4]],{type:"FeatureCollection",features:feats});
+  const path=d3.geoPath(proj);
+  const g=svg.append("g");
+  const selIso=S.mapCountry?isoOf(S.mapCountry):null;
+  g.selectAll("path").data(feats).join("path")
+    .attr("d",path).attr("fill",f=>fill(f.id))
+    .attr("class",f=>(byIso.has(f.id)?"has":"")+(f.id===selIso?" sel":""))
+    .on("click",(ev,f)=>{const o=byIso.get(f.id);if(o){S.mapCountry=o.name;render();const cv=document.querySelector(".countryview");if(cv)setTimeout(()=>cv.scrollIntoView({behavior:"smooth",block:"start"}),50)}})
+    .append("title").text(f=>{const o=byIso.get(f.id);return o?`${o.name}: ${o.qty} Stück`:(f.properties&&f.properties.name)||""});
+  const zoom=d3.zoom().scaleExtent([1,12]).translateExtent([[0,0],[W,H]]).on("zoom",ev=>g.attr("transform",ev.transform));
+  svg.call(zoom);
+  const mine=feats.filter(f=>byIso.has(f.id));
+  if(mapView==="mine"&&mine.length){
+    const [[x0,y0],[x1,y1]]=path.bounds({type:"FeatureCollection",features:mine});
+    const pad=W*.035,k=Math.min(12,.9/Math.max((x1-x0+pad)/W,(y1-y0+pad)/H));
+    const t=d3.zoomIdentity.translate(W/2,H/2).scale(Math.max(1,k)).translate(-(x0+x1)/2,-(y0+y1)/2);
+    svg.call(zoom.transform,t);
+  }
 }
 
 /* ---------- Formulare ---------- */
@@ -323,6 +396,10 @@ function wireUi(){
   $("hideZero").onclick=()=>{S.hideZero=!S.hideZero;saveUi();render()};
   $("fab").onclick=()=>S.tab==="log"?openSmoke():openCigar();
   const act=e=>{
+    const ch=e.target.closest("[data-country]");
+    if(ch){S.mapCountry=ch.dataset.country||null;render();if(S.mapCountry){const cv=document.querySelector(".countryview");if(cv)cv.scrollIntoView({behavior:"smooth",block:"start"})}return}
+    const mv=e.target.closest("[data-mapview]");
+    if(mv){mapView=mv.dataset.mapview;render();return}
     const b=e.target.closest("[data-act]");if(!b)return;
     if(b.tagName==="ARTICLE"&&e.target.closest("button"))return;
     const a=b.dataset.act,id=b.dataset.id;

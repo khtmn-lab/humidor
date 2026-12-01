@@ -152,6 +152,29 @@ svg.cigsvg{display:block;height:auto;overflow:visible;filter:drop-shadow(0 2px 2
 .preview svg.cigsvg{max-height:30px}
 .empty svg.cigsvg{margin:0 auto 18px}
 
+/* Weltkarte */
+.mapcard{margin-bottom:16px}
+.maphead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.maphead h3{margin:0}
+.mapbtns{display:flex;gap:6px}
+.mapbtns .btn.on{border-color:var(--brass);color:var(--brass)}
+.worldmap{position:relative;border-radius:8px;overflow:hidden;background:#0f1d17;border:1px solid var(--line);touch-action:none}
+.worldmap svg{display:block;width:100%;height:auto;cursor:grab}
+.worldmap path{stroke:#0f1d17;stroke-width:.6;vector-effect:non-scaling-stroke}
+.worldmap path.has{cursor:pointer}
+.worldmap path.has:hover{filter:brightness(1.15)}
+.worldmap path.sel{stroke:var(--ink);stroke-width:1.6}
+.maploading{padding:60px 16px;text-align:center;color:var(--mute);font-size:14px}
+.mapscale{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute);margin:10px 0 4px}
+.mapscale i{width:120px;height:8px;border-radius:4px;background:linear-gradient(90deg,#4c5a45,var(--brass))}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:6px 12px;font:500 13px var(--sans);cursor:pointer;min-height:36px}
+.chip b{color:var(--brass);font-weight:600;margin-left:4px}
+.chip.on{border-color:var(--brass);background:#22392e}
+.countryview{margin-bottom:20px;scroll-margin-top:12px}
+.cvhead{display:flex;align-items:center;justify-content:space-between;margin:4px 0 12px}
+.cvhead h3{margin:0;font:600 24px var(--serif)}
+
 /* Fotos */
 .ccard.has-photo{padding-top:0}
 .cphoto{display:block;width:calc(100% + 32px);margin:0 -16px;aspect-ratio:16/10;object-fit:cover;background:var(--panel);border-bottom:1px solid var(--line)}
