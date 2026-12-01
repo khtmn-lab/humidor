@@ -1,0 +1,332 @@
+<title>Mein Humidor</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday hobby tool, calm and warm
+   IDEA a cedar humidor drawer: each cigar lies in it drawn to true length and ring gauge, wrapper colour and band
+   PICTURE the drawer itself, every cigar row to scale; the diary below reads like a tasting log
+   COLOUR midnight navy band and ground, warm ivory ink, gold accents and buttons
+   TYPE Playfair Display (cigar band lettering) + Inter
+   LAYOUT laptop: cedar band with title and stock figures, tabs, then the drawer full width; phone: same order, rows stack */
+/* Farbdesign: Mitternachtsblau und Gold (immer dunkel) */
+:root{color-scheme:dark;--bg:#0a1122;--ink:#efe8d6;--mute:#9ba7c0;--line:#223154;--panel:#101a31;--navy:#0d1a38;--navy2:#1a2d5a;--gold:#d4af37;--gold2:#f0d78a;--goldink:#1a1405;--green:#6fbf95;--danger:#f08a80}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:radial-gradient(1200px 600px at 50% -200px,#16254a 0,transparent 70%),var(--bg);background-color:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;margin:0;min-height:100vh}
+.wrap{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1240px;margin:0 auto}
+header{background:linear-gradient(135deg,var(--navy),var(--navy2));border-bottom:1px solid color-mix(in srgb,var(--gold) 55%,transparent);color:var(--gold2);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 28px);padding-bottom:0;position:relative;overflow:hidden}
+header::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(212,175,55,.05) 0 1px,transparent 1px 14px);pointer-events:none}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px;position:relative;z-index:1}
+h1{font:700 clamp(30px,5.4vw,46px)/1.1 Cinzel,"Cormorant Garamond",Georgia,serif;letter-spacing:.06em;margin:0;background:linear-gradient(180deg,var(--gold2),var(--gold) 60%,#a8821f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{margin:6px 0 0;color:#b9c3d8;font-size:15px}
+.figs{display:flex;gap:28px;flex-wrap:wrap}
+.fig1 b{display:block;font:600 34px/1 "Cormorant Garamond",Georgia,serif;white-space:nowrap}
+.fig1 span{font:500 11px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#b9c3d8}
+nav{display:flex;gap:4px;margin-top:22px;position:relative;z-index:1;overflow-x:auto}
+nav button{background:transparent;border:0;color:#b9c3d8;font:500 13px Cinzel,Georgia,serif;letter-spacing:.08em;padding:12px 16px;border-radius:10px 10px 0 0;cursor:pointer;min-height:44px;white-space:nowrap}
+nav button[aria-selected=true]{background:var(--bg);color:var(--gold);box-shadow:inset 0 2px 0 var(--gold)}
+main{padding-block:20px 60px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.bar input,.bar select{font:16px Inter,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);min-height:44px}
+.bar input{flex:1 1 200px}
+.btn{font:600 15px Inter,sans-serif;border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink);white-space:nowrap}
+.btn:hover{border-color:var(--gold)}
+.btn.pri{background:linear-gradient(180deg,var(--gold2),var(--gold));color:var(--goldink);border-color:var(--gold)}
+.btn.pri:hover{background:var(--gold2)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.sm{padding:6px 12px;min-height:36px;font-size:14px}
+.btn.del{color:var(--danger)}
+.btn:focus-visible,nav button:focus-visible,.star:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.drawer{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel)}
+.row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.4fr) auto;gap:16px;align-items:center;padding:14px 16px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.name b{font:600 21px/1.2 "Cormorant Garamond",Georgia,serif;display:block}
+.name small{color:var(--mute);font-size:14px;display:block}
+.tray{position:relative;height:30px;display:flex;align-items:center}
+.cig{position:relative;border-radius:3px 999px 999px 3px;box-shadow:inset 0 -3px 4px rgba(0,0,0,.28),inset 0 2px 2px rgba(255,255,255,.18)}
+.cig i{position:absolute;top:0;bottom:0;width:9%;max-width:16px;min-width:6px;right:16%;background:linear-gradient(180deg,#f0cf6a,var(--gold) 50%,#9c7617);border-radius:1px}
+.dim{font-size:13px;color:var(--mute);margin-top:2px;white-space:nowrap}
+.side{display:flex;align-items:center;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.qty{font:700 26px/1 "Cormorant Garamond",Georgia,serif;min-width:2.2em;text-align:right;white-space:nowrap}
+.qty.zero{color:var(--mute)}
+.rate{color:var(--gold);white-space:nowrap;font-size:14px}
+.empty{text-align:center;padding:48px 16px;color:var(--mute)}
+.empty .cig{margin:0 auto 18px}
+.empty h2{font:600 28px "Cormorant Garamond",Georgia,serif;color:var(--ink);margin:0 0 6px}
+.log{display:grid;gap:12px}
+.entry{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--panel);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 16px;align-items:start}
+.date{font:600 14px Inter;color:var(--mute);white-space:nowrap;padding-top:3px}
+.entry h3{margin:0;font:600 21px/1.2 "Cormorant Garamond",Georgia,serif}
+.entry p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.meta{color:var(--mute);font-size:14px;margin-top:2px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:16px}
+.card{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--panel)}
+.card h3{margin:0 0 10px;font:600 22px "Cormorant Garamond",Georgia,serif}
+.hb{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.hb .tr{height:12px;background:var(--line);border-radius:6px;overflow:hidden}
+.hb .tr span{display:block;height:100%;background:linear-gradient(90deg,#a8821f,var(--gold))}
+.hb em{font-style:normal;white-space:nowrap;font-variant-numeric:tabular-nums}
+.note{color:var(--mute);font-size:14px;margin:14px 0 0}
+.warn{background:color-mix(in srgb,var(--danger) 12%,var(--bg));color:var(--ink);border-radius:10px;padding:10px 14px;margin-bottom:14px}
+dialog{border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);border-radius:16px;padding:0;width:min(640px,calc(100vw - 24px));max-height:calc(100svh - 24px);background:linear-gradient(180deg,#121d38,var(--bg));color:var(--ink);box-shadow:0 24px 70px rgba(0,0,0,.6),0 0 0 1px rgba(0,0,0,.4)}
+dialog::backdrop{background:rgba(4,8,20,.72);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+dialog form{padding:20px}
+dialog h2{margin:0 0 14px;font:700 24px Cinzel,"Cormorant Garamond",Georgia,serif;color:var(--gold)}
+label input:focus,label select:focus,label textarea:focus,.bar input:focus,.bar select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 30%,transparent)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid .full{grid-column:1/-1}
+label{display:grid;gap:4px;font-size:14px;font-weight:500;color:var(--mute)}
+label input,label select,label textarea{font:16px Inter,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);width:100%}
+textarea{min-height:90px;resize:vertical}
+.stars{display:flex;gap:2px}
+.star{background:none;border:0;font-size:30px;line-height:1;cursor:pointer;color:var(--line);padding:4px;min-width:40px;min-height:44px}
+.star.on{color:var(--gold)}
+.acts{display:flex;justify-content:space-between;gap:10px;margin-top:18px;flex-wrap:wrap}
+.acts div{display:flex;gap:10px;flex-wrap:wrap}
+.preview{grid-column:1/-1;height:34px;display:flex;align-items:center;border:1px dashed var(--line);border-radius:10px;padding:0 10px}
+@media(max-width:640px){.row{grid-template-columns:minmax(0,1fr);grid-template-areas:"n" "t" "s";gap:10px}.side{justify-content:flex-start}.qty{text-align:left;min-width:0;margin-right:auto}.name{grid-area:n}.tr0{grid-area:t}.side{grid-area:s}.entry{grid-template-columns:minmax(0,1fr) auto}.entry .date{grid-column:1/-1;padding:0}.grid{grid-template-columns:minmax(0,1fr)}.figs{gap:18px}.fig1 b{font-size:26px}}
+@media(prefers-reduced-motion:no-preference){.cig{transition:width .3s}}
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div><h1>Mein Humidor</h1></div>
+      <div class="figs" id="figs"></div>
+    </div>
+    <nav role="tablist">
+      <button role="tab" id="t-humidor" data-tab="humidor" aria-selected="true">Humidor</button>
+      <button role="tab" id="t-log" data-tab="log" aria-selected="false">Rauchtagebuch</button>
+      <button role="tab" id="t-stats" data-tab="stats" aria-selected="false">Statistik</button>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <div id="msg"></div>
+  <div class="bar" id="bar">
+    <input id="q" type="search" placeholder="Suchen" aria-label="Suchen">
+    <select id="sort" aria-label="Sortieren">
+      <option value="brand">Nach Marke</option>
+      <option value="qty">Nach Bestand</option>
+      <option value="len">Nach Länge</option>
+      <option value="rating">Nach Bewertung</option>
+      <option value="new">Zuletzt hinzugefügt</option>
+    </select>
+    <button class="btn" id="hideZero" aria-pressed="false">Leere ausblenden</button>
+    <button class="btn pri" id="addCigar">+ Zigarre</button>
+    <button class="btn pri" id="addSmoke" hidden>+ Rauchnotiz</button>
+  </div>
+  <div id="view"><div class="empty">Lade deine Zigarren …</div></div>
+</main>
+
+<dialog id="dCigar"><form id="fCigar">
+  <h2 id="dCigarH">Zigarre hinzufügen</h2>
+  <div class="grid">
+    <label>Marke *<input id="c-brand" required list="brands" autocomplete="off"></label>
+    <label>Serie / Name<input id="c-line" placeholder="z. B. Siglo VI"></label>
+    <label>Format<select id="c-format"></select></label>
+    <label>Herkunft<input id="c-country" list="countries" placeholder="z. B. Kuba"></label>
+    <label>Länge (mm)<input id="c-length" type="number" min="50" max="300" inputmode="numeric"></label>
+    <label>Ringmaß<input id="c-ring" type="number" min="20" max="80" inputmode="numeric"></label>
+    <div class="preview" id="c-prev"></div>
+    <label>Deckblatt<select id="c-wrapper"></select></label>
+    <label>Stärke<select id="c-strength"><option value="">–</option><option>Mild</option><option>Mild bis mittel</option><option>Mittel</option><option>Mittel bis kräftig</option><option>Kräftig</option></select></label>
+    <label>Anzahl im Humidor<input id="c-qty" type="number" min="0" max="999" value="1" inputmode="numeric"></label>
+    <label>Preis pro Stück (€)<input id="c-price" type="number" min="0" step="0.01" inputmode="decimal"></label>
+    <label>Gekauft am<input id="c-bought" type="date"></label>
+    <label>Gekauft bei<input id="c-shop"></label>
+    <label class="full">Notizen<textarea id="c-notes"></textarea></label>
+  </div>
+  <div class="acts"><button type="button" class="btn del" id="c-del" hidden>Löschen</button><div><button type="button" class="btn" data-close>Abbrechen</button><button class="btn pri">Speichern</button></div></div>
+</form></dialog>
+
+<dialog id="dSmoke"><form id="fSmoke">
+  <h2 id="dSmokeH">Rauchnotiz</h2>
+  <div class="grid">
+    <label class="full">Zigarre aus dem Humidor<select id="s-cigar"></select></label>
+    <label>Marke *<input id="s-brand" required list="brands" autocomplete="off"></label>
+    <label>Serie / Name<input id="s-line"></label>
+    <label>Format<select id="s-format"></select></label>
+    <label>Datum<input id="s-date" type="date" required></label>
+    <div class="full"><label id="s-rl">Bewertung</label><div class="stars" id="s-stars" role="radiogroup" aria-labelledby="s-rl"></div></div>
+    <label>Rauchdauer (Min.)<input id="s-dur" type="number" min="0" max="600" inputmode="numeric"></label>
+    <label>Getränk dazu<input id="s-drink" placeholder="z. B. Rum, Espresso"></label>
+    <label>Anlass / Ort<input id="s-place"></label>
+    <label>Zug und Brand<select id="s-draw"><option value="">–</option><option>Perfekt</option><option>Gut</option><option>Etwas fest</option><option>Zu locker</option><option>Musste nachkorrigieren</option></select></label>
+    <label class="full">Aromen und Eindruck<textarea id="s-notes" placeholder="z. B. Zeder, Kakao, Pfeffer im letzten Drittel"></textarea></label>
+    <label class="full" id="s-takeL"><span><input type="checkbox" id="s-take" checked style="width:auto;vertical-align:middle"> Ein Stück aus dem Humidor-Bestand abziehen</span></label>
+  </div>
+  <div class="acts"><button type="button" class="btn del" id="s-del" hidden>Löschen</button><div><button type="button" class="btn" data-close>Abbrechen</button><button class="btn pri">Speichern</button></div></div>
+</form></dialog>
+
+<datalist id="brands"></datalist>
+<datalist id="countries"><option>Kuba</option><option>Dominikanische Republik</option><option>Nicaragua</option><option>Honduras</option><option>Mexiko</option><option>Ecuador</option><option>Brasilien</option><option>Costa Rica</option><option>Kanaren</option></datalist>
+
+<script>
+{
+const FORMATS=[["Petit Corona",117,42],["Corona",142,42],["Corona Gorda",143,46],["Lonsdale",165,42],["Panatela",152,34],["Lancero",192,38],["Petit Robusto",102,50],["Robusto",124,50],["Robusto Extra",140,50],["Toro",152,52],["Gordo",152,60],["Churchill",178,47],["Double Corona",194,49],["Belicoso",140,52],["Torpedo",156,52],["Perfecto",127,48],["Short Churchill",124,48],["Sonstiges",null,null]];
+const WRAPPERS=[["Claro","#c79a62"],["Connecticut","#b98852"],["Natural","#a26d3d"],["Colorado","#8b4f2a"],["Habano","#7a4426"],["Corojo","#74401f"],["Maduro","#4b2c1a"],["Oscuro","#2c1b12"]];
+const WCOL=Object.fromEntries(WRAPPERS);
+const S={cigars:[],smokes:[],tab:"humidor",q:"",sort:"brand",hideZero:false,loaded:{c:false,s:false},err:null};
+let db=null,editC=null,editS=null,rating=0;
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:null};
+const today=()=>new Date().toISOString().slice(0,10);
+const fmtD=d=>{if(!d)return"";const [y,m,t]=d.split("-");return t+"."+m+"."+y};
+const eur=n=>n.toLocaleString("de-DE",{style:"currency",currency:"EUR"});
+const stars=r=>r?"★".repeat(r)+"☆".repeat(5-r):"";
+try{const p=JSON.parse(localStorage.getItem("hum-ui")||"{}");Object.assign(S,{tab:p.tab||"humidor",sort:p.sort||"brand",hideZero:!!p.hideZero})}catch(e){}
+const saveUi=()=>{try{localStorage.setItem("hum-ui",JSON.stringify({tab:S.tab,sort:S.sort,hideZero:S.hideZero}))}catch(e){}};
+
+function cigarHTML(len,ring,wrapper,scale){
+  const L=len||140,R=ring||46;
+  const w=Math.min(100,L/(scale||200)*100);
+  const h=Math.max(8,Math.round(R*.42));
+  const c=WCOL[wrapper]||"#8b5a33";
+  return `<div class="cig" style="width:${w}%;height:${h}px;background:linear-gradient(180deg,color-mix(in srgb,${c} 75%,#fff),${c} 45%,color-mix(in srgb,${c} 70%,#000))"><i></i></div>`;
+}
+function ratingOf(id){const r=S.smokes.filter(s=>s.cigarId===id&&s.rating);return r.length?r.reduce((a,s)=>a+s.rating,0)/r.length:null}
+function fillSelects(){
+  const fo=FORMATS.map(f=>`<option value="${esc(f[0])}">${esc(f[0])}${f[1]?` (${f[1]} × ${f[2]})`:""}</option>`).join("");
+  $("c-format").innerHTML='<option value="">–</option>'+fo;$("s-format").innerHTML='<option value="">–</option>'+fo;
+  $("c-wrapper").innerHTML='<option value="">–</option>'+WRAPPERS.map(w=>`<option>${w[0]}</option>`).join("");
+  const st=$("s-stars");st.innerHTML=[1,2,3,4,5].map(i=>`<button type="button" class="star" role="radio" data-r="${i}" aria-label="${i} von 5">★</button>`).join("");
+}
+function setRating(r){rating=r;$("s-stars").querySelectorAll(".star").forEach(b=>{const on=+b.dataset.r<=r;b.classList.toggle("on",on);b.setAttribute("aria-checked",+b.dataset.r===r)})}
+
+function renderFigs(){
+  const stock=S.cigars.reduce((a,c)=>a+(c.qty||0),0);
+  const val=S.cigars.reduce((a,c)=>a+(c.qty||0)*(c.price||0),0);
+  const y=new Date().getFullYear()+"";
+  const sy=S.smokes.filter(s=>(s.date||"").startsWith(y)).length;
+  $("figs").innerHTML=`<div class="fig1"><b>${stock}</b><span>im Humidor</span></div>`+(val?`<div class="fig1"><b>${esc(eur(val))}</b><span>Wert</span></div>`:"");
+  $("brands").innerHTML=[...new Set(S.cigars.map(c=>c.brand).concat(S.smokes.map(s=>s.brand)).filter(Boolean))].sort().map(b=>`<option value="${esc(b)}">`).join("");
+}
+function match(o){const q=S.q.trim().toLowerCase();if(!q)return true;return[o.brand,o.line,o.format,o.country,o.wrapper,o.notes,o.drink].join(" ").toLowerCase().includes(q)}
+
+function renderHumidor(){
+  if(!S.cigars.length)return`<div class="drawer"><div class="empty">${cigarHTML(124,50,"Colorado",124*1.6)}<h2>Der Humidor ist noch leer</h2><button class="btn pri" data-act="addCigar">+ Erste Zigarre</button></div></div>`;
+  let list=S.cigars.filter(match).filter(c=>!S.hideZero||c.qty>0).map(c=>({...c,_r:ratingOf(c.id)}));
+  const by={brand:(a,b)=>(a.brand+a.line).localeCompare(b.brand+b.line,"de"),qty:(a,b)=>(b.qty||0)-(a.qty||0),len:(a,b)=>(b.length||0)-(a.length||0),rating:(a,b)=>(b._r||0)-(a._r||0),new:(a,b)=>(b.createdAt||0)-(a.createdAt||0)};
+  list.sort(by[S.sort]||by.brand);
+  if(!list.length)return`<div class="drawer"><div class="empty">Keine Zigarre passt zur Suche.</div></div>`;
+  const maxL=Math.max(180,...list.map(c=>c.length||0));
+  return`<div class="drawer">`+list.map(c=>{
+    const dims=[c.format,c.strength].filter(Boolean).join(" · ");
+    return`<div class="row"><div class="name"><b>${esc(c.brand)}${c.line?" "+esc(c.line):""}</b>${c.country?`<small>${esc(c.country)}</small>`:""}${c._r?`<span class="rate" title="Ø aus deinen Notizen">${stars(Math.round(c._r))} ${c._r.toFixed(1).replace(".",",")}</span>`:""}</div>
+    <div class="tr0"><div class="tray">${cigarHTML(c.length,c.ring,c.wrapper,maxL)}</div><div class="dim">${esc(dims)}</div></div>
+    <div class="side"><span class="qty ${c.qty>0?"":"zero"}" aria-label="Bestand">${c.qty||0}×</span><button class="btn sm" data-act="smoke" data-id="${esc(c.id)}" ${c.qty>0?"":"disabled"}>Geraucht</button><button class="btn sm" data-act="editCigar" data-id="${esc(c.id)}">Bearbeiten</button></div></div>`}).join("")+`</div>`;
+}
+function renderLog(){
+  if(!S.smokes.length)return`<div class="drawer"><div class="empty"><h2>Noch keine Rauchnotizen</h2><p>Tippe im Humidor auf „Geraucht“ oder lege hier eine Notiz an, auch für Zigarren, die nicht in deinem Bestand sind.</p><button class="btn pri" data-act="addSmoke">+ Rauchnotiz</button></div></div>`;
+  const list=S.smokes.filter(match).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||0)-(a.createdAt||0));
+  if(!list.length)return`<div class="drawer"><div class="empty">Keine Notiz passt zur Suche.</div></div>`;
+  return`<div class="log">`+list.map(s=>{
+    const meta=[s.format,s.duration?s.duration+" Min.":"",s.drink?"mit "+s.drink:"",s.place,s.draw?"Zug: "+s.draw:""].filter(Boolean).join(" · ");
+    return`<article class="entry"><div class="date">${esc(fmtD(s.date))}</div><div><h3>${esc(s.brand)}${s.line?" "+esc(s.line):""}</h3>${s.rating?`<div class="rate">${stars(s.rating)}</div>`:""}${meta?`<div class="meta">${esc(meta)}</div>`:""}${s.notes?`<p>${esc(s.notes)}</p>`:""}</div><button class="btn sm" data-act="editSmoke" data-id="${esc(s.id)}">Bearbeiten</button></article>`}).join("")+`</div>`;
+}
+function bars(title,rows,fmt){
+  if(!rows.length)return"";const m=Math.max(...rows.map(r=>r[1]));
+  return`<div class="card"><h3>${title}</h3>`+rows.map(r=>`<div class="hb"><span>${esc(r[0])}</span><div class="tr"><span style="width:${(r[1]/m*100).toFixed(1)}%"></span></div><em>${esc(fmt?fmt(r[1]):r[1])}</em></div>`).join("")+`</div>`;
+}
+function renderStats(){
+  if(!S.cigars.length&&!S.smokes.length)return`<div class="drawer"><div class="empty">Sobald du Zigarren und Notizen erfasst hast, siehst du hier deine Lieblinge und Gewohnheiten.</div></div>`;
+  const cnt=(arr,k)=>{const m={};arr.forEach(o=>{const v=k(o);if(v)m[v]=(m[v]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,8)};
+  const stock={};S.cigars.forEach(c=>{if(c.qty>0)stock[c.brand]=(stock[c.brand]||0)+c.qty});
+  const rb={};S.smokes.filter(s=>s.rating).forEach(s=>{const k=s.brand+(s.line?" "+s.line:"");(rb[k]=rb[k]||[]).push(s.rating)});
+  const best=Object.entries(rb).map(([k,v])=>[k,v.reduce((a,b)=>a+b,0)/v.length]).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const months={};const now=new Date();for(let i=11;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);months[d.toISOString().slice(0,7)]=0}
+  S.smokes.forEach(s=>{const k=(s.date||"").slice(0,7);if(k in months)months[k]++});
+  const mn=["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","Dez"];
+  const mrows=Object.entries(months).map(([k,v])=>[mn[+k.slice(5)-1]+" "+k.slice(2,4),v]);
+  const avg=S.smokes.filter(s=>s.rating);const dur=S.smokes.filter(s=>s.duration);
+  return`<div class="stats">`+bars("Bestand nach Marke",Object.entries(stock).sort((a,b)=>b[1]-a[1]).slice(0,8),v=>v+"×")+bars("Am besten bewertet",best,v=>v.toFixed(1).replace(".",",")+" ★")+(S.smokes.length?bars("Geraucht pro Monat",mrows.some(r=>r[1])?mrows:[],null):"")+bars("Lieblingsformate (geraucht)",cnt(S.smokes,s=>s.format),null)+`</div><p class="note">${S.smokes.length} Rauchnotizen${avg.length?`, Ø Bewertung ${(avg.reduce((a,s)=>a+s.rating,0)/avg.length).toFixed(1).replace(".",",")} von 5`:""}${dur.length?`, Ø Rauchdauer ${Math.round(dur.reduce((a,s)=>a+s.duration,0)/dur.length)} Min.`:""}.</p>`;
+}
+function render(){
+  renderFigs();
+  document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===S.tab));
+  $("bar").hidden=S.tab==="stats";$("sort").hidden=S.tab!=="humidor";$("hideZero").hidden=S.tab!=="humidor";
+  $("addCigar").hidden=S.tab!=="humidor";$("addSmoke").hidden=S.tab!=="log";
+  $("hideZero").setAttribute("aria-pressed",S.hideZero);$("hideZero").textContent=S.hideZero?"Leere anzeigen":"Leere ausblenden";$("sort").value=S.sort;
+  $("msg").innerHTML=S.err?`<div class="warn">${esc(S.err)}</div>`:"";
+  if(!(S.loaded.c&&S.loaded.s)&&!S.err){$("view").innerHTML=`<div class="empty">Lade deine Zigarren …</div>`;return}
+  $("view").innerHTML=S.tab==="humidor"?renderHumidor():S.tab==="log"?renderLog():renderStats();
+}
+
+/* Formulare */
+function openCigar(c){
+  editC=c||null;$("dCigarH").textContent=c?"Zigarre bearbeiten":"Zigarre hinzufügen";$("c-del").hidden=!c;
+  const v=c||{qty:1,bought:today()};
+  ["brand","line","format","country","length","ring","wrapper","strength","qty","price","bought","shop","notes"].forEach(k=>$("c-"+k).value=v[k]??"");
+  prevCigar();$("dCigar").showModal();
+}
+function prevCigar(){$("c-prev").innerHTML=cigarHTML(num($("c-length").value),num($("c-ring").value),$("c-wrapper").value,220)}
+function openSmoke(s,cigarId){
+  editS=s||null;$("dSmokeH").textContent=s?"Rauchnotiz bearbeiten":"Rauchnotiz";$("s-del").hidden=!s;
+  const opts=S.cigars.slice().sort((a,b)=>(a.brand+a.line).localeCompare(b.brand+b.line,"de")).map(c=>`<option value="${esc(c.id)}">${esc(c.brand+(c.line?" "+c.line:"")+(c.format?" · "+c.format:""))} (${c.qty||0}×)</option>`).join("");
+  $("s-cigar").innerHTML=`<option value="">Nicht aus dem Humidor</option>`+opts;
+  const v=s||{date:today(),cigarId:cigarId||""};
+  ["brand","line","format","date","drink","place","draw","notes"].forEach(k=>$("s-"+k).value=v[k]??"");$("s-dur").value=v.duration??"";
+  $("s-cigar").value=v.cigarId||"";if(!s&&cigarId)fromCigar();
+  $("s-take").checked=!s;$("s-takeL").hidden=!!s||!$("s-cigar").value;
+  setRating(v.rating||0);$("dSmoke").showModal();
+}
+function fromCigar(){const c=S.cigars.find(x=>x.id===$("s-cigar").value);if(c){$("s-brand").value=c.brand||"";$("s-line").value=c.line||"";$("s-format").value=c.format||""}$("s-takeL").hidden=!!editS||!c}
+function fail(e){S.err=e&&e.code==="quota_exceeded"?"Der Speicher ist voll. Bitte alte Einträge löschen.":"Speichern hat nicht geklappt"+(e&&e.code?" ("+e.code+")":"")+". Bitte noch einmal versuchen.";render()}
+
+$("c-format").onchange=()=>{const f=FORMATS.find(x=>x[0]===$("c-format").value);if(f&&f[1]){$("c-length").value=f[1];$("c-ring").value=f[2]}prevCigar()};
+["c-length","c-ring","c-wrapper"].forEach(id=>$(id).addEventListener("input",prevCigar));
+$("s-cigar").onchange=fromCigar;
+$("s-stars").onclick=e=>{const b=e.target.closest(".star");if(b)setRating(+b.dataset.r===rating?0:+b.dataset.r)};
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
+
+$("fCigar").onsubmit=async e=>{
+  e.preventDefault();if(!db)return;
+  const d={brand:$("c-brand").value.trim(),line:$("c-line").value.trim(),format:$("c-format").value,country:$("c-country").value.trim(),length:num($("c-length").value),ring:num($("c-ring").value),wrapper:$("c-wrapper").value,strength:$("c-strength").value,qty:Math.max(0,Math.round(num($("c-qty").value)||0)),price:num($("c-price").value),bought:$("c-bought").value,shop:$("c-shop").value.trim(),notes:$("c-notes").value.trim(),createdAt:editC?.createdAt||Date.now(),updatedAt:Date.now()};
+  $("dCigar").close();
+  try{await (editC?db.collection("cigars").doc(editC.id):db.collection("cigars").doc()).set(d);S.err=null}catch(err){fail(err)}
+};
+$("c-del").onclick=async()=>{
+  const b=$("c-del");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Wirklich löschen?";setTimeout(()=>{b.dataset.sure="";b.textContent="Löschen"},4000);return}
+  b.dataset.sure="";b.textContent="Löschen";$("dCigar").close();try{await db.collection("cigars").doc(editC.id).delete()}catch(err){fail(err)}
+};
+$("fSmoke").onsubmit=async e=>{
+  e.preventDefault();if(!db)return;
+  const cid=$("s-cigar").value;
+  const d={cigarId:cid||null,brand:$("s-brand").value.trim(),line:$("s-line").value.trim(),format:$("s-format").value,date:$("s-date").value,rating:rating||null,duration:num($("s-dur").value),drink:$("s-drink").value.trim(),place:$("s-place").value.trim(),draw:$("s-draw").value,notes:$("s-notes").value.trim(),createdAt:editS?.createdAt||Date.now(),updatedAt:Date.now()};
+  const take=!editS&&cid&&$("s-take").checked;$("dSmoke").close();
+  try{
+    await (editS?db.collection("smokes").doc(editS.id):db.collection("smokes").doc()).set(d);
+    if(take){const c=S.cigars.find(x=>x.id===cid);if(c&&c.qty>0)await db.collection("cigars").doc(cid).update({qty:c.qty-1,updatedAt:Date.now()})}
+    S.err=null;if(!editS){S.tab="log";saveUi();render()}
+  }catch(err){fail(err)}
+};
+$("s-del").onclick=async()=>{
+  const b=$("s-del");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Wirklich löschen?";setTimeout(()=>{b.dataset.sure="";b.textContent="Löschen"},4000);return}
+  b.dataset.sure="";b.textContent="Löschen";$("dSmoke").close();try{await db.collection("smokes").doc(editS.id).delete()}catch(err){fail(err)}
+};
+
+document.querySelector("nav").onclick=e=>{const b=e.target.closest("button");if(b){S.tab=b.dataset.tab;saveUi();render()}};
+$("q").oninput=e=>{S.q=e.target.value;render()};
+$("sort").onchange=e=>{S.sort=e.target.value;saveUi();render()};
+$("hideZero").onclick=()=>{S.hideZero=!S.hideZero;saveUi();render()};
+$("addCigar").onclick=()=>openCigar();
+$("addSmoke").onclick=()=>openSmoke();
+$("view").onclick=e=>{const b=e.target.closest("[data-act]");if(!b)return;const a=b.dataset.act,id=b.dataset.id;
+  if(a==="addCigar")openCigar();else if(a==="addSmoke")openSmoke();
+  else if(a==="editCigar")openCigar(S.cigars.find(c=>c.id===id));
+  else if(a==="smoke")openSmoke(null,id);
+  else if(a==="editSmoke")openSmoke(S.smokes.find(s=>s.id===id));};
+
+fillSelects();render();
+(async()=>{
+  db=window.claude?await window.claude.use("db"):null;
+  if(!db){S.err="Die Datenbank ist in dieser Ansicht nicht erreichbar. Öffne die App bei claude.ai, angemeldet mit deinem Konto.";render();return}
+  const timer=setTimeout(()=>{if(!(S.loaded.c&&S.loaded.s)){S.err="Die Daten lassen sich gerade nicht laden. Prüfe die Verbindung, die Seite versucht es weiter.";render()}},10000);
+  const sub=(col,key)=>{const unsub=db.collection(col).onSnapshot(snap=>{S[col]=snap.docs.map(d=>({id:d.id,...d.data()}));if(!snap.metadata.fromCache){S.loaded[key]=true;if(S.loaded.c&&S.loaded.s){clearTimeout(timer);if(S.err&&S.err.startsWith("Die Daten"))S.err=null}}else S.loaded[key]=S.loaded[key]||snap.size>0;render()},err=>{S.loaded[key]=true;S.err="Verbindung zur Datenbank verloren ("+err.code+"). Bitte Seite neu öffnen.";render()});return unsub};
+  sub("cigars","c");sub("smokes","s");
+})();
+}
+</script>

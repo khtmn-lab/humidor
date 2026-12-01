@@ -1,0 +1,17 @@
+# Mein Humidor
+
+Private Zigarren-App von Knut (Deutsch, kein Entwickler: einfach erklären, kurze Schritte).
+
+## Aufbau
+- `app/`: statische Web-App (HTML/CSS/JS, kein Build-Schritt). Wird als Handy-Website (PWA, iPhone „Zum Home-Bildschirm“) und in der PC-App verwendet.
+- `desktop/main.js` + `package.json`: Electron-Hülle. `npm start` zum Testen, `npm run build` erzeugt `dist/Mein Humidor Setup x.y.z.exe` (NSIS).
+  - Bekanntes Problem: electron-builder kann winCodeSign wegen fehlender Symlink-Rechte nicht entpacken. Lösung: das .7z aus `%LOCALAPPDATA%\electron-builder\Cache\winCodeSign` mit `node_modules\7zip-bin\win\x64\7za.exe` nach `...\winCodeSign\winCodeSign-2.6.0` entpacken (Fehler zu darwin-Symlinks ignorieren).
+  - `REMOTE_URL` in main.js: sobald die Website gehostet ist, lädt die PC-App von dort (dann keine neue .exe nötig für Änderungen).
+- Speicher: Supabase, Tabellen `cigars` und `smokes` mit Spalte `data` (jsonb) + `user_id`, RLS pro Nutzer (`supabase/einrichtung.sql`). Anmeldung per E-Mail + Passwort. Abgleich durch Neuladen bei Fokus/alle 60 s.
+- `app/config.js`: Supabase-URL und anon-Key (öffentlich unbedenklich). Niemals den service_role-Key eintragen.
+- Supabase-JS kommt per CDN (jsdelivr, Version fest gepinnt).
+
+## Regeln
+- Daten der Nutzer nie ändern oder löschen, außer Knut verlangt es ausdrücklich.
+- Feldnamen in `data` nicht umbenennen, sonst passen bestehende Einträge nicht mehr.
+- Altes Artifact: https://claude.ai/artifact/41CvRtqUVJwdrRRsGvKUsm (Quelltext in `alte-version/`), hatte keine Einträge.

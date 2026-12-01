@@ -1,0 +1,250 @@
+"use strict";
+/* Mein Humidor – App-Logik
+   Daten liegen in Supabase in zwei Tabellen: "cigars" (Bestand) und "smokes" (Rauchnotizen).
+   Jede Zeile hat eine Spalte "data" mit allen Feldern der Zigarre bzw. Notiz. */
+
+const FORMATS=[["Petit Corona",117,42],["Corona",142,42],["Corona Gorda",143,46],["Lonsdale",165,42],["Panatela",152,34],["Lancero",192,38],["Petit Robusto",102,50],["Robusto",124,50],["Robusto Extra",140,50],["Toro",152,52],["Gordo",152,60],["Churchill",178,47],["Double Corona",194,49],["Belicoso",140,52],["Torpedo",156,52],["Perfecto",127,48],["Short Churchill",124,48],["Sonstiges",null,null]];
+const WRAPPERS=[["Claro","#c79a62"],["Connecticut","#b98852"],["Natural","#a26d3d"],["Colorado","#8b4f2a"],["Habano","#7a4426"],["Corojo","#74401f"],["Maduro","#4b2c1a"],["Oscuro","#2c1b12"]];
+const WCOL=Object.fromEntries(WRAPPERS);
+
+const S={cigars:[],smokes:[],tab:"humidor",q:"",sort:"brand",hideZero:false,loaded:false,err:null,user:null};
+let sb=null,editC=null,editS=null,rating=0;
+
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:null};
+const today=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const fmtD=d=>{if(!d)return"";const [y,m,t]=d.split("-");return t+"."+m+"."+y};
+const eur=n=>n.toLocaleString("de-DE",{style:"currency",currency:"EUR"});
+const stars=r=>r?"★".repeat(r)+"☆".repeat(5-r):"";
+
+try{const p=JSON.parse(localStorage.getItem("hum-ui")||"{}");Object.assign(S,{tab:p.tab||"humidor",sort:p.sort||"brand",hideZero:!!p.hideZero})}catch(e){}
+const saveUi=()=>{try{localStorage.setItem("hum-ui",JSON.stringify({tab:S.tab,sort:S.sort,hideZero:S.hideZero}))}catch(e){}};
+
+/* ---------- Online-Speicher ---------- */
+const DB={
+  async loadAll(){
+    const [c,s]=await Promise.all([sb.from("cigars").select("id,data"),sb.from("smokes").select("id,data")]);
+    if(c.error)throw c.error;if(s.error)throw s.error;
+    S.cigars=c.data.map(r=>({...r.data,id:r.id}));
+    S.smokes=s.data.map(r=>({...r.data,id:r.id}));
+    S.loaded=true;
+  },
+  async save(table,id,data){
+    const clean={...data};delete clean.id;
+    const res=id
+      ?await sb.from(table).update({data:clean,updated_at:new Date().toISOString()}).eq("id",id)
+      :await sb.from(table).insert({data:clean});
+    if(res.error)throw res.error;
+  },
+  async remove(table,id){const res=await sb.from(table).delete().eq("id",id);if(res.error)throw res.error}
+};
+async function refresh(){
+  if(!S.user)return;
+  try{await DB.loadAll();if(S.err&&S.err.startsWith("Keine Verbindung"))S.err=null}
+  catch(e){S.err="Keine Verbindung zum Online-Speicher. Prüfe dein Internet, die App versucht es weiter."}
+  render();
+}
+function fail(e){console.error(e);S.err="Speichern hat nicht geklappt"+(e&&e.message?" ("+e.message+")":"")+". Bitte noch einmal versuchen.";render()}
+
+/* ---------- Darstellung ---------- */
+function cigarHTML(len,ring,wrapper,scale){
+  const L=len||140,R=ring||46;
+  const w=Math.min(100,L/(scale||200)*100);
+  const h=Math.max(8,Math.round(R*.42));
+  const c=WCOL[wrapper]||"#8b5a33";
+  return `<div class="cig" style="width:${w}%;height:${h}px;background:linear-gradient(180deg,color-mix(in srgb,${c} 75%,#fff),${c} 45%,color-mix(in srgb,${c} 70%,#000))"><i></i></div>`;
+}
+function ratingOf(id){const r=S.smokes.filter(s=>s.cigarId===id&&s.rating);return r.length?r.reduce((a,s)=>a+s.rating,0)/r.length:null}
+function match(o){const q=S.q.trim().toLowerCase();if(!q)return true;return[o.brand,o.line,o.format,o.country,o.wrapper,o.notes,o.drink].join(" ").toLowerCase().includes(q)}
+
+function renderFigs(){
+  const stock=S.cigars.reduce((a,c)=>a+(c.qty||0),0);
+  const val=S.cigars.reduce((a,c)=>a+(c.qty||0)*(c.price||0),0);
+  $("figs").innerHTML=`<div class="fig1"><b>${stock}</b><span>im Humidor</span></div>`+(val?`<div class="fig1"><b>${esc(eur(val))}</b><span>Wert</span></div>`:"");
+  $("brands").innerHTML=[...new Set(S.cigars.map(c=>c.brand).concat(S.smokes.map(s=>s.brand)).filter(Boolean))].sort().map(b=>`<option value="${esc(b)}">`).join("");
+}
+function renderHumidor(){
+  if(!S.cigars.length)return`<div class="empty">${cigarHTML(124,50,"Colorado",124*1.6)}<h2>Der Humidor ist noch leer</h2><button class="btn pri" data-act="addCigar">+ Erste Zigarre</button></div>`;
+  const list=S.cigars.filter(match).filter(c=>!S.hideZero||c.qty>0).map(c=>({...c,_r:ratingOf(c.id)}));
+  const by={brand:(a,b)=>((a.brand||"")+(a.line||"")).localeCompare((b.brand||"")+(b.line||""),"de"),qty:(a,b)=>(b.qty||0)-(a.qty||0),len:(a,b)=>(b.length||0)-(a.length||0),rating:(a,b)=>(b._r||0)-(a._r||0),new:(a,b)=>(b.createdAt||0)-(a.createdAt||0)};
+  list.sort(by[S.sort]||by.brand);
+  if(!list.length)return`<div class="empty">Keine Zigarre passt zur Suche.</div>`;
+  const maxL=Math.max(180,...list.map(c=>c.length||0));
+  return`<div class="cards">`+list.map(c=>{
+    const dims=[c.format,c.strength].filter(Boolean).join(" · ");
+    return`<article class="ccard ${c.qty>0?"":"out"}" tabindex="0" data-act="editCigar" data-id="${esc(c.id)}">
+      <div class="ctop"><div class="cname"><b>${esc(c.brand)}${c.line?" "+esc(c.line):""}</b>${c.country?`<small>${esc(c.country)}</small>`:""}</div><div class="qty">${c.qty||0}<small>Stück</small></div></div>
+      <div class="tray">${cigarHTML(c.length,c.ring,c.wrapper,maxL)}</div>
+      <div class="cfoot"><div><div class="dim">${esc(dims)}</div>${c._r?`<span class="rate" title="Ø aus deinen Notizen">${stars(Math.round(c._r))}</span>`:""}</div><button class="btn sm" data-act="smoke" data-id="${esc(c.id)}" ${c.qty>0?"":"disabled"}>Geraucht</button></div>
+    </article>`}).join("")+`</div>`;
+}
+function renderLog(){
+  if(!S.smokes.length)return`<div class="empty"><h2>Noch keine Rauchnotizen</h2><button class="btn pri" data-act="addSmoke">+ Rauchnotiz</button></div>`;
+  const list=S.smokes.filter(match).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||0)-(a.createdAt||0));
+  if(!list.length)return`<div class="empty">Keine Notiz passt zur Suche.</div>`;
+  return`<div class="log">`+list.map(s=>{
+    const meta=[s.format,s.duration?s.duration+" Min.":"",s.drink?"mit "+s.drink:"",s.place,s.draw?"Zug: "+s.draw:""].filter(Boolean).join(" · ");
+    return`<article class="entry" tabindex="0" data-act="editSmoke" data-id="${esc(s.id)}"><div class="date">${esc(fmtD(s.date))}</div><div><h3>${esc(s.brand)}${s.line?" "+esc(s.line):""}</h3>${s.rating?`<div class="rate">${stars(s.rating)}</div>`:""}${meta?`<div class="meta">${esc(meta)}</div>`:""}${s.notes?`<p>${esc(s.notes)}</p>`:""}</div></article>`}).join("")+`</div>`;
+}
+function bars(title,rows,fmt){
+  if(!rows.length)return"";const m=Math.max(...rows.map(r=>r[1]));
+  return`<div class="card"><h3>${title}</h3>`+rows.map(r=>`<div class="hb"><span>${esc(r[0])}</span><div class="tr"><span style="width:${(r[1]/m*100).toFixed(1)}%"></span></div><em>${esc(fmt?fmt(r[1]):r[1])}</em></div>`).join("")+`</div>`;
+}
+function renderStats(){
+  if(!S.cigars.length&&!S.smokes.length)return`<div class="empty">Sobald du Zigarren und Notizen erfasst hast, siehst du hier deine Lieblinge und Gewohnheiten.</div>`;
+  const cnt=(arr,k)=>{const m={};arr.forEach(o=>{const v=k(o);if(v)m[v]=(m[v]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,8)};
+  const stock={};S.cigars.forEach(c=>{if(c.qty>0)stock[c.brand]=(stock[c.brand]||0)+c.qty});
+  const rb={};S.smokes.filter(s=>s.rating).forEach(s=>{const k=s.brand+(s.line?" "+s.line:"");(rb[k]=rb[k]||[]).push(s.rating)});
+  const best=Object.entries(rb).map(([k,v])=>[k,v.reduce((a,b)=>a+b,0)/v.length]).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const months={};const now=new Date();for(let i=11;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);months[d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")]=0}
+  S.smokes.forEach(s=>{const k=(s.date||"").slice(0,7);if(k in months)months[k]++});
+  const mn=["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","Dez"];
+  const mrows=Object.entries(months).map(([k,v])=>[mn[+k.slice(5)-1]+" "+k.slice(2,4),v]);
+  const y=String(now.getFullYear());const sy=S.smokes.filter(s=>(s.date||"").startsWith(y)).length;
+  const avg=S.smokes.filter(s=>s.rating);const dur=S.smokes.filter(s=>s.duration);
+  return`<div class="stats">`+bars("Bestand nach Marke",Object.entries(stock).sort((a,b)=>b[1]-a[1]).slice(0,8),v=>v+"×")+bars("Am besten bewertet",best,v=>v.toFixed(1).replace(".",",")+" ★")+(S.smokes.length&&mrows.some(r=>r[1])?bars("Geraucht pro Monat",mrows,null):"")+bars("Lieblingsformate",cnt(S.smokes,s=>s.format),null)+`</div><p class="note">${S.cigars.length} Sorten · ${sy} geraucht in ${y} · ${S.smokes.length} Rauchnotizen${avg.length?` · Ø Bewertung ${(avg.reduce((a,s)=>a+s.rating,0)/avg.length).toFixed(1).replace(".",",")} von 5`:""}${dur.length?` · Ø Rauchdauer ${Math.round(dur.reduce((a,s)=>a+s.duration,0)/dur.length)} Min.`:""}</p>`;
+}
+function render(){
+  renderFigs();
+  document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===S.tab));
+  $("bar").hidden=S.tab==="stats";$("sort").hidden=S.tab!=="humidor";$("hideZero").hidden=S.tab!=="humidor";
+  $("fab").hidden=S.tab==="stats";
+  $("hideZero").setAttribute("aria-pressed",S.hideZero);$("hideZero").textContent=S.hideZero?"Leere anzeigen":"Leere ausblenden";$("sort").value=S.sort;
+  $("msg").innerHTML=S.err?`<div class="warn">${esc(S.err)}</div>`:"";
+  if(!S.loaded){$("view").innerHTML=`<div class="empty">Lade deine Zigarren …</div>`;return}
+  $("view").innerHTML=S.tab==="humidor"?renderHumidor():S.tab==="log"?renderLog():renderStats();
+}
+
+/* ---------- Formulare ---------- */
+function fillSelects(){
+  const fo=FORMATS.map(f=>`<option value="${esc(f[0])}">${esc(f[0])}${f[1]?` (${f[1]} × ${f[2]})`:""}</option>`).join("");
+  $("c-format").innerHTML='<option value="">–</option>'+fo;$("s-format").innerHTML='<option value="">–</option>'+fo;
+  $("c-wrapper").innerHTML='<option value="">–</option>'+WRAPPERS.map(w=>`<option>${w[0]}</option>`).join("");
+  $("s-stars").innerHTML=[1,2,3,4,5].map(i=>`<button type="button" class="star" role="radio" data-r="${i}" aria-label="${i} von 5">★</button>`).join("");
+}
+function setRating(r){rating=r;$("s-stars").querySelectorAll(".star").forEach(b=>{b.classList.toggle("on",+b.dataset.r<=r);b.setAttribute("aria-checked",+b.dataset.r===r)})}
+function openCigar(c){
+  editC=c||null;$("dCigarH").textContent=c?"Zigarre bearbeiten":"Zigarre hinzufügen";$("c-del").hidden=!c;
+  const v=c||{qty:1,bought:today()};
+  ["brand","line","format","country","length","ring","wrapper","strength","qty","price","bought","shop","notes"].forEach(k=>$("c-"+k).value=v[k]??"");
+  prevCigar();$("dCigar").showModal();
+}
+function prevCigar(){$("c-prev").innerHTML=cigarHTML(num($("c-length").value),num($("c-ring").value),$("c-wrapper").value,220)}
+function openSmoke(s,cigarId){
+  editS=s||null;$("dSmokeH").textContent=s?"Rauchnotiz bearbeiten":"Rauchnotiz";$("s-del").hidden=!s;
+  const opts=S.cigars.slice().sort((a,b)=>((a.brand||"")+(a.line||"")).localeCompare((b.brand||"")+(b.line||""),"de")).map(c=>`<option value="${esc(c.id)}">${esc(c.brand+(c.line?" "+c.line:"")+(c.format?" · "+c.format:""))} (${c.qty||0}×)</option>`).join("");
+  $("s-cigar").innerHTML=`<option value="">Nicht aus dem Humidor</option>`+opts;
+  const v=s||{date:today(),cigarId:cigarId||""};
+  ["brand","line","format","date","drink","place","draw","notes"].forEach(k=>$("s-"+k).value=v[k]??"");$("s-dur").value=v.duration??"";
+  $("s-cigar").value=v.cigarId||"";if(!s&&cigarId)fromCigar();
+  $("s-take").checked=!s;$("s-takeL").hidden=!!s||!$("s-cigar").value;
+  setRating(v.rating||0);$("dSmoke").showModal();
+}
+function fromCigar(){const c=S.cigars.find(x=>x.id===$("s-cigar").value);if(c){$("s-brand").value=c.brand||"";$("s-line").value=c.line||"";$("s-format").value=c.format||""}$("s-takeL").hidden=!!editS||!c}
+function confirmBtn(b,go){
+  if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Wirklich löschen?";setTimeout(()=>{b.dataset.sure="";b.textContent="Löschen"},4000);return}
+  b.dataset.sure="";b.textContent="Löschen";go();
+}
+
+function wireUi(){
+  fillSelects();
+  $("c-format").onchange=()=>{const f=FORMATS.find(x=>x[0]===$("c-format").value);if(f&&f[1]){$("c-length").value=f[1];$("c-ring").value=f[2]}prevCigar()};
+  ["c-length","c-ring","c-wrapper"].forEach(id=>$(id).addEventListener("input",prevCigar));
+  $("s-cigar").onchange=fromCigar;
+  $("s-stars").onclick=e=>{const b=e.target.closest(".star");if(b)setRating(+b.dataset.r===rating?0:+b.dataset.r)};
+  document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
+
+  $("fCigar").onsubmit=async e=>{
+    e.preventDefault();
+    const d={brand:$("c-brand").value.trim(),line:$("c-line").value.trim(),format:$("c-format").value,country:$("c-country").value.trim(),length:num($("c-length").value),ring:num($("c-ring").value),wrapper:$("c-wrapper").value,strength:$("c-strength").value,qty:Math.max(0,Math.round(num($("c-qty").value)||0)),price:num($("c-price").value),bought:$("c-bought").value,shop:$("c-shop").value.trim(),notes:$("c-notes").value.trim(),createdAt:editC?.createdAt||Date.now(),updatedAt:Date.now()};
+    $("dCigar").close();
+    try{await DB.save("cigars",editC?.id,d);S.err=null;await refresh()}catch(err){fail(err)}
+  };
+  $("c-del").onclick=()=>confirmBtn($("c-del"),async()=>{$("dCigar").close();try{await DB.remove("cigars",editC.id);await refresh()}catch(err){fail(err)}});
+  $("fSmoke").onsubmit=async e=>{
+    e.preventDefault();
+    const cid=$("s-cigar").value;
+    const d={cigarId:cid||null,brand:$("s-brand").value.trim(),line:$("s-line").value.trim(),format:$("s-format").value,date:$("s-date").value,rating:rating||null,duration:num($("s-dur").value),drink:$("s-drink").value.trim(),place:$("s-place").value.trim(),draw:$("s-draw").value,notes:$("s-notes").value.trim(),createdAt:editS?.createdAt||Date.now(),updatedAt:Date.now()};
+    const take=!editS&&cid&&$("s-take").checked;$("dSmoke").close();
+    try{
+      await DB.save("smokes",editS?.id,d);
+      if(take){const c=S.cigars.find(x=>x.id===cid);if(c&&c.qty>0)await DB.save("cigars",cid,{...c,qty:c.qty-1,updatedAt:Date.now()})}
+      S.err=null;if(!editS){S.tab="log";saveUi()}
+      await refresh();
+    }catch(err){fail(err)}
+  };
+  $("s-del").onclick=()=>confirmBtn($("s-del"),async()=>{$("dSmoke").close();try{await DB.remove("smokes",editS.id);await refresh()}catch(err){fail(err)}});
+
+  $("tabs").onclick=e=>{const b=e.target.closest("button");if(b){S.tab=b.dataset.tab;saveUi();render();window.scrollTo(0,0)}};
+  $("q").oninput=e=>{S.q=e.target.value;render()};
+  $("sort").onchange=e=>{S.sort=e.target.value;saveUi();render()};
+  $("hideZero").onclick=()=>{S.hideZero=!S.hideZero;saveUi();render()};
+  $("fab").onclick=()=>S.tab==="log"?openSmoke():openCigar();
+  const act=e=>{
+    const b=e.target.closest("[data-act]");if(!b)return;
+    if(b.tagName==="ARTICLE"&&e.target.closest("button"))return;
+    const a=b.dataset.act,id=b.dataset.id;
+    if(a==="addCigar")openCigar();else if(a==="addSmoke")openSmoke();
+    else if(a==="editCigar")openCigar(S.cigars.find(c=>c.id===id));
+    else if(a==="smoke")openSmoke(null,id);
+    else if(a==="editSmoke")openSmoke(S.smokes.find(s=>s.id===id));
+  };
+  $("view").onclick=act;
+  $("view").onkeydown=e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("article[data-act]")){e.preventDefault();act(e)}};
+
+  $("acctBtn").onclick=()=>{$("a-mail").textContent=S.user?.email||"";$("dAcct").showModal()};
+  $("a-out").onclick=async()=>{$("dAcct").close();await sb.auth.signOut()};
+  $("a-export").onclick=()=>{
+    const blob=new Blob([JSON.stringify({exportiert:new Date().toISOString(),cigars:S.cigars,smokes:S.smokes},null,2)],{type:"application/json"});
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="humidor-sicherung-"+today()+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  };
+
+  // Abgleich: beim Zurückkehren in die App und jede Minute neu laden
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});
+  window.addEventListener("focus",refresh);
+  setInterval(()=>{if(!document.hidden)refresh()},60000);
+}
+
+/* ---------- Anmeldung ---------- */
+function lmsg(t,err){$("l-msg").textContent=t||"";$("l-msg").classList.toggle("err",!!err)}
+function authError(e){
+  const m=(e&&e.message)||"";
+  if(/Invalid login/i.test(m))return"E-Mail oder Passwort stimmt nicht.";
+  if(/Email not confirmed/i.test(m))return"Bitte bestätige zuerst deine E-Mail (Link im Postfach).";
+  if(/already registered/i.test(m))return"Für diese E-Mail gibt es schon ein Konto. Bitte anmelden.";
+  if(/Password should be/i.test(m))return"Das Passwort muss mindestens 6 Zeichen haben.";
+  return"Das hat nicht geklappt"+(m?": "+m:"")+".";
+}
+function showApp(user){
+  S.user=user;
+  $("login").hidden=!!user;$("app").hidden=!user;
+  if(user){S.loaded=false;render();refresh()}else{S.cigars=[];S.smokes=[];S.loaded=false}
+}
+
+(async function start(){
+  const cfg=window.HUMIDOR_CONFIG||{};
+  $("login").hidden=false;
+  if(!cfg.url||!cfg.key||!window.supabase){
+    $("fLogin").querySelectorAll("input,button").forEach(x=>x.disabled=true);
+    lmsg(!window.supabase?"Keine Internetverbindung: Die App braucht Internet für den Abgleich.":"Der Online-Speicher ist noch nicht eingerichtet (app/config.js).",true);
+    return;
+  }
+  sb=window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:true,autoRefreshToken:true}});
+  wireUi();
+  $("fLogin").onsubmit=async e=>{
+    e.preventDefault();lmsg("Melde an …");
+    const {error}=await sb.auth.signInWithPassword({email:$("l-mail").value.trim(),password:$("l-pass").value});
+    if(error)lmsg(authError(error),true);else lmsg("");
+  };
+  $("l-up").onclick=async()=>{
+    if(!$("fLogin").reportValidity())return;
+    lmsg("Erstelle Konto …");
+    const {data,error}=await sb.auth.signUp({email:$("l-mail").value.trim(),password:$("l-pass").value,options:{emailRedirectTo:location.protocol.startsWith("http")?location.href.split("#")[0]:undefined}});
+    if(error)return lmsg(authError(error),true);
+    if(!data.session)lmsg("Fast geschafft: Bitte bestätige den Link in deiner E-Mail und melde dich dann hier an.");
+  };
+  sb.auth.onAuthStateChange((_ev,session)=>showApp(session?.user||null));
+  const {data}=await sb.auth.getSession();
+  showApp(data.session?.user||null);
+})();
