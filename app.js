@@ -4,8 +4,15 @@
    Jede Zeile hat eine Spalte "data" mit allen Feldern der Zigarre bzw. Notiz. */
 
 const FORMATS=[["Petit Corona",117,42],["Corona",142,42],["Corona Gorda",143,46],["Lonsdale",165,42],["Panatela",152,34],["Lancero",192,38],["Petit Robusto",102,50],["Robusto",124,50],["Robusto Extra",140,50],["Toro",152,52],["Gordo",152,60],["Churchill",178,47],["Double Corona",194,49],["Belicoso",140,52],["Torpedo",156,52],["Perfecto",127,48],["Short Churchill",124,48],["Sonstiges",null,null]];
-const WRAPPERS=[["Claro","#c79a62"],["Connecticut","#b98852"],["Natural","#a26d3d"],["Colorado","#8b4f2a"],["Habano","#7a4426"],["Corojo","#74401f"],["Maduro","#4b2c1a"],["Oscuro","#2c1b12"]];
-const WCOL=Object.fromEntries(WRAPPERS);
+// Deckblatt: [Name, Farbe, Beschreibung]
+const WRAPPERS=[["Claro","#c79a62","hell"],["Connecticut","#b98852","hellbraun"],["Natural","#a26d3d","mittelbraun"],["Colorado","#8b4f2a","rotbraun"],["Habano","#7a4426","braun"],["Corojo","#74401f","kräftig braun"],["Maduro","#4b2c1a","dunkelbraun"],["Oscuro","#2c1b12","fast schwarz"]];
+const WCOL=Object.fromEntries(WRAPPERS.map(w=>[w[0],w[1]]));
+// Banderole: [Name, Farbe]
+const BANDS=[["Gold","#c9a24a"],["Rot","#a3242a"],["Weiß","#ece6d8"],["Schwarz","#1f1c1a"],["Grün","#2f6b4f"],["Blau","#26426f"],["Silber","#b9bcc0"],["Braun","#6b4426"]];
+const BCOL=Object.fromEntries(BANDS);
+const SHAPE_BY_FORMAT={Torpedo:"torpedo",Belicoso:"belicoso",Perfecto:"perfecto"};
+// Bekannte Marken: [Name, Herkunft]
+const BRANDS=[["AJ Fernandez","Nicaragua"],["Aganorsa Leaf","Nicaragua"],["Alec Bradley","Honduras"],["Arturo Fuente","Dominikanische Republik"],["Ashton","Dominikanische Republik"],["Balmoral","Dominikanische Republik"],["Bolívar","Kuba"],["Camacho","Honduras"],["CAO","Nicaragua"],["Cohiba","Kuba"],["Cuaba","Kuba"],["Davidoff","Dominikanische Republik"],["Diamond Crown","Dominikanische Republik"],["Diplomáticos","Kuba"],["Don Tomás","Honduras"],["Drew Estate","Nicaragua"],["Dunhill","Dominikanische Republik"],["E.P. Carrillo","Dominikanische Republik"],["El Rey del Mundo","Kuba"],["Flor de Copán","Honduras"],["Fonseca","Kuba"],["Gurkha","Dominikanische Republik"],["H. Upmann","Kuba"],["Hoyo de Monterrey","Kuba"],["Joya de Nicaragua","Nicaragua"],["José L. Piedra","Kuba"],["Juan López","Kuba"],["La Aroma de Cuba","Nicaragua"],["La Flor Dominicana","Dominikanische Republik"],["La Gloria Cubana","Kuba"],["Macanudo","Dominikanische Republik"],["Montecristo","Kuba"],["My Father","Nicaragua"],["Oliva","Nicaragua"],["Padrón","Nicaragua"],["Partagás","Kuba"],["Perdomo","Nicaragua"],["Plasencia","Nicaragua"],["Por Larrañaga","Kuba"],["Punch","Kuba"],["Quai d'Orsay","Kuba"],["Quintero","Kuba"],["Rafael González","Kuba"],["Ramón Allones","Kuba"],["Rocky Patel","Honduras"],["Romeo y Julieta","Kuba"],["Saint Luis Rey","Kuba"],["San Cristóbal de la Habana","Kuba"],["Sancho Panza","Kuba"],["Tatuaje","Nicaragua"],["Trinidad","Kuba"],["Vegas Robaina","Kuba"],["Vegueros","Kuba"],["Villiger","Deutschland"],["Zino","Dominikanische Republik"]];
 
 const S={cigars:[],smokes:[],tab:"humidor",q:"",sort:"brand",hideZero:false,loaded:false,err:null,user:null,photoUrls:{}};
 let sb=null,editC=null,editS=null,rating=0,photoFile=null,photoRemoved=false;
@@ -81,12 +88,42 @@ async function refresh(){
 function fail(e){console.error(e);S.err="Speichern hat nicht geklappt"+(e&&e.message?" ("+e.message+")":"")+". Bitte noch einmal versuchen.";render()}
 
 /* ---------- Darstellung ---------- */
-function cigarHTML(len,ring,wrapper,scale){
-  const L=len||140,R=ring||46;
-  const w=Math.min(100,L/(scale||200)*100);
-  const h=Math.max(8,Math.round(R*.42));
-  const c=WCOL[wrapper]||"#8b5a33";
-  return `<div class="cig" style="width:${w}%;height:${h}px;background:linear-gradient(180deg,color-mix(in srgb,${c} 75%,#fff),${c} 45%,color-mix(in srgb,${c} 70%,#000))"><i></i></div>`;
+/* Zigarren-Zeichnung als SVG: echte Proportionen (Länge in mm, Ringmaß -> Durchmesser),
+   Form (gerade, Torpedo, Belicoso, Perfecto), Deckblatt- und Banderolenfarbe. Kopf rechts, Fuß links. */
+function mix(a,b,t){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const A=p(a),B=p(b);return"#"+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,"0")).join("")}
+let svgN=0;
+function cigarPath(shape,L,D){
+  const f=n=>n.toFixed(2);
+  if(shape==="torpedo"||shape==="belicoso"||shape==="perfecto"){
+    const t=shape==="belicoso"?L-D*1.3:L-Math.min(L*.2,D*2.2);   // Beginn der Spitze
+    const k=shape==="belicoso"?.5:.65;
+    const head=`H${f(t)} C${f(t+(L-t)*k)} 0 ${f(L)} ${f(D*.32)} ${f(L)} ${f(D/2)} C${f(L)} ${f(D*.68)} ${f(t+(L-t)*k)} ${f(D)} ${f(t)} ${f(D)}`;
+    if(shape==="perfecto"){
+      const a=L*.22;
+      return`M0 ${f(D*.3)} C${f(a*.35)} ${f(D*.02)} ${f(a*.7)} 0 ${f(a)} 0 ${head} H${f(a)} C${f(a*.7)} ${f(D)} ${f(a*.35)} ${f(D*.98)} 0 ${f(D*.7)} Z`;
+    }
+    return`M0 0 ${head} H0 Z`;
+  }
+  const r=D*.6;
+  return`M0 0 H${f(L-r)} C${f(L-r*.25)} 0 ${f(L)} ${f(D*.22)} ${f(L)} ${f(D/2)} C${f(L)} ${f(D*.78)} ${f(L-r*.25)} ${f(D)} ${f(L-r)} ${f(D)} H0 Z`;
+}
+function cigarHTML(c,scale){
+  c=c||{};
+  const L=c.length||140,D=(c.ring||46)*.397;
+  const shape=c.shape||SHAPE_BY_FORMAT[c.format]||"parejo";
+  const col=WCOL[c.wrapper]||"#8b5a33",band=BCOL[c.band]||BCOL.Gold;
+  const id="cg"+(++svgN),w=Math.min(100,L/(scale||200)*100);
+  const path=cigarPath(shape,L,D);
+  const bw=Math.min(14,Math.max(8,D*.7)),bx=L-Math.min(L*.28,D*(shape==="parejo"?2.1:3.1))-bw/2;
+  return`<svg class="cigsvg" viewBox="-0.5 -0.5 ${(L+1).toFixed(1)} ${(D+1).toFixed(1)}" preserveAspectRatio="xMinYMid meet" style="width:${w.toFixed(1)}%" aria-hidden="true">
+<defs><linearGradient id="${id}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mix(col,"#ffffff",.28)}"/><stop offset=".4" stop-color="${col}"/><stop offset="1" stop-color="${mix(col,"#000000",.45)}"/></linearGradient>
+<linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mix(band,"#ffffff",.3)}"/><stop offset=".45" stop-color="${band}"/><stop offset="1" stop-color="${mix(band,"#000000",.4)}"/></linearGradient>
+<clipPath id="${id}c"><path d="${path}"/></clipPath></defs>
+<path d="${path}" fill="url(#${id}w)"/>
+<g clip-path="url(#${id}c)"><rect x="0" y="0" width="1.3" height="${D.toFixed(2)}" fill="${mix(col,"#000000",.35)}" opacity=".7"/>
+<rect x="${bx.toFixed(2)}" y="0" width="${bw.toFixed(2)}" height="${D.toFixed(2)}" fill="url(#${id}b)"/>
+<rect x="${bx.toFixed(2)}" y="0" width="${bw.toFixed(2)}" height="${(D*.1).toFixed(2)}" fill="#000" opacity=".18"/><rect x="${bx.toFixed(2)}" y="${(D*.9).toFixed(2)}" width="${bw.toFixed(2)}" height="${(D*.1).toFixed(2)}" fill="#000" opacity=".18"/></g>
+</svg>`;
 }
 function ratingOf(id){const r=S.smokes.filter(s=>s.cigarId===id&&s.rating);return r.length?r.reduce((a,s)=>a+s.rating,0)/r.length:null}
 function match(o){const q=S.q.trim().toLowerCase();if(!q)return true;return[o.brand,o.line,o.format,o.country,o.wrapper,o.notes,o.drink].join(" ").toLowerCase().includes(q)}
@@ -98,7 +135,7 @@ function renderFigs(){
   $("brands").innerHTML=[...new Set(S.cigars.map(c=>c.brand).concat(S.smokes.map(s=>s.brand)).filter(Boolean))].sort().map(b=>`<option value="${esc(b)}">`).join("");
 }
 function renderHumidor(){
-  if(!S.cigars.length)return`<div class="empty">${cigarHTML(124,50,"Colorado",124*1.6)}<h2>Der Humidor ist noch leer</h2><button class="btn pri" data-act="addCigar">+ Erste Zigarre</button></div>`;
+  if(!S.cigars.length)return`<div class="empty">${cigarHTML({length:124,ring:50,wrapper:"Colorado"},124*1.6)}<h2>Der Humidor ist noch leer</h2><button class="btn pri" data-act="addCigar">+ Erste Zigarre</button></div>`;
   const list=S.cigars.filter(match).filter(c=>!S.hideZero||c.qty>0).map(c=>({...c,_r:ratingOf(c.id)}));
   const by={brand:(a,b)=>((a.brand||"")+(a.line||"")).localeCompare((b.brand||"")+(b.line||""),"de"),qty:(a,b)=>(b.qty||0)-(a.qty||0),len:(a,b)=>(b.length||0)-(a.length||0),rating:(a,b)=>(b._r||0)-(a._r||0),new:(a,b)=>(b.createdAt||0)-(a.createdAt||0)};
   list.sort(by[S.sort]||by.brand);
@@ -110,7 +147,7 @@ function renderHumidor(){
     return`<article class="ccard ${c.qty>0?"":"out"} ${purl?"has-photo":""}" tabindex="0" data-act="editCigar" data-id="${esc(c.id)}">
       ${purl?`<img class="cphoto" src="${esc(purl)}" alt="" loading="lazy">`:""}
       <div class="ctop"><div class="cname"><b>${esc(c.brand)}${c.line?" "+esc(c.line):""}</b>${c.country?`<small>${esc(c.country)}</small>`:""}</div><div class="qty">${c.qty||0}<small>Stück</small></div></div>
-      <div class="tray">${cigarHTML(c.length,c.ring,c.wrapper,maxL)}</div>
+      <div class="tray">${cigarHTML(c,maxL)}</div>
       <div class="cfoot"><div><div class="dim">${esc(dims)}</div>${c._r?`<span class="rate" title="Ø aus deinen Notizen">${stars(Math.round(c._r))}</span>`:""}</div><button class="btn sm" data-act="smoke" data-id="${esc(c.id)}" ${c.qty>0?"":"disabled"}>Geraucht</button></div>
     </article>`}).join("")+`</div>`;
 }
@@ -155,14 +192,15 @@ function render(){
 function fillSelects(){
   const fo=FORMATS.map(f=>`<option value="${esc(f[0])}">${esc(f[0])}${f[1]?` (${f[1]} × ${f[2]})`:""}</option>`).join("");
   $("c-format").innerHTML='<option value="">–</option>'+fo;$("s-format").innerHTML='<option value="">–</option>'+fo;
-  $("c-wrapper").innerHTML='<option value="">–</option>'+WRAPPERS.map(w=>`<option>${w[0]}</option>`).join("");
+  buildSwatches("c-wrapperSw","c-wrapper",WRAPPERS);buildSwatches("c-bandSw","c-band",BANDS);
   $("s-stars").innerHTML=[1,2,3,4,5].map(i=>`<button type="button" class="star" role="radio" data-r="${i}" aria-label="${i} von 5">★</button>`).join("");
 }
 function setRating(r){rating=r;$("s-stars").querySelectorAll(".star").forEach(b=>{b.classList.toggle("on",+b.dataset.r<=r);b.setAttribute("aria-checked",+b.dataset.r===r)})}
 function openCigar(c){
   editC=c||null;$("dCigarH").textContent=c?"Zigarre bearbeiten":"Zigarre hinzufügen";$("c-del").hidden=!c;
   const v=c||{qty:1,bought:today()};
-  ["brand","line","format","country","length","ring","wrapper","strength","qty","price","bought","shop","notes"].forEach(k=>$("c-"+k).value=v[k]??"");
+  ["brand","line","format","shape","country","length","ring","strength","qty","price","bought","shop","notes"].forEach(k=>$("c-"+k).value=v[k]??"");
+  setSwatch("c-wrapperSw","c-wrapper",v.wrapper||"");setSwatch("c-bandSw","c-band",v.band||"");closeBrandCombo();
   photoFile=null;photoRemoved=false;$("c-photoFile").value="";
   showPhotoPreview(c&&c.photo?S.photoUrls[c.photo]:null);
   prevCigar();$("dCigar").showModal();
@@ -173,7 +211,51 @@ function showPhotoPreview(src){
   $("c-photoDel").hidden=!src;
   $("c-photoPick").firstChild.textContent=src?"Foto ändern":"Foto hinzufügen";
 }
-function prevCigar(){$("c-prev").innerHTML=cigarHTML(num($("c-length").value),num($("c-ring").value),$("c-wrapper").value,220)}
+function prevCigar(){$("c-prev").innerHTML=cigarHTML({length:num($("c-length").value),ring:num($("c-ring").value),wrapper:$("c-wrapper").value,band:$("c-band").value,shape:$("c-shape").value,format:$("c-format").value},220)}
+
+/* Farbauswahl (Deckblatt, Banderole) */
+function buildSwatches(box,input,items){
+  $(box).innerHTML=items.map(([name,col,desc])=>`<button type="button" class="sw" role="radio" aria-checked="false" data-v="${esc(name)}"><i style="background:${col}"></i>${esc(desc?desc+" ("+name+")":name)}</button>`).join("");
+  $(box).onclick=e=>{const b=e.target.closest(".sw");if(!b)return;const v=$(input).value===b.dataset.v?"":b.dataset.v;setSwatch(box,input,v);prevCigar()};
+}
+function setSwatch(box,input,v){$(input).value=v||"";$(box).querySelectorAll(".sw").forEach(b=>b.setAttribute("aria-checked",b.dataset.v===v))}
+
+/* Marken-Auswahl mit Suche */
+const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+function brandOptions(){
+  const own=[...new Set(S.cigars.map(c=>c.brand).concat(S.smokes.map(s=>s.brand)).filter(Boolean))];
+  const known=new Map(BRANDS.map(b=>[norm(b[0]),b]));
+  own.forEach(b=>{if(!known.has(norm(b)))known.set(norm(b),[b,""])});
+  return[...known.values()].sort((a,b)=>a[0].localeCompare(b[0],"de"));
+}
+function setupBrandCombo(){
+  const inp=$("c-brand"),list=$("c-brandList");let items=[],active=-1;
+  const close=()=>{list.hidden=true;inp.setAttribute("aria-expanded","false");active=-1};
+  const pick=i=>{const it=items[i];if(!it)return;inp.value=it[0];if(it[1]&&!$("c-country").value)$("c-country").value=it[1];close()};
+  const show=()=>{
+    const q=norm(inp.value.trim());
+    const all=brandOptions();
+    items=q?all.filter(b=>norm(b[0]).includes(q)).sort((a,b)=>(norm(b[0]).startsWith(q)-norm(a[0]).startsWith(q))):all;
+    if(q&&!all.some(b=>norm(b[0])===q))items=items.concat([[inp.value.trim(),"",true]]);
+    active=items.length&&q?0:-1;
+    list.innerHTML=items.map((b,i)=>`<li role="option" data-i="${i}" aria-selected="${i===active}" class="${b[2]?"new":""}">${b[2]?`„${esc(b[0])}“ übernehmen`:esc(b[0])+(b[1]?`<small>${esc(b[1])}</small>`:"")}</li>`).join("");
+    list.hidden=!items.length;inp.setAttribute("aria-expanded",String(!list.hidden));
+  };
+  const mark=()=>list.querySelectorAll("li").forEach((li,i)=>{li.setAttribute("aria-selected",i===active);if(i===active)li.scrollIntoView({block:"nearest"})});
+  inp.addEventListener("focus",show);
+  inp.addEventListener("input",show);
+  inp.addEventListener("keydown",e=>{
+    if(list.hidden&&e.key==="ArrowDown"){show();return}
+    if(e.key==="ArrowDown"){e.preventDefault();active=Math.min(items.length-1,active+1);mark()}
+    else if(e.key==="ArrowUp"){e.preventDefault();active=Math.max(0,active-1);mark()}
+    else if(e.key==="Enter"&&!list.hidden&&active>=0){e.preventDefault();pick(active)}
+    else if(e.key==="Escape"&&!list.hidden){e.preventDefault();close()}
+  });
+  list.addEventListener("pointerdown",e=>{const li=e.target.closest("li");if(li){e.preventDefault();pick(+li.dataset.i)}});
+  inp.addEventListener("blur",()=>setTimeout(close,120));
+  return close;
+}
+let closeBrandCombo=()=>{};
 function openSmoke(s,cigarId){
   editS=s||null;$("dSmokeH").textContent=s?"Rauchnotiz bearbeiten":"Rauchnotiz";$("s-del").hidden=!s;
   const opts=S.cigars.slice().sort((a,b)=>((a.brand||"")+(a.line||"")).localeCompare((b.brand||"")+(b.line||""),"de")).map(c=>`<option value="${esc(c.id)}">${esc(c.brand+(c.line?" "+c.line:"")+(c.format?" · "+c.format:""))} (${c.qty||0}×)</option>`).join("");
@@ -193,14 +275,16 @@ function confirmBtn(b,go){
 function wireUi(){
   fillSelects();
   $("c-format").onchange=()=>{const f=FORMATS.find(x=>x[0]===$("c-format").value);if(f&&f[1]){$("c-length").value=f[1];$("c-ring").value=f[2]}prevCigar()};
-  ["c-length","c-ring","c-wrapper"].forEach(id=>$(id).addEventListener("input",prevCigar));
+  ["c-length","c-ring"].forEach(id=>$(id).addEventListener("input",prevCigar));
+  $("c-shape").addEventListener("change",prevCigar);
+  closeBrandCombo=setupBrandCombo();
   $("s-cigar").onchange=fromCigar;
   $("s-stars").onclick=e=>{const b=e.target.closest(".star");if(b)setRating(+b.dataset.r===rating?0:+b.dataset.r)};
   document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
 
   $("fCigar").onsubmit=async e=>{
     e.preventDefault();
-    const d={brand:$("c-brand").value.trim(),line:$("c-line").value.trim(),format:$("c-format").value,country:$("c-country").value.trim(),length:num($("c-length").value),ring:num($("c-ring").value),wrapper:$("c-wrapper").value,strength:$("c-strength").value,qty:Math.max(0,Math.round(num($("c-qty").value)||0)),price:num($("c-price").value),bought:$("c-bought").value,shop:$("c-shop").value.trim(),notes:$("c-notes").value.trim(),createdAt:editC?.createdAt||Date.now(),updatedAt:Date.now()};
+    const d={brand:$("c-brand").value.trim(),line:$("c-line").value.trim(),format:$("c-format").value,shape:$("c-shape").value,country:$("c-country").value.trim(),length:num($("c-length").value),ring:num($("c-ring").value),wrapper:$("c-wrapper").value,band:$("c-band").value,strength:$("c-strength").value,qty:Math.max(0,Math.round(num($("c-qty").value)||0)),price:num($("c-price").value),bought:$("c-bought").value,shop:$("c-shop").value.trim(),notes:$("c-notes").value.trim(),createdAt:editC?.createdAt||Date.now(),updatedAt:Date.now()};
     const oldPhoto=editC?.photo||null;d.photo=oldPhoto;
     const file=photoFile,removed=photoRemoved;
     $("dCigar").close();
