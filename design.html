@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Humidor: Design-Vorschläge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Libre+Caslon+Text:wght@400;700&family=Source+Sans+3:wght@400;600&family=EB+Garamond:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Public+Sans:wght@400;500;600&family=Marcellus&family=Karla:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e9e6e1;color:#222;font:15px/1.5 system-ui,sans-serif}
+.page{max-width:1180px;margin:0 auto;padding:24px 16px 60px}
+.page>h1{font:600 26px/1.2 system-ui,sans-serif;margin:0 0 4px}
+.page>p{margin:0 0 24px;color:#555}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px}
+.opt{display:grid;gap:12px;align-content:start}
+.opt h2{margin:0;font:700 18px system-ui,sans-serif}
+.opt .desc{margin:0;color:#444;font-size:14px}
+.sw{display:flex;gap:6px;align-items:center;font-size:12px;color:#555;flex-wrap:wrap}
+.sw i{width:26px;height:26px;border-radius:6px;border:1px solid rgba(0,0,0,.15);display:inline-block}
+.fonts{font-size:13px;color:#555}
+
+/* Mini-App */
+.phone{border-radius:28px;overflow:hidden;border:8px solid #111;background:var(--bg);color:var(--ink);font-family:var(--body);box-shadow:0 12px 30px rgba(0,0,0,.18)}
+.bar{padding:18px 16px 14px;background:var(--head);color:var(--headink);display:flex;align-items:flex-end;justify-content:space-between;border-bottom:1px solid var(--line)}
+.bar .t{font:var(--titlefont);letter-spacing:var(--titlels);line-height:1.05}
+.bar .n{text-align:right}
+.bar .n b{display:block;font:var(--numfont);line-height:1}
+.bar .n span{font-size:10px;letter-spacing:.12em;text-transform:uppercase;opacity:.7}
+.tabs{display:flex;gap:18px;padding:10px 16px;font-size:13px;font-weight:600;border-bottom:1px solid var(--line);color:var(--mute)}
+.tabs .on{color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent);padding-bottom:6px}
+.list{padding:14px;display:grid;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.photo{height:110px;background:var(--photo);display:flex;align-items:center;justify-content:center;position:relative}
+.photo .cig{width:78%;height:20px;border-radius:3px 999px 999px 3px;background:linear-gradient(180deg,#b07c4f,#7a4a2a 50%,#4d2d18);position:relative}
+.photo .cig::after{content:"";position:absolute;top:0;bottom:0;right:16%;width:7%;background:var(--band)}
+.photo small{position:absolute;left:10px;bottom:8px;font-size:10px;opacity:.55;letter-spacing:.08em;text-transform:uppercase}
+.cb{padding:12px 14px 14px;display:grid;gap:4px}
+.cb .row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.cb h3{margin:0;font:var(--cardfont);line-height:1.15}
+.cb .q{font:var(--numfont);color:var(--accent);line-height:1}
+.cb .meta{font-size:13px;color:var(--mute)}
+.cb .act{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+.btn{font:600 13px var(--body);padding:7px 14px;border-radius:var(--btnr);border:1px solid var(--line);background:transparent;color:var(--ink)}
+.btn.p{background:var(--accent);border-color:var(--accent);color:var(--accentink)}
+.stars{color:var(--accent);font-size:13px;letter-spacing:1px}
+
+/* A: Zigarrenkiste */
+.A{--bg:#f3ece0;--head:#f3ece0;--headink:#2a1d14;--card:#fbf7f0;--ink:#2a1d14;--mute:#7a6656;--line:#dccfbc;--accent:#8c2f2a;--accentink:#fff;--photo:#e4d6c1;--band:#8c2f2a;--radius:6px;--btnr:4px;
+  --body:"Source Sans 3",sans-serif;--titlefont:400 30px "Libre Caslon Display",serif;--titlels:0;--cardfont:700 18px "Libre Caslon Text",serif;--numfont:400 26px "Libre Caslon Display",serif}
+/* B: Clubraum */
+.B{--bg:#13241d;--head:#0e1c16;--headink:#ece4d4;--card:#1a2f26;--ink:#ece4d4;--mute:#9fb0a5;--line:#2a4236;--accent:#b8925a;--accentink:#13241d;--photo:#223a2f;--band:#b8925a;--radius:10px;--btnr:8px;
+  --body:"IBM Plex Sans",sans-serif;--titlefont:500 30px "EB Garamond",serif;--titlels:.01em;--cardfont:600 20px "EB Garamond",serif;--numfont:500 26px "EB Garamond",serif}
+/* C: Tabak & Papier */
+.C{--bg:#f6f5f2;--head:#1d1d1b;--headink:#f6f5f2;--card:#ffffff;--ink:#1d1d1b;--mute:#6f6b65;--line:#e2dfda;--accent:#a0522d;--accentink:#fff;--photo:#ece8e2;--band:#1d1d1b;--radius:12px;--btnr:999px;
+  --body:"Public Sans",sans-serif;--titlefont:500 28px "Newsreader",serif;--titlels:-.01em;--cardfont:600 19px "Newsreader",serif;--numfont:500 26px "Newsreader",serif}
+/* D: Mitternacht, ruhiger */
+.D{--bg:#0f1626;--head:#0f1626;--headink:#e9e2d0;--card:#172033;--ink:#e9e2d0;--mute:#8e98ac;--line:#263049;--accent:#c9a45c;--accentink:#0f1626;--photo:#1d2840;--band:#c9a45c;--radius:8px;--btnr:6px;
+  --body:"Karla",sans-serif;--titlefont:400 27px "Marcellus",serif;--titlels:.04em;--cardfont:400 19px "Marcellus",serif;--numfont:400 24px "Marcellus",serif}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Design-Vorschläge für Mein Humidor</h1>
+  <p>Vier Richtungen zum Vergleichen, jeweils mit eigener Farbwelt und Schrift. Bewusst ruhig gehalten: flache Farben, keine Glanzeffekte, keine Verläufe in der Schrift. Das graue Feld oben in jeder Karte ist der Platz für dein Foto.</p>
+  <div class="opts" id="opts"></div>
+</div>
+<script>
+const O=[
+ ["A","A · Zigarrenkiste","Hell und warm wie das Innere einer Zedernkiste. Klassische Buchschrift, dunkelrote Akzente wie eine Bauchbinde.",["#f3ece0","#2a1d14","#8c2f2a","#dccfbc"],"Überschriften: Libre Caslon · Text: Source Sans 3"],
+ ["B","B · Clubraum","Dunkles Grün wie Leder im Rauchersalon, Messing statt Gold. Gediegen, aber nicht protzig.",["#13241d","#1a2f26","#b8925a","#ece4d4"],"Überschriften: EB Garamond · Text: IBM Plex Sans"],
+ ["C","C · Tabak & Papier","Modern und aufgeräumt wie ein gutes Magazin. Viel Weiß, schwarze Kopfzeile, ein Tabakbraun als einzige Farbe.",["#f6f5f2","#1d1d1b","#a0522d","#e2dfda"],"Überschriften: Newsreader · Text: Public Sans"],
+ ["D","D · Mitternacht, ruhiger","Deine jetzige Richtung, aber erwachsener: flaches Nachtblau, mattes Gold, keine Glanzeffekte, eine leichtere Schrift.",["#0f1626","#172033","#c9a45c","#e9e2d0"],"Überschriften: Marcellus · Text: Karla"]
+];
+const card=(n,l,q,m,s)=>`<div class="card"><div class="photo"><div class="cig"></div><small>Foto</small></div><div class="cb"><div class="row"><h3>${n}<br><span style="font-size:.8em;opacity:.8">${l}</span></h3><div class="q">${q}</div></div><div class="meta">${m}</div><div class="act"><span class="stars">${s}</span><button class="btn">Geraucht</button></div></div></div>`;
+document.getElementById("opts").innerHTML=O.map(([k,t,d,c,f])=>`<section class="opt"><h2>${t}</h2><p class="desc">${d}</p><div class="sw">${c.map(x=>`<i style="background:${x}"></i>`).join("")}</div><div class="fonts">${f}</div>
+<div class="phone ${k}"><div class="bar"><div class="t">Mein Humidor</div><div class="n"><b>14</b><span>im Humidor</span></div></div><div class="tabs"><span class="on">Humidor</span><span>Tagebuch</span><span>Statistik</span></div>
+<div class="list">${card("Cohiba","Siglo VI",4,"Kuba · Toro · Mittel","★★★★☆")}${card("Padrón","1964 Anniversary",2,"Nicaragua · Robusto · Kräftig","★★★★★")}
+<div style="display:flex;justify-content:flex-end"><button class="btn p">+ Zigarre</button></div></div></div></section>`).join("");
+</script>
+</body>
+</html>
