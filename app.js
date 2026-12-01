@@ -1,7 +1,7 @@
 "use strict";
 /* Versionsnummer: bei jeder Veröffentlichung hier, in version.json und bei ?v= in index.html gleich hochzählen.
    Die App prüft beim Öffnen version.json und lädt sich selbst neu, wenn es eine neuere Version gibt. */
-const APP_V=9;
+const APP_V=10;
 async function checkUpdate(){
   try{
     if(!location.protocol.startsWith("http"))return;
@@ -233,7 +233,7 @@ function match(o){const q=S.q.trim().toLowerCase();if(!q)return true;return[o.br
 function renderFigs(){
   const stock=S.cigars.reduce((a,c)=>a+(c.qty||0),0);
   const val=S.cigars.reduce((a,c)=>a+(c.qty||0)*(c.price||0),0);
-  $("figs").innerHTML=`<div class="fig1"><b>${stock}</b><span>im Humidor</span></div>`+(val?`<div class="fig1"><b>${esc(eur(val))}</b><span>Wert</span></div>`:"");
+  $("figs").innerHTML=`<div class="fig1"><b>${stock}</b><span>im Humidor</span></div><div class="fig1 val"><b>${esc(eur(val))}</b><span>Wert</span></div>`;
   $("brands").innerHTML=[...new Set(S.cigars.map(c=>c.brand).concat(S.smokes.map(s=>s.brand)).filter(Boolean))].sort().map(b=>`<option value="${esc(b)}">`).join("");
 }
 function renderHumidor(){
@@ -265,9 +265,9 @@ function renderLog(){
     const meta=[s.format,s.duration?s.duration+" Min.":"",s.drink?"mit "+s.drink:"",s.place,s.draw?"Zug: "+s.draw:""].filter(Boolean).join(" · ");
     return`<article class="entry" tabindex="0" data-act="editSmoke" data-id="${esc(s.id)}"><div class="date">${esc(fmtD(s.date))}</div><div><h3>${esc(s.brand)}${s.line?" "+esc(s.line):""}</h3>${s.rating?`<div class="rate">${stars(s.rating)}</div>`:""}${meta?`<div class="meta">${esc(meta)}</div>`:""}${s.notes?`<p>${esc(s.notes)}</p>`:""}</div></article>`}).join("")+`</div>`;
 }
-function bars(title,rows,fmt){
+function bars(title,rows,fmt,cls){
   if(!rows.length)return"";const m=Math.max(...rows.map(r=>r[1]));
-  return`<div class="card"><h3>${title}</h3>`+rows.map(r=>`<div class="hb"><span>${esc(r[0])}</span><div class="tr"><span style="width:${(r[1]/m*100).toFixed(1)}%"></span></div><em>${esc(fmt?fmt(r[1]):r[1])}</em></div>`).join("")+`</div>`;
+  return`<div class="card ${cls||""}"><h3>${title}</h3>`+rows.map(r=>`<div class="hb"><span>${esc(r[0])}</span><div class="tr"><span style="width:${(r[1]/m*100).toFixed(1)}%"></span></div><em>${esc(fmt?fmt(r[1]):r[1])}</em></div>`).join("")+`</div>`;
 }
 function renderStats(){
   if(!S.cigars.length&&!S.smokes.length)return`<div class="empty">Sobald du Zigarren und Notizen erfasst hast, siehst du hier deine Lieblinge und Gewohnheiten.</div>`;
@@ -281,7 +281,9 @@ function renderStats(){
   const mrows=Object.entries(months).map(([k,v])=>[mn[+k.slice(5)-1]+" "+k.slice(2,4),v]);
   const y=String(now.getFullYear());const sy=S.smokes.filter(s=>(s.date||"").startsWith(y)).length;
   const avg=S.smokes.filter(s=>s.rating);const dur=S.smokes.filter(s=>s.duration);
-  return mapHTML()+`<div class="stats">`+bars("Bestand nach Marke",Object.entries(stock).sort((a,b)=>b[1]-a[1]).slice(0,8),v=>v+"×")+bars("Am besten bewertet",best,v=>v.toFixed(1).replace(".",",")+" ★")+(S.smokes.length&&mrows.some(r=>r[1])?bars("Geraucht pro Monat",mrows,null):"")+bars("Lieblingsformate",cnt(S.smokes,s=>s.format),null)+`</div><p class="note">${S.cigars.length} Sorten · ${sy} geraucht in ${y} · ${S.smokes.length} Rauchnotizen${avg.length?` · Ø Bewertung ${(avg.reduce((a,s)=>a+s.rating,0)/avg.length).toFixed(1).replace(".",",")} von 5`:""}${dur.length?` · Ø Rauchdauer ${Math.round(dur.reduce((a,s)=>a+s.duration,0)/dur.length)} Min.`:""}</p>`;
+  const m=mapHTML();
+  const brandCard=bars("Bestand nach Marke",Object.entries(stock).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"de")),v=>v+"×","brandcard");
+  return`<div class="stats-top ${m.map?"":"nomap"}">${m.map}${brandCard}</div>${m.country}`+`<div class="stats">`+bars("Am besten bewertet",best,v=>v.toFixed(1).replace(".",",")+" ★")+(S.smokes.length&&mrows.some(r=>r[1])?bars("Geraucht pro Monat",mrows,null):"")+bars("Lieblingsformate",cnt(S.smokes,s=>s.format),null)+`</div><p class="note">${S.cigars.length} Sorten · ${sy} geraucht in ${y} · ${S.smokes.length} Rauchnotizen${avg.length?` · Ø Bewertung ${(avg.reduce((a,s)=>a+s.rating,0)/avg.length).toFixed(1).replace(".",",")} von 5`:""}${dur.length?` · Ø Rauchdauer ${Math.round(dur.reduce((a,s)=>a+s.duration,0)/dur.length)} Min.`:""}</p>`;
 }
 function moveTabIndicator(){
   const ind=$("tabInd"),b=document.querySelector(`#tabs button[data-tab="${S.tab}"]`);if(!ind||!b)return;
@@ -319,16 +321,16 @@ function countryStock(){
   return[...m.values()].sort((a,b)=>b.qty-a.qty||b.sorts-a.sorts);
 }
 function mapHTML(){
-  if(!S.cigars.length)return"";
+  if(!S.cigars.length)return{map:"",country:""};
   const list=countryStock();
   const chips=list.map(e=>`<button class="chip ${S.mapCountry&&norm(S.mapCountry)===norm(e.name)?"on":""}" data-country="${esc(e.name)}">${esc(e.name)} <b>${e.qty}</b></button>`).join("");
   const sel=S.mapCountry?S.cigars.filter(c=>norm(c.country)===norm(S.mapCountry)):[];
-  return`<section class="card mapcard"><div class="maphead"><h3>Herkunft deiner Zigarren</h3><div class="mapbtns"><button class="btn sm ${mapView==="mine"?"on":""}" data-mapview="mine">Meine Länder</button><button class="btn sm ${mapView==="world"?"on":""}" data-mapview="world">Welt</button></div></div>
+  return{map:`<section class="card mapcard"><div class="maphead"><h3>Herkunft deiner Zigarren</h3><div class="mapbtns"><button class="btn sm ${mapView==="mine"?"on":""}" data-mapview="mine">Meine Länder</button><button class="btn sm ${mapView==="world"?"on":""}" data-mapview="world">Welt</button></div></div>
   <div class="worldmap" id="worldmap"><div class="maploading">Karte wird geladen …</div></div>
   <div class="mapscale"><span>wenig</span><i></i><span>viel</span></div>
   ${list.length?`<div class="chips">${chips}</div>`:`<p class="note">Trag bei deinen Zigarren die Herkunft ein, dann erscheinen die Länder hier.</p>`}
-  </section>
-  ${S.mapCountry?`<section class="countryview"><div class="cvhead"><h3>${esc(S.mapCountry)}</h3><button class="btn sm" data-country="">Schließen</button></div>${sel.length?cardsHTML(sel):`<div class="empty">Keine Zigarren aus ${esc(S.mapCountry)}.</div>`}</section>`:""}`;
+  </section>`,
+  country:S.mapCountry?`<section class="countryview"><div class="cvhead"><h3>${esc(S.mapCountry)}</h3><button class="btn sm" data-country="">Schließen</button></div>${sel.length?cardsHTML(sel):`<div class="empty">Keine Zigarren aus ${esc(S.mapCountry)}.</div>`}</section>`:""};
 }
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=()=>rej(new Error("Laden fehlgeschlagen"));document.head.appendChild(s)})}
 async function ensureMap(){
