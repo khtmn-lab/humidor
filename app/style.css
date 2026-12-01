@@ -245,6 +245,21 @@ svg.cigsvg{display:block;height:auto;overflow:visible;filter:drop-shadow(0 2px 2
 .ccard.ro{cursor:default}
 .sect small{font:400 15px var(--sans)}
 
+/* Statistik oben: Karte + Markenliste */
+.stats-top{display:grid;gap:16px;margin-bottom:16px}
+.stats-top .mapcard{margin-bottom:0}
+.brandcard .hb{grid-template-columns:minmax(0,11em) minmax(0,1fr) auto}
+
+/* Großer Bildschirm (PC im Vollbild): Kopfzeile bis in die Ecken, Karte links, Marken rechts */
+@media (min-width:1100px){
+  .appbar-in{max-width:none;padding:22px 36px 18px}
+  .wrap{max-width:none;padding-left:36px;padding-right:36px}
+  .figs{gap:32px;margin-right:8px}
+  .stats-top{grid-template-columns:minmax(0,1.75fr) minmax(300px,1fr);align-items:stretch}
+  .stats-top.nomap{grid-template-columns:minmax(0,1fr)}
+  .stats-top .brandcard{height:0;min-height:100%;overflow:auto}
+}
+
 /* Weltkarte */
 .mapcard{margin-bottom:16px}
 .maphead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
