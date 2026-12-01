@@ -14,7 +14,7 @@ Private Zigarren-App von Knut (Deutsch, kein Entwickler: einfach erklären, kurz
 ## Veröffentlichen
 - Repo: https://github.com/khtmn-lab/humidor (öffentlich). Branch `main` = alles, Branch `gh-pages` = Inhalt von `app/` (per `npm run website` = git subtree push).
 - Website: https://khtmn-lab.github.io/humidor/ (GitHub Pages aus gh-pages, root). Die PC-App lädt diese URL (REMOTE_URL), daher reicht `npm run website` für PC + Handy.
-- GitHub Pages cacht 10 Min. Bei jeder Veröffentlichung `?v=N` an style.css/config.js/app.js in `app/index.html` hochzählen. Die PC-App leert beim Start ihren Cache.
+- GitHub Pages cacht 10 Min. Bei JEDER Veröffentlichung dieselbe Zahl N hochzählen in: `APP_V` (app/app.js), `app/version.json` und `?v=N` an style.css/config.js/app.js in `app/index.html`. Die App prüft version.json und lädt sich bei neuerer Version selbst neu (wichtig fürs iPhone). Die PC-App leert zusätzlich beim Start ihren Cache.
 - Git-Anmeldung liegt im Windows-Credential-Manager (Knut hat sich einmal angemeldet).
 - Commits mit `-c user.name="Knut" -c user.email="humidor@localhost"` (keine globale git-Identität gesetzt).
 
