@@ -5,7 +5,7 @@ const path = require("path");
 // Sobald die Handy-Website online ist, hier ihre Adresse eintragen.
 // Dann lädt die PC-App immer die neueste Version von dort (Änderungen kommen ohne neue .exe an).
 // Leer lassen = die mitgelieferten Dateien aus dem Ordner "app" verwenden.
-const REMOTE_URL = "";
+const REMOTE_URL = "https://khtmn-lab.github.io/humidor/";
 
 function createWindow() {
   const win = new BrowserWindow({

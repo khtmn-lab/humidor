@@ -7,7 +7,8 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "build": "electron-builder --win nsis"
+    "build": "electron-builder --win nsis",
+    "website": "git subtree push --prefix app origin gh-pages"
   },
   "devDependencies": {
     "electron": "33.2.1",

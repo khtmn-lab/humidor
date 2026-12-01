@@ -11,6 +11,12 @@ Private Zigarren-App von Knut (Deutsch, kein Entwickler: einfach erklären, kurz
 - `app/config.js`: Supabase-URL und anon-Key (öffentlich unbedenklich). Niemals den service_role-Key eintragen.
 - Supabase-JS kommt per CDN (jsdelivr, Version fest gepinnt).
 
+## Veröffentlichen
+- Repo: https://github.com/khtmn-lab/humidor (öffentlich). Branch `main` = alles, Branch `gh-pages` = Inhalt von `app/` (per `npm run website` = git subtree push).
+- Website: https://khtmn-lab.github.io/humidor/ (GitHub Pages aus gh-pages, root). Die PC-App lädt diese URL (REMOTE_URL), daher reicht `npm run website` für PC + Handy.
+- Git-Anmeldung liegt im Windows-Credential-Manager (Knut hat sich einmal angemeldet).
+- Commits mit `-c user.name="Knut" -c user.email="humidor@localhost"` (keine globale git-Identität gesetzt).
+
 ## Regeln
 - Daten der Nutzer nie ändern oder löschen, außer Knut verlangt es ausdrücklich.
 - Feldnamen in `data` nicht umbenennen, sonst passen bestehende Einträge nicht mehr.
