@@ -13,7 +13,7 @@ function createWindow() {
     height: 820,
     minWidth: 380,
     minHeight: 600,
-    backgroundColor: "#0a1122",
+    backgroundColor: "#13241d",
     autoHideMenuBar: true,
     title: "Mein Humidor",
     icon: path.join(__dirname, "..", "app", "icons", "icon-512.png"),
