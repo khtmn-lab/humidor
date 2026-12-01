@@ -73,6 +73,13 @@
 <!-- Zigarre -->
 <dialog id="dCigar"><form id="fCigar">
   <h2 id="dCigarH">Zigarre hinzufügen</h2>
+  <div class="photo-edit" id="c-photo">
+    <img id="c-photoImg" alt="" hidden>
+    <div class="photo-btns">
+      <label class="btn" id="c-photoPick">Foto hinzufügen<input type="file" id="c-photoFile" accept="image/*" hidden></label>
+      <button type="button" class="btn del" id="c-photoDel" hidden>Foto entfernen</button>
+    </div>
+  </div>
   <div class="grid">
     <label>Marke *<input id="c-brand" required list="brands" autocomplete="off"></label>
     <label>Serie / Name<input id="c-line" placeholder="z. B. Siglo VI"></label>
