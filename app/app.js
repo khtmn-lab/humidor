@@ -1,7 +1,7 @@
 "use strict";
-/* Versionsnummer: bei jeder VerÃ¶ffentlichung hier, in version.json und bei ?v= in index.html gleich hochzÃ¤hlen.
-   Die App prÃ¼ft beim Ã–ffnen version.json und lÃ¤dt sich selbst neu, wenn es eine neuere Version gibt. */
-const APP_V=28;
+/* Versionsnummer: bei jeder Veröffentlichung hier, in version.json und bei ?v= in index.html gleich hochzählen.
+   Die App prüft beim Öffnen version.json und lädt sich selbst neu, wenn es eine neuere Version gibt. */
+const APP_V=29;
 async function checkUpdate(){
   try{
     if(!location.protocol.startsWith("http"))return;
@@ -12,23 +12,23 @@ async function checkUpdate(){
 }
 checkUpdate();
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate()});
-/* Mein Humidor â€“ App-Logik
+/* Mein Humidor – App-Logik
    Daten liegen in Supabase in zwei Tabellen: "cigars" (Bestand) und "smokes" (Rauchnotizen).
    Jede Zeile hat eine Spalte "data" mit allen Feldern der Zigarre bzw. Notiz. */
 
-const FORMATS=[["Cigarillo",100,26],["Half Corona",89,44],["Petit Robusto",102,50],["Rothschild",114,50],["Petit Corona",117,42],["Petit Belicoso",125,52],["Robusto",124,50],["Short Churchill",124,48],["Perfecto",127,48],["Corona",142,42],["Corona Gorda",143,46],["Culebra",146,39],["Robusto Extra",140,50],["Belicoso",140,52],["CaÃ±onazo",150,52],["Panatela",152,34],["Toro",152,52],["Gran Toro",152,56],["Gordo",152,60],["Torpedo",156,52],["PirÃ¡mide",156,52],["Lonsdale",165,42],["Churchill",178,47],["SalomÃ³n",184,57],["Lancero",192,38],["Double Corona",194,49],["Presidente",203,50],["Diadema",210,55],["Gigante",229,60],["Gran Corona",235,47],["Sonstiges",null,null]];
+const FORMATS=[["Cigarillo",100,26],["Half Corona",89,44],["Petit Robusto",102,50],["Rothschild",114,50],["Petit Corona",117,42],["Petit Belicoso",125,52],["Robusto",124,50],["Short Churchill",124,48],["Perfecto",127,48],["Corona",142,42],["Corona Gorda",143,46],["Culebra",146,39],["Robusto Extra",140,50],["Belicoso",140,52],["Cañonazo",150,52],["Panatela",152,34],["Toro",152,52],["Gran Toro",152,56],["Gordo",152,60],["Torpedo",156,52],["Pirámide",156,52],["Lonsdale",165,42],["Churchill",178,47],["Salomón",184,57],["Lancero",192,38],["Double Corona",194,49],["Presidente",203,50],["Diadema",210,55],["Gigante",229,60],["Gran Corona",235,47],["Sonstiges",null,null]];
 // Deckblatt: [Name, Farbe, Beschreibung]
-const WRAPPERS=[["Claro","#c79a62","hell"],["Connecticut","#b98852","hellbraun"],["Natural","#a26d3d","mittelbraun"],["Colorado","#8b4f2a","rotbraun"],["Habano","#7a4426","braun"],["Corojo","#74401f","krÃ¤ftig braun"],["Maduro","#4b2c1a","dunkelbraun"],["Oscuro","#2c1b12","fast schwarz"]];
+const WRAPPERS=[["Claro","#c79a62","hell"],["Connecticut","#b98852","hellbraun"],["Natural","#a26d3d","mittelbraun"],["Colorado","#8b4f2a","rotbraun"],["Habano","#7a4426","braun"],["Corojo","#74401f","kräftig braun"],["Maduro","#4b2c1a","dunkelbraun"],["Oscuro","#2c1b12","fast schwarz"]];
 const WCOL=Object.fromEntries(WRAPPERS.map(w=>[w[0],w[1]]));
 // Banderole: [Name, Farbe]
-const BANDS=[["Gold","#c9a24a"],["Rot","#a3242a"],["WeiÃŸ","#ece6d8"],["Schwarz","#1f1c1a"],["GrÃ¼n","#2f6b4f"],["Blau","#26426f"],["Silber","#b9bcc0"],["Braun","#6b4426"]];
+const BANDS=[["Gold","#c9a24a"],["Rot","#a3242a"],["Weiß","#ece6d8"],["Schwarz","#1f1c1a"],["Grün","#2f6b4f"],["Blau","#26426f"],["Silber","#b9bcc0"],["Braun","#6b4426"]];
 const BCOL=Object.fromEntries(BANDS);
 // Farbe von Medaillon und Zierkanten der Banderole
-const ACCENTS=[["Gold","#c9a24a"],["Silber","#c3c7cc"],["Bronze","#a8743a"],["WeiÃŸ","#efe9dc"],["Schwarz","#1f1c1a"],["Rot","#b3302f"],["Blau","#2f4f86"],["GrÃ¼n","#2f6b4f"]];
+const ACCENTS=[["Gold","#c9a24a"],["Silber","#c3c7cc"],["Bronze","#a8743a"],["Weiß","#efe9dc"],["Schwarz","#1f1c1a"],["Rot","#b3302f"],["Blau","#2f4f86"],["Grün","#2f6b4f"]];
 const ACOL=Object.fromEntries(ACCENTS);
-const SHAPE_BY_FORMAT={Torpedo:"torpedo","PirÃ¡mide":"torpedo",Belicoso:"belicoso","Petit Belicoso":"belicoso",Perfecto:"perfecto","SalomÃ³n":"perfecto",Diadema:"perfecto"};
-// Bekannte Marken: [Name, Herstellungsland]. Leer = in mehreren LÃ¤ndern gefertigt (z. B. Villiger).
-const BRANDS=[["AJ Fernandez","Nicaragua"],["Aganorsa Leaf","Nicaragua"],["Alec Bradley","Honduras"],["Arturo Fuente","Dominikanische Republik"],["Ashton","Dominikanische Republik"],["Balmoral","Dominikanische Republik"],["BolÃ­var","Kuba"],["Camacho","Honduras"],["CAO","Nicaragua"],["Cohiba","Kuba"],["Cuaba","Kuba"],["Davidoff","Dominikanische Republik"],["Diamond Crown","Dominikanische Republik"],["DiplomÃ¡ticos","Kuba"],["Don TomÃ¡s","Honduras"],["Drew Estate","Nicaragua"],["Dunhill","Dominikanische Republik"],["E.P. Carrillo","Dominikanische Republik"],["El Rey del Mundo","Kuba"],["Flor de CopÃ¡n","Honduras"],["Fonseca","Kuba"],["Gurkha","Dominikanische Republik"],["H. Upmann","Kuba"],["Hoyo de Monterrey","Kuba"],["Joya de Nicaragua","Nicaragua"],["JosÃ© L. Piedra","Kuba"],["Juan LÃ³pez","Kuba"],["La Aroma de Cuba","Nicaragua"],["La Flor Dominicana","Dominikanische Republik"],["La Gloria Cubana","Kuba"],["Macanudo","Dominikanische Republik"],["Montecristo","Kuba"],["My Father","Nicaragua"],["Oliva","Nicaragua"],["PadrÃ³n","Nicaragua"],["PartagÃ¡s","Kuba"],["Perdomo","Nicaragua"],["Plasencia","Nicaragua"],["Por LarraÃ±aga","Kuba"],["Punch","Kuba"],["Quai d'Orsay","Kuba"],["Quintero","Kuba"],["Rafael GonzÃ¡lez","Kuba"],["RamÃ³n Allones","Kuba"],["Rocky Patel","Honduras"],["Romeo y Julieta","Kuba"],["Saint Luis Rey","Kuba"],["San CristÃ³bal de la Habana","Kuba"],["Sancho Panza","Kuba"],["Tatuaje","Nicaragua"],["Trinidad","Kuba"],["Vegas Robaina","Kuba"],["Vegueros","Kuba"],["Villiger",""],["Zino","Dominikanische Republik"]];
+const SHAPE_BY_FORMAT={Torpedo:"torpedo","Pirámide":"torpedo",Belicoso:"belicoso","Petit Belicoso":"belicoso",Perfecto:"perfecto","Salomón":"perfecto",Diadema:"perfecto"};
+// Bekannte Marken: [Name, Herstellungsland]. Leer = in mehreren Ländern gefertigt (z. B. Villiger).
+const BRANDS=[["AJ Fernandez","Nicaragua"],["Aganorsa Leaf","Nicaragua"],["Alec Bradley","Honduras"],["Arturo Fuente","Dominikanische Republik"],["Ashton","Dominikanische Republik"],["Balmoral","Dominikanische Republik"],["Bolívar","Kuba"],["Camacho","Honduras"],["CAO","Nicaragua"],["Cohiba","Kuba"],["Cuaba","Kuba"],["Davidoff","Dominikanische Republik"],["Diamond Crown","Dominikanische Republik"],["Diplomáticos","Kuba"],["Don Tomás","Honduras"],["Drew Estate","Nicaragua"],["Dunhill","Dominikanische Republik"],["E.P. Carrillo","Dominikanische Republik"],["El Rey del Mundo","Kuba"],["Flor de Copán","Honduras"],["Fonseca","Kuba"],["Gurkha","Dominikanische Republik"],["H. Upmann","Kuba"],["Hoyo de Monterrey","Kuba"],["Joya de Nicaragua","Nicaragua"],["José L. Piedra","Kuba"],["Juan López","Kuba"],["La Aroma de Cuba","Nicaragua"],["La Flor Dominicana","Dominikanische Republik"],["La Gloria Cubana","Kuba"],["Macanudo","Dominikanische Republik"],["Montecristo","Kuba"],["My Father","Nicaragua"],["Oliva","Nicaragua"],["Padrón","Nicaragua"],["Partagás","Kuba"],["Perdomo","Nicaragua"],["Plasencia","Nicaragua"],["Por Larrañaga","Kuba"],["Punch","Kuba"],["Quai d'Orsay","Kuba"],["Quintero","Kuba"],["Rafael González","Kuba"],["Ramón Allones","Kuba"],["Rocky Patel","Honduras"],["Romeo y Julieta","Kuba"],["Saint Luis Rey","Kuba"],["San Cristóbal de la Habana","Kuba"],["Sancho Panza","Kuba"],["Tatuaje","Nicaragua"],["Trinidad","Kuba"],["Vegas Robaina","Kuba"],["Vegueros","Kuba"],["Villiger",""],["Zino","Dominikanische Republik"]];
 
 const S={humView:"stock",feed:[],recs:[],cigars:[],smokes:[],tab:"humidor",q:"",sort:"brand",filter:{},loaded:false,err:null,user:null,photoUrls:{}};
 let sb=null,editC=null,editS=null,photoFile=null,photoRemoved=false;
@@ -41,10 +41,10 @@ const fmtD=d=>{if(!d)return"Datum unbekannt";const [y,m,t]=d.split("-");return t
 const eur=n=>n.toLocaleString("de-DE",{style:"currency",currency:"EUR"});
 // Sterne-Anzeige mit halben Sternen (z. B. 3,5)
 const fmtR=r=>String(Math.round(r*2)/2).replace(".",",");
-const stars=r=>r?`<span class="starbar" style="--p:${(Math.round(r*2)/2/5*100).toFixed(0)}%" role="img" aria-label="${fmtR(r)} von 5 Sternen">â˜…â˜…â˜…â˜…â˜…</span>`:"";
+const stars=r=>r?`<span class="starbar" style="--p:${(Math.round(r*2)/2/5*100).toFixed(0)}%" role="img" aria-label="${fmtR(r)} von 5 Sternen">★★★★★</span>`:"";
 
-/* Geschmacks-Rad: Aromen mit StÃ¤rke 0â€“5 */
-const FLAVORS=[["erdig","Erdig"],["holz","Holz/Zeder"],["leder","Leder"],["wuerzig","Pfeffer/WÃ¼rze"],["kakao","Kakao"],["kaffee","Kaffee"],["nussig","Nussig"],["suess","SÃ¼ÃŸ/Honig"],["cremig","Cremig"],["fruchtig","Fruchtig"]];
+/* Geschmacks-Rad: Aromen mit Stärke 0–5 */
+const FLAVORS=[["erdig","Erdig"],["holz","Holz/Zeder"],["leder","Leder"],["wuerzig","Pfeffer/Würze"],["kakao","Kakao"],["kaffee","Kaffee"],["nussig","Nussig"],["suess","Süß/Honig"],["cremig","Cremig"],["fruchtig","Fruchtig"]];
 function radarSVG(vals,opt){
   opt=opt||{};const R=88,N=FLAVORS.length,L=opt.labels!==false;
   const pt=(i,r)=>{const a=-Math.PI/2+i*2*Math.PI/N;return[Math.cos(a)*r,Math.sin(a)*r]};
@@ -67,7 +67,7 @@ const saveUi=()=>{try{localStorage.setItem("hum-ui",JSON.stringify({boxView:S.bo
 /* ---------- Online-Speicher ---------- */
 const DB={
   async loadAll(){
-    // nur eigene Zeilen (Freunde dÃ¼rfen fremde Zigarren lesen, die sollen hier nicht auftauchen)
+    // nur eigene Zeilen (Freunde dürfen fremde Zigarren lesen, die sollen hier nicht auftauchen)
     const me=S.user.id;
     const [c,s]=await Promise.all([sb.from("cigars").select("id,data").eq("user_id",me),sb.from("smokes").select("id,data").eq("user_id",me)]);
     if(c.error)throw c.error;if(s.error)throw s.error;
@@ -96,7 +96,7 @@ function shrinkImage(file){
       c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
       c.toBlob(b=>b?res(b):rej(new Error("Bild konnte nicht verarbeitet werden")),"image/jpeg",PHOTO_QUALITY);
     };
-    img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error("Dieses Bildformat wird nicht unterstÃ¼tzt"))};
+    img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error("Dieses Bildformat wird nicht unterstützt"))};
     img.src=url;
   });
 }
@@ -120,14 +120,14 @@ const Photos={
 async function refresh(){
   if(!S.user)return;
   try{await DB.loadAll();await Photos.loadUrls();if(S.err&&S.err.startsWith("Keine Verbindung"))S.err=null}
-  catch(e){S.err="Keine Verbindung zum Online-Speicher. PrÃ¼fe dein Internet, die App versucht es weiter."}
+  catch(e){S.err="Keine Verbindung zum Online-Speicher. Prüfe dein Internet, die App versucht es weiter."}
   await Friends.load();
   render();
 }
 
 /* ---------- Freunde ----------
-   Tabellen "profiles" (Name, Usertag, Bild â€“ fÃ¼r alle Angemeldeten lesbar) und "friendships"
-   (requester -> addressee, status pending/accepted). Freunde dÃ¼rfen den Bestand des anderen lesen. */
+   Tabellen "profiles" (Name, Usertag, Bild – für alle Angemeldeten lesbar) und "friendships"
+   (requester -> addressee, status pending/accepted). Freunde dürfen den Bestand des anderen lesen. */
 Object.assign(S,{friends:[],reqIn:[],reqOut:[],friendsReady:false,friendsMissing:false,friendView:null,friendCigars:[],friendMsg:""});
 const Friends={
   async load(){
@@ -163,7 +163,7 @@ const Friends={
     const {data,error}=await sb.from("profiles").select("user_id,name,tag").eq("tag",tag).maybeSingle();
     if(error)return"Suche hat nicht geklappt ("+error.message+").";
     if(!data)return`Niemand mit @${tag} gefunden.`;
-    if(data.user_id===S.user.id)return"Das bist du selbst ðŸ™‚";
+    if(data.user_id===S.user.id)return"Das bist du selbst 🙂";
     const known=[...S.friends,...S.reqIn,...S.reqOut].find(f=>f.id===data.user_id);
     if(known)return S.friends.includes(known)?`@${tag} ist schon dein Freund.`:`Mit @${tag} gibt es schon eine offene Anfrage.`;
     const r=await sb.from("friendships").insert({requester:S.user.id,addressee:data.user_id});
@@ -183,7 +183,7 @@ const Friends={
   }
 };
 async function syncProfile(){
-  // eigenes Ã¶ffentliches Profil (fÃ¼r die Freundesuche) aus dem Konto Ã¼bernehmen
+  // eigenes öffentliches Profil (für die Freundesuche) aus dem Konto übernehmen
   const p=profile();if(!S.user)return null;
   const {error}=await sb.from("profiles").upsert({user_id:S.user.id,name:p.name||null,tag:p.tag||null,avatar:p.avatar||null,updated_at:new Date().toISOString()});
   return error;
@@ -194,29 +194,29 @@ function personHTML(f,extra){
 }
 function recsHTML(){
   if(!S.recs.length)return"";
-  return`<h3 class="sect">Empfehlungen fÃ¼r dich</h3><ul class="plist">`+S.recs.map(r=>{const d=r.data||{};const f=S.friends.find(x=>x.id===r.from_user)||{name:d.from||"Freund"};const name=(d.brand||"")+(d.line?" "+d.line:"");
-    return`<li class="rec"><div class="person"><div class="pav">${esc(initials(f.name||f.tag)||"?")}</div><div class="pname"><b title="${esc(name)}">${esc(name)}</b><small>von ${esc(f.name||"@"+f.tag)}${d.rating?" Â· "+fmt1(d.rating)+" â˜…":""}</small>${d.message?`<p class="recmsg">â€ž${esc(d.message)}â€œ</p>`:""}</div><div class="pbtns"><button class="btn sm pri" data-fr="wish" data-id="${esc(r.id)}">Auf Wunschliste</button><button class="btn sm" data-fr="recdel" data-id="${esc(r.id)}">Entfernen</button></div></div></li>`}).join("")+`</ul>`;
+  return`<h3 class="sect">Empfehlungen für dich</h3><ul class="plist">`+S.recs.map(r=>{const d=r.data||{};const f=S.friends.find(x=>x.id===r.from_user)||{name:d.from||"Freund"};const name=(d.brand||"")+(d.line?" "+d.line:"");
+    return`<li class="rec"><div class="person"><div class="pav">${esc(initials(f.name||f.tag)||"?")}</div><div class="pname"><b title="${esc(name)}">${esc(name)}</b><small>von ${esc(f.name||"@"+f.tag)}${d.rating?" · "+fmt1(d.rating)+" ★":""}</small>${d.message?`<p class="recmsg">„${esc(d.message)}“</p>`:""}</div><div class="pbtns"><button class="btn sm pri" data-fr="wish" data-id="${esc(r.id)}">Auf Wunschliste</button><button class="btn sm" data-fr="recdel" data-id="${esc(r.id)}">Entfernen</button></div></div></li>`}).join("")+`</ul>`;
 }
 function feedHTML(){
   if(!S.feed.length)return"";
   return`<h3 class="sect">Neu bei Freunden</h3><ul class="plist feed">`+S.feed.map(s=>{const f=S.friends.find(x=>x.id===s.uid)||{name:"Freund"};const name=(s.brand||"")+(s.line?" "+s.line:"");const u=f.avatar&&S.photoUrls[f.avatar];
-    return`<li><div class="person"><div class="pav">${u?`<img src="${esc(u)}" alt="">`:esc(initials(f.name||f.tag)||"?")}</div><div class="pname"><b title="${esc(name)}">${esc(name)}</b><small>${esc(f.name||"@"+f.tag)} Â· ${esc(fmtD(s.date))}</small></div><div class="frate">${s.rating?stars(s.rating)+` <small>${fmt1(s.rating)}</small>`:""}</div></div></li>`}).join("")+`</ul>`;
+    return`<li><div class="person"><div class="pav">${u?`<img src="${esc(u)}" alt="">`:esc(initials(f.name||f.tag)||"?")}</div><div class="pname"><b title="${esc(name)}">${esc(name)}</b><small>${esc(f.name||"@"+f.tag)} · ${esc(fmtD(s.date))}</small></div><div class="frate">${s.rating?stars(s.rating)+` <small>${fmt1(s.rating)}</small>`:""}</div></div></li>`}).join("")+`</ul>`;
 }
 function renderFriends(){
   if(S.friendView){
     const f=S.friends.find(x=>x.id===S.friendView)||{name:"Freund"};
     const list=S.friendCigars;
     const stock=(list||[]).reduce((a,c)=>a+(c.qty||0),0);
-    return`<div class="fv-head"><button class="btn sm" data-fr="back">â† ZurÃ¼ck</button>${personHTML(f,`<div class="pcount"><b>${stock}</b><small>im Humidor</small></div>`)}</div>
-      ${list===null?`<div class="empty">Lade den Humidor â€¦</div>`:list.length?cardsHTML(list.sort((a,b)=>((a.brand||"")+(a.line||"")).localeCompare((b.brand||"")+(b.line||""),"de")),true):`<div class="empty">Der Humidor von ${esc(f.name||"deinem Freund")} ist noch leer.</div>`}`;
+    return`<div class="fv-head"><button class="btn sm" data-fr="back">← Zurück</button>${personHTML(f,`<div class="pcount"><b>${stock}</b><small>im Humidor</small></div>`)}</div>
+      ${list===null?`<div class="empty">Lade den Humidor …</div>`:list.length?cardsHTML(list.sort((a,b)=>((a.brand||"")+(a.line||"")).localeCompare((b.brand||"")+(b.line||""),"de")),true):`<div class="empty">Der Humidor von ${esc(f.name||"deinem Freund")} ist noch leer.</div>`}`;
   }
-  if(S.friendsMissing)return`<div class="empty"><h2>Freunde sind noch nicht eingerichtet</h2><p>DafÃ¼r muss einmal die Datei <b>supabase/freunde.sql</b> in Supabase ausgefÃ¼hrt werden.</p></div>`;
+  if(S.friendsMissing)return`<div class="empty"><h2>Freunde sind noch nicht eingerichtet</h2><p>Dafür muss einmal die Datei <b>supabase/freunde.sql</b> in Supabase ausgeführt werden.</p></div>`;
   const p=profile();
   const myTag=p.tag?`Dein Usertag: <b>@${esc(p.tag)}</b>`:`<a href="#" data-fr="profile">Usertag festlegen</a>`;
   const reqIn=S.reqIn.map(f=>`<li>${personHTML(f,`<div class="pbtns"><button class="btn sm pri" data-fr="accept" data-id="${esc(f.fid)}">Annehmen</button><button class="btn sm" data-fr="decline" data-id="${esc(f.fid)}">Ablehnen</button></div>`)}</li>`).join("");
-  const reqOut=S.reqOut.map(f=>`<li>${personHTML(f,`<div class="pbtns"><span class="muted small">wartet</span><button class="btn sm" data-fr="decline" data-id="${esc(f.fid)}">ZurÃ¼ckziehen</button></div>`)}</li>`).join("");
+  const reqOut=S.reqOut.map(f=>`<li>${personHTML(f,`<div class="pbtns"><span class="muted small">wartet</span><button class="btn sm" data-fr="decline" data-id="${esc(f.fid)}">Zurückziehen</button></div>`)}</li>`).join("");
   const friends=S.friends.map(f=>`<li class="friend" data-fr="open" data-id="${esc(f.id)}" tabindex="0">${personHTML(f,`<div class="pbtns"><button class="btn sm" data-fr="open" data-id="${esc(f.id)}">Humidor ansehen</button></div>`)}</li>`).join("");
-  return`<section class="card addfriend"><h3>Freund hinzufÃ¼gen</h3>
+  return`<section class="card addfriend"><h3>Freund hinzufügen</h3>
       <form class="addrow" id="fAddFriend"><div class="tagfield"><span>@</span><input id="friendTag" placeholder="usertag" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Usertag des Freundes"></div><button class="btn pri">Anfrage senden</button></form>
       <p class="note" id="friendMsg">${esc(S.friendMsg||"")}</p><p class="note">${myTag}</p></section>
     ${reqIn?`<h3 class="sect">Anfragen an dich</h3><ul class="plist">${reqIn}</ul>`:""}
@@ -228,16 +228,16 @@ function renderFriends(){
 function fail(e){console.error(e);S.err="Speichern hat nicht geklappt"+(e&&e.message?" ("+e.message+")":"")+". Bitte noch einmal versuchen.";render()}
 
 /* ---------- Darstellung ---------- */
-/* Zigarren-Zeichnung als SVG: echte Proportionen (LÃ¤nge in mm, RingmaÃŸ -> Durchmesser),
-   Form (gerade, Torpedo, Belicoso, Perfecto), Deckblatt- und Banderolenfarbe. Kopf rechts, FuÃŸ links. */
+/* Zigarren-Zeichnung als SVG: echte Proportionen (Länge in mm, Ringmaß -> Durchmesser),
+   Form (gerade, Torpedo, Belicoso, Perfecto), Deckblatt- und Banderolenfarbe. Kopf rechts, Fuß links. */
 function mix(a,b,t){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const A=p(a),B=p(b);return"#"+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,"0")).join("")}
 let svgN=0;
-/* Deckblatt-Struktur wie bei echten Zigarren, je Zigarre zufÃ¤llig (aber stabil):
-   - feine Blattmaserung (Rauschen, lÃ¤ngs gestreckt)
-   - Wickelnaht: das Deckblatt ist spiralfÃ¶rmig gewickelt, die Naht lÃ¤uft schrÃ¤g Ã¼ber den KÃ¶rper
-   - Blattadern: wenige feine, leicht hellere Linien, schrÃ¤g, mit kleinen Verzweigungen
+/* Deckblatt-Struktur wie bei echten Zigarren, je Zigarre zufällig (aber stabil):
+   - feine Blattmaserung (Rauschen, längs gestreckt)
+   - Wickelnaht: das Deckblatt ist spiralförmig gewickelt, die Naht läuft schräg über den Körper
+   - Blattadern: wenige feine, leicht hellere Linien, schräg, mit kleinen Verzweigungen
    - Farbflecken: weiche, leicht hellere/dunklere Stellen (Mottling)
-   Alles sehr zurÃ¼ckhaltend, damit die Unterschiede nur dezent sichtbar sind. */
+   Alles sehr zurückhaltend, damit die Unterschiede nur dezent sichtbar sind. */
 function hashStr(t){let h=2166136261;for(let i=0;i<t.length;i++)h=Math.imul(h^t.charCodeAt(i),16777619);return h>>>0}
 function rng(seed){let t=seed>>>0;return()=>{t+=0x6D2B79F5;let r=Math.imul(t^t>>>15,1|t);r^=r+Math.imul(r^r>>>7,61|r);return((r^r>>>14)>>>0)/4294967296}}
 function leafTexture(id,L,D,col,seed){
@@ -249,7 +249,7 @@ function leafTexture(id,L,D,col,seed){
   // Farbflecken
   const nm=3+Math.floor(r()*4);
   for(let i=0;i<nm;i++){const cx=L*(.05+r()*.9),cy=D*(.2+r()*.6),rx=L*(.04+r()*.09),ry=D*(.25+r()*.35);body+=`<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(rx)}" ry="${f(ry)}" fill="${r()<.5?light:dark}" opacity="${(.04+r()*.05).toFixed(2)}" filter="url(#${id}m)"/>`}
-  // Wickelnaht (schrÃ¤g, 1â€“2 StÃ¼ck)
+  // Wickelnaht (schräg, 1–2 Stück)
   const slope=D*(1.1+r()*.9),ns=1+Math.floor(r()*2);
   for(let i=0;i<ns;i++){const x=L*(.15+r()*.55);body+=`<path d="M${f(x+slope)} 0 C${f(x+slope*.6)} ${f(D*.35)} ${f(x+slope*.35)} ${f(D*.7)} ${f(x)} ${f(D)}" fill="none" stroke="${dark}" stroke-opacity="${(.1+r()*.07).toFixed(2)}" stroke-width="${(.22+r()*.12).toFixed(2)}"/>`}
   // Blattadern
@@ -264,8 +264,8 @@ function leafTexture(id,L,D,col,seed){
   return{defs,body};
 }
 // Banderole mit Zierlinien und Medaillon
-// zweite, schmalere Banderole am FuÃŸ (ohne Medaillon)
-/* Lage der Banderolen; Position in % der LÃ¤nge (0 = FuÃŸ, 100 = Kopf), leer = Standard */
+// zweite, schmalere Banderole am Fuß (ohne Medaillon)
+/* Lage der Banderolen; Position in % der Länge (0 = Fuß, 100 = Kopf), leer = Standard */
 function bandGeom(c){
   const L=c.length||140,D=(c.ring||46)*.397,shape=c.shape||SHAPE_BY_FORMAT[c.format]||"parejo";
   const bw=Math.min(14,Math.max(8,D*.7)),w2=bw*.75,ok=x=>x!==""&&x!=null&&isFinite(x),cl=(x,w)=>Math.max(1,Math.min(L-w-1,x));
@@ -274,7 +274,7 @@ function bandGeom(c){
   if(ok(c.bandPos))bx=L*c.bandPos/100-bw/2;if(ok(c.band2Pos))x2=L*c.band2Pos/100-w2/2;
   return{bw,bx:cl(bx,bw),w2,x2:cl(x2,w2),bandPos,band2Pos};
 }
-/* Schriftzug auf der Banderole (lÃ¤uft wie bei echten Banderolen um die Zigarre, daher hochkant) */
+/* Schriftzug auf der Banderole (läuft wie bei echten Banderolen um die Zigarre, daher hochkant) */
 function bandLabel(cx,D,bw,band,acc,text){
   text=String(text||"").trim().toUpperCase();if(!text)return"";
   const same=band.toLowerCase()===acc.toLowerCase(),base=same?mix(acc,"#000000",.22):acc;
@@ -370,8 +370,8 @@ const SORTS={
   len:(a,b)=>(b.length||0)-(a.length||0)||byName(a,b),
   new:(a,b)=>(b.createdAt||0)-(a.createdAt||0)
 };
-const SORT_LABELS=[["brand","Marke Aâ€“Z"],["rating","Bewertung"],["priceDesc","Preis hoch"],["priceAsc","Preis niedrig"],["qty","Bestand"],["len","LÃ¤nge"],["new","Neueste"]];
-const RATE_LABELS=[["","Alle"],["3","ab 3 â˜…"],["4","ab 4 â˜…"],["4.5","ab 4,5 â˜…"],["5","nur 5 â˜…"],["none","ohne Bewertung"]];
+const SORT_LABELS=[["brand","Marke A–Z"],["rating","Bewertung"],["priceDesc","Preis hoch"],["priceAsc","Preis niedrig"],["qty","Bestand"],["len","Länge"],["new","Neueste"]];
+const RATE_LABELS=[["","Alle"],["3","ab 3 ★"],["4","ab 4 ★"],["4.5","ab 4,5 ★"],["5","nur 5 ★"],["none","ohne Bewertung"]];
 function passesFilter(c,f){
   f=f||S.filter||{};
   if(f.rate==="none"){if(c._r)return false}
@@ -384,7 +384,7 @@ function passesFilter(c,f){
   return true;
 }
 // Filter-Kontext: Humidor (Zigarren im Bestand) oder Tagebuch (Rauchnotizen)
-const LOG_SORT_LABELS=[["new","Neueste"],["old","Ã„lteste"],["rating","Bewertung"],["brand","Marke Aâ€“Z"]];
+const LOG_SORT_LABELS=[["new","Neueste"],["old","Älteste"],["rating","Bewertung"],["brand","Marke A–Z"]];
 const byDate=(a,b)=>(!a.date)-(!b.date)||(b.date||"").localeCompare(a.date||"")||(b.createdAt||0)-(a.createdAt||0);
 const LOG_SORTS={new:byDate,old:(a,b)=>(!a.date)-(!b.date)||(a.date||"").localeCompare(b.date||"")||(a.createdAt||0)-(b.createdAt||0),rating:(a,b)=>(b.rating||0)-(a.rating||0)||byDate(a,b),brand:(a,b)=>byName(a,b)||byDate(a,b)};
 const smokeRow=s=>{const c=smokeCigar(s);const h=S.cigars.find(x=>x.id===s.cigarId)||{};return{...s,country:smokeCountry(s),format:s.format||c.format,strength:s.strength||h.strength||"",_r:s.rating||0}};
@@ -413,7 +413,7 @@ function setupFilter(){
     $("f-priceS").hidden=!x.price;
     $("f-pmin").value=f.pmin??"";$("f-pmax").value=f.pmax??"";
     multi("f-country","f-countryS","country",uniq("country"));
-    multi("f-strength","f-strengthS","strength",["Mild","Mild bis mittel","Mittel","Mittel bis krÃ¤ftig","KrÃ¤ftig"].filter(v=>uniq("strength").includes(v)));
+    multi("f-strength","f-strengthS","strength",["Mild","Mild bis mittel","Mittel","Mittel bis kräftig","Kräftig"].filter(v=>uniq("strength").includes(v)));
     multi("f-format","f-formatS","format",uniq("format"));
   };
   const apply=()=>{saveUi();render();fill()};
@@ -436,7 +436,7 @@ function openDetail(id){
   const r=ratingOf(id),ag=ageInfo(c),purl=c.photo&&S.photoUrls[c.photo];
   const fl=notes.filter(s=>s.flavors&&Object.keys(s.flavors).length);
   const avgF={};if(fl.length)FLAVORS.forEach(([k])=>{avgF[k]=fl.reduce((a,s)=>a+(s.flavors[k]||0),0)/fl.length});
-  const facts=[["Bestand",c.wish?"Wunschliste":(c.qty||0)+" StÃ¼ck"],["Format",c.format],["MaÃŸe",c.length&&c.ring?c.length+" mm Ã— "+c.ring:""],["StÃ¤rke",c.strength],["Deckblatt",c.wrapper],["Banderole",c.band],["Preis",c.price?eur(c.price):""],["Gekauft",c.bought?fmtD(c.bought)+(c.shop?" Â· "+c.shop:""):c.shop],["Reifung",ag?ag.txt.replace("seit","liegt seit")+(ag.target?(ag.ready?" Â· reif":" Â· noch "+ag.left+" Mon."):""):""]].filter(x=>x[1]);
+  const facts=[["Bestand",c.wish?"Wunschliste":(c.qty||0)+" Stück"],["Format",c.format],["Maße",c.length&&c.ring?c.length+" mm × "+c.ring:""],["Stärke",c.strength],["Deckblatt",c.wrapper],["Banderole",c.band],["Preis",c.price?eur(c.price):""],["Gekauft",c.bought?fmtD(c.bought)+(c.shop?" · "+c.shop:""):c.shop],["Reifung",ag?ag.txt.replace("seit","liegt seit")+(ag.target?(ag.ready?" · reif":" · noch "+ag.left+" Mon."):""):""]].filter(x=>x[1]);
   $("detailBody").innerHTML=`
     <div class="dhero">${purl?`<img class="dphoto" src="${esc(purl)}" alt="">`:""}<div class="dcig">${cigarHTML(c,Math.max(170,c.length||0))}</div></div>
     <div class="dhead"><div><h2>${esc(name)}</h2><p class="muted">${esc(c.country||"")}</p></div>${r?`<div class="total">${stars(r)}<b>${fmt1(r)}</b></div>`:""}</div>
@@ -444,7 +444,7 @@ function openDetail(id){
     ${c.notes?`<p class="dnotes">${esc(c.notes)}</p>`:""}
     ${fl.length?`<h3 class="sect">Geschmacksprofil</h3>${radarSVG(avgF)}`:""}
     ${notes.length?`<h3 class="sect">Rauchnotizen <small class="muted">(${notes.length})</small></h3>${smokeCardsHTML(notes)}`:""}
-    <div class="acts dacts"><div>${S.friends.length?'<button type="button" class="btn" data-d="rec">Empfehlen</button>':""}</div><div><button type="button" class="btn" data-d="close">SchlieÃŸen</button><button type="button" class="btn" data-d="edit">Bearbeiten</button>${c.wish?'<button type="button" class="btn pri" data-d="bought">Gekauft</button>':`<button type="button" class="btn pri" data-d="smoke" ${c.qty>0?"":"disabled"}>Geraucht</button>`}</div></div>`;
+    <div class="acts dacts"><div>${S.friends.length?'<button type="button" class="btn" data-d="rec">Empfehlen</button>':""}</div><div><button type="button" class="btn" data-d="close">Schließen</button><button type="button" class="btn" data-d="edit">Bearbeiten</button>${c.wish?'<button type="button" class="btn pri" data-d="bought">Gekauft</button>':`<button type="button" class="btn pri" data-d="smoke" ${c.qty>0?"":"disabled"}>Geraucht</button>`}</div></div>`;
   if(!$("dDetail").open)$("dDetail").showModal();$("dDetail").scrollTop=0;requestAnimationFrame(()=>{$("dDetail").scrollTop=0});
 }
 function setupDetail(){
@@ -469,16 +469,16 @@ function openSmokeDetail(id){
   const inHum=s.cigarId&&S.cigars.some(x=>x.id===s.cigarId);
   const sc=s.scores||{};
   const scoreRows=SCORES.filter(([k])=>sc[k]).map(([k,l])=>`<div class="hb"><span>${esc(l)}</span><div class="tr"><span style="width:${(sc[k]/5*100).toFixed(0)}%"></span></div><em>${fmtR(sc[k])}</em></div>`).join("");
-  const facts=[["Datum",fmtD(s.date)],["Format",s.format||c.format],["MaÃŸe",c.length&&c.ring?c.length+" mm Ã— "+c.ring:""],["Herkunft",smokeCountry(s)],["StÃ¤rke",s.strength],["Deckblatt",c.wrapper],["Banderole",c.band],["Dauer",s.duration?s.duration+" Min.":""],["Schnitt",s.cut],["Preis",p?eur(p):""],["GetrÃ¤nk",s.drink]].filter(x=>x[1]);
+  const facts=[["Datum",fmtD(s.date)],["Format",s.format||c.format],["Maße",c.length&&c.ring?c.length+" mm × "+c.ring:""],["Herkunft",smokeCountry(s)],["Stärke",s.strength],["Deckblatt",c.wrapper],["Banderole",c.band],["Dauer",s.duration?s.duration+" Min.":""],["Schnitt",s.cut],["Preis",p?eur(p):""],["Getränk",s.drink]].filter(x=>x[1]);
   const fl=s.flavors&&Object.keys(s.flavors).length;
   $("detailBody").innerHTML=`
     <div class="dhero"><div class="dcig">${cigarHTML(c,Math.max(170,c.length||0))}</div></div>
-    <div class="dhead"><div><h2>${esc(name)}</h2><p class="muted">Rauchnotiz Â· ${esc(fmtD(s.date))}</p></div>${s.rating?`<div class="total">${stars(s.rating)}<b>${fmt1(s.rating)}</b></div>`:""}</div>
+    <div class="dhead"><div><h2>${esc(name)}</h2><p class="muted">Rauchnotiz · ${esc(fmtD(s.date))}</p></div>${s.rating?`<div class="total">${stars(s.rating)}<b>${fmt1(s.rating)}</b></div>`:""}</div>
     <dl class="facts">${facts.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
     ${scoreRows?`<h3 class="sect">Bewertung</h3><div class="dscores">${scoreRows}</div>`:""}
     ${fl?`<h3 class="sect">Geschmacksprofil</h3>${radarSVG(s.flavors)}`:""}
     ${s.notes?`<h3 class="sect">Notizen</h3><p class="dnotes">${esc(s.notes)}</p>`:""}
-    <div class="acts dacts"><div>${inHum?'<button type="button" class="btn" data-d="toCigar">Zur Zigarre</button>':""}</div><div><button type="button" class="btn" data-d="close">SchlieÃŸen</button><button type="button" class="btn pri" data-d="smokeEdit">Bearbeiten</button></div></div>`;
+    <div class="acts dacts"><div>${inHum?'<button type="button" class="btn" data-d="toCigar">Zur Zigarre</button>':""}</div><div><button type="button" class="btn" data-d="close">Schließen</button><button type="button" class="btn pri" data-d="smokeEdit">Bearbeiten</button></div></div>`;
   if(!$("dDetail").open)$("dDetail").showModal();$("dDetail").scrollTop=0;requestAnimationFrame(()=>{$("dDetail").scrollTop=0});
 }
 /* ---------- Empfehlen ---------- */
@@ -520,21 +520,21 @@ function boxHTML(list){
   const maxL=Math.max(...list.map(c=>c.length||140));
   return`<div class="cbox"><div class="cbox-lid">Mein Humidor</div><div class="cbox-in">`+list.map(c=>{
     const q=c.qty||0,n=Math.min(q,6),name=(c.brand||"")+(c.line?" "+c.line:"");
-    return`<button type="button" class="slot" data-act="editCigar" data-id="${esc(c.id)}" aria-label="${esc(name+", "+q+" StÃ¼ck")}"><div class="stack">${Array.from({length:n},(_,i)=>`<div class="sc">${cigarHTML({...c,id:String(c.id)+"#"+i},maxL)}</div>`).join("")}</div><div class="slabel"><b title="${esc(name)}">${esc(name)}</b><span>${q}Ã—</span></div></button>`;
+    return`<button type="button" class="slot" data-act="editCigar" data-id="${esc(c.id)}" aria-label="${esc(name+", "+q+" Stück")}"><div class="stack">${Array.from({length:n},(_,i)=>`<div class="sc">${cigarHTML({...c,id:String(c.id)+"#"+i},maxL)}</div>`).join("")}</div><div class="slabel"><b title="${esc(name)}">${esc(name)}</b><span>${q}×</span></div></button>`;
   }).join("")+`</div></div>`;
 }
-/* Einheitliche KÃ¤sten: jede Karte hat feste HÃ¶he und feste Zeilen; zu lange Texte enden mit â€žâ€¦â€œ */
+/* Einheitliche Kästen: jede Karte hat feste Höhe und feste Zeilen; zu lange Texte enden mit „…“ */
 function cardsHTML(list,ro,wish){
   const maxL=Math.max(180,...list.map(c=>c.length||0));
   return`<div class="cards">`+list.map(c=>{
     if(c._r===undefined)c={...c,_r:ratingOf(c.id)};
     const name=(c.brand||"")+(c.line?" "+c.line:"");
-    const dims=wish?[c.format,c.shop].filter(Boolean).join(" Â· "):[c.format,c.strength].filter(Boolean).join(" Â· ");
+    const dims=wish?[c.format,c.shop].filter(Boolean).join(" · "):[c.format,c.strength].filter(Boolean).join(" · ");
     const purl=c.photo&&S.photoUrls[c.photo];
     const ag=!wish&&!ro?ageInfo(c):null;
-    const sub=[c.country,ag?ag.txt:""].filter(Boolean).join(" Â· ");
+    const sub=[c.country,ag?ag.txt:""].filter(Boolean).join(" · ");
     return`<article class="ccard ${ro?"ro":""}" ${ro?"":`tabindex="0" data-act="editCigar" data-id="${esc(c.id)}"`}>
-      <div class="ctop">${purl?`<img class="cthumb" src="${esc(purl)}" alt="" loading="lazy">`:""}<div class="cname"><b title="${esc(name)}">${esc(name)}</b><small>${esc(sub)||"&nbsp;"}</small></div>${wish?`<div class="qty wq">${c.price?esc(eur(c.price)):"â€“"}<small>Preis</small></div>`:`<div class="qty">${c.qty||0}<small>${ag&&ag.ready?`<span class="ripe">reif</span>`:"StÃ¼ck"}</small></div>`}</div>
+      <div class="ctop">${purl?`<img class="cthumb" src="${esc(purl)}" alt="" loading="lazy">`:""}<div class="cname"><b title="${esc(name)}">${esc(name)}</b><small>${esc(sub)||"&nbsp;"}</small></div>${wish?`<div class="qty wq">${c.price?esc(eur(c.price)):"–"}<small>Preis</small></div>`:`<div class="qty">${c.qty||0}<small>${ag&&ag.ready?`<span class="ripe">reif</span>`:"Stück"}</small></div>`}</div>
       <div class="tray">${cigarHTML(c,maxL)}</div>
       <div class="cfoot"><div class="cmeta"><div class="dim">${esc(dims)||"&nbsp;"}</div><div class="rate">${c._r?stars(c._r):"&nbsp;"}</div></div>${ro?"":wish?`<button class="btn sm pri" data-act="bought" data-id="${esc(c.id)}">Gekauft</button>`:`<button class="btn sm" data-act="smoke" data-id="${esc(c.id)}" ${c.qty>0?"":"disabled"}>Geraucht</button>`}</div>
     </article>`}).join("")+`</div>`;
@@ -550,7 +550,7 @@ function smokeCardsHTML(list){
   const maxL=Math.max(180,...list.map(s=>smokeCigar(s).length||0));
   return `<div class="cards">`+list.map(s=>{
     const name=(s.brand||"")+(s.line?" "+s.line:"");
-    const sp=smokePrice(s);const meta=[s.format,s.duration?s.duration+" Min.":"",sp?eur(sp):"",s.cut,s.drink?"mit "+s.drink:""].filter(Boolean).join(" Â· ");
+    const sp=smokePrice(s);const meta=[s.format,s.duration?s.duration+" Min.":"",sp?eur(sp):"",s.cut,s.drink?"mit "+s.drink:""].filter(Boolean).join(" · ");
     const fl=s.flavors&&Object.keys(s.flavors).length;
     return `<article class="ccard lcard ${fl?"hasw":""}" tabindex="0" data-act="editSmoke" data-id="${esc(s.id)}">
       <div class="ctop"><div class="cname"><b title="${esc(name)}">${esc(name)}</b><small>${esc(fmtD(s.date))}</small></div>${fl?`<div class="lwheel">${radarSVG(s.flavors,{labels:false})}</div>`:""}</div>
@@ -574,14 +574,14 @@ function renderStats(){
   const stock={};S.cigars.forEach(c=>{if(c.qty>0)stock[c.brand]=(stock[c.brand]||0)+c.qty});
   const months={};const now=new Date();for(let i=11;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);months[d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")]=0}
   S.smokes.forEach(s=>{const k=(s.date||"").slice(0,7);if(k in months)months[k]++});
-  const mn=["Jan","Feb","MÃ¤r","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","Dez"];
+  const mn=["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","Dez"];
   const mrows=Object.entries(months).map(([k,v])=>[mn[+k.slice(5)-1]+" "+k.slice(2,4),v]);
   const y=String(now.getFullYear());const sy=S.smokes.filter(s=>(s.date||"").startsWith(y)).length;
   const avg=S.smokes.filter(s=>s.rating);const dur=S.smokes.filter(s=>s.duration);
   const m=mapHTML();
   const smk={};S.smokes.forEach(s=>{if(s.brand)smk[s.brand]=(smk[s.brand]||0)+1});
   const brandCard=mapMode==="smoked"?donutCard("Geraucht nach Marke",smk,"geraucht"):donutCard("Bestand nach Marke",stock,"im Humidor");
-  return`<div class="stats-top ${m.map?"":"nomap"}">${m.map}${brandCard}</div>${m.country}`+(mapMode==="smoked"?podiumHTML():"")+`<div class="stats">`+spentCard()+(mapMode==="smoked"?"":ripeCard())+reorderCard()+(mapMode==="smoked"?flavorStatsHTML()+countryRatingCard()+valueCard():"")+storageCard()+(mapMode==="smoked"&&S.smokes.length&&mrows.some(r=>r[1])?bars("Geraucht pro Monat",mrows,null):"")+`</div><p class="note">${inStock().length} Sorten Â· ${sy} geraucht in ${y} Â· ${S.smokes.length} Rauchnotizen${avg.length?` Â· Ã˜ Bewertung ${(avg.reduce((a,s)=>a+s.rating,0)/avg.length).toFixed(1).replace(".",",")} von 5`:""}${dur.length?` Â· Ã˜ Rauchdauer ${Math.round(dur.reduce((a,s)=>a+s.duration,0)/dur.length)} Min.`:""}</p>`;
+  return`<div class="stats-top ${m.map?"":"nomap"}">${m.map}${brandCard}</div>${m.country}`+(mapMode==="smoked"?podiumHTML():"")+`<div class="stats">`+spentCard()+(mapMode==="smoked"?"":ripeCard())+reorderCard()+(mapMode==="smoked"?flavorStatsHTML()+countryRatingCard()+valueCard():"")+storageCard()+(mapMode==="smoked"&&S.smokes.length&&mrows.some(r=>r[1])?bars("Geraucht pro Monat",mrows,null):"")+`</div><p class="note">${inStock().length} Sorten · ${sy} geraucht in ${y} · ${S.smokes.length} Rauchnotizen${avg.length?` · Ø Bewertung ${(avg.reduce((a,s)=>a+s.rating,0)/avg.length).toFixed(1).replace(".",",")} von 5`:""}${dur.length?` · Ø Rauchdauer ${Math.round(dur.reduce((a,s)=>a+s.duration,0)/dur.length)} Min.`:""}</p>`;
 }
 /* Top 3 als Podest: Durchschnitt je Zigarre (Marke + Serie), Bild aus der best bewerteten Notiz */
 function podiumHTML(){
@@ -611,26 +611,26 @@ const fmtDays=d=>d<60?Math.round(d)+" Tage":(d/30.4).toFixed(1).replace(".",",")
 function countryRatingCard(){
   const g={};S.smokes.filter(s=>s.rating).forEach(s=>{const c=smokeCountry(s);if(c)(g[c]=g[c]||[]).push(s.rating)});
   const rows=Object.entries(g).map(([k,v])=>[k,v.reduce((a,b)=>a+b,0)/v.length]).sort((a,b)=>b[1]-a[1]);
-  return bars("Ã˜ Bewertung je Land",rows,v=>fmt1(v)+" â˜…");
+  return bars("Ø Bewertung je Land",rows,v=>fmt1(v)+" ★");
 }
 function storageCard(){
   const d=S.smokes.map(s=>{const c=S.cigars.find(x=>x.id===s.cigarId);if(!c||!c.bought||!s.date)return null;const days=(new Date(s.date)-new Date(c.bought))/DAY;return days>=0?{days,name:(c.brand||"")+(c.line?" "+c.line:"")}:null}).filter(Boolean);
   if(!d.length)return"";
   const avg=d.reduce((a,x)=>a+x.days,0)/d.length,max=d.slice().sort((a,b)=>b.days-a.days)[0];
-  return`<div class="card kpi"><h3>Lagerdauer</h3><div class="kbig">Ã˜ ${fmtDays(avg)}</div><p class="ksub">vom Kauf bis zum Rauchen Â· ${d.length} Zigarre${d.length>1?"n":""}</p><p class="ksub">Am lÃ¤ngsten: <b>${esc(max.name)}</b> Â· ${fmtDays(max.days)}</p></div>`;
+  return`<div class="card kpi"><h3>Lagerdauer</h3><div class="kbig">Ø ${fmtDays(avg)}</div><p class="ksub">vom Kauf bis zum Rauchen · ${d.length} Zigarre${d.length>1?"n":""}</p><p class="ksub">Am längsten: <b>${esc(max.name)}</b> · ${fmtDays(max.days)}</p></div>`;
 }
 function valueCard(){
   const g={};S.smokes.forEach(s=>{const p=smokePrice(s);if(!s.rating||!p)return;const k=norm((s.brand||"")+" "+(s.line||""));const e=g[k]=g[k]||{name:(s.brand||"")+(s.line?" "+s.line:""),r:[],p:[]};e.r.push(s.rating);e.p.push(p)});
   const rows=Object.values(g).map(e=>{const r=e.r.reduce((a,b)=>a+b,0)/e.r.length,p=e.p.reduce((a,b)=>a+b,0)/e.p.length;return{...e,r,p,v:r/p}}).sort((a,b)=>b.v-a.v).slice(0,5);
   if(!rows.length)return"";
-  return`<div class="card"><h3>Preis-Leistung</h3><ol class="rank">`+rows.map(e=>`<li><span class="rn" title="${esc(e.name)}">${esc(e.name)}</span><span class="rv">${fmt1(e.r)} â˜… Â· ${esc(eur(e.p))}</span></li>`).join("")+`</ol><p class="ksub">Sortiert nach Bewertung pro Euro</p></div>`;
+  return`<div class="card"><h3>Preis-Leistung</h3><ol class="rank">`+rows.map(e=>`<li><span class="rn" title="${esc(e.name)}">${esc(e.name)}</span><span class="rv">${fmt1(e.r)} ★ · ${esc(eur(e.p))}</span></li>`).join("")+`</ol><p class="ksub">Sortiert nach Bewertung pro Euro</p></div>`;
 }
 function spentCard(){
   if(mapMode!=="smoked")return"";
   const p=S.smokes.map(smokePrice).filter(x=>x>0);if(!p.length)return"";
   const sum=p.reduce((a,b)=>a+b,0),y=String(new Date().getFullYear());
   const sy=S.smokes.filter(s=>(s.date||"").startsWith(y)).reduce((a,s)=>a+smokePrice(s),0);
-  return`<div class="card kpi"><h3>Verraucht</h3><div class="kbig">${esc(eur(sum))}</div><p class="ksub">davon ${y}: <b>${esc(eur(sy))}</b></p><p class="ksub">Ã˜ ${esc(eur(sum/p.length))} pro Zigarre</p></div>`;
+  return`<div class="card kpi"><h3>Verraucht</h3><div class="kbig">${esc(eur(sum))}</div><p class="ksub">davon ${y}: <b>${esc(eur(sy))}</b></p><p class="ksub">Ø ${esc(eur(sum/p.length))} pro Zigarre</p></div>`;
 }
 function ripeCard(){
   const rows=inStock().map(c=>({c,a:ageInfo(c)})).filter(x=>x.a&&x.a.target).sort((x,y)=>(x.a.left||0)-(y.a.left||0)).slice(0,6);
@@ -640,7 +640,7 @@ function ripeCard(){
 function reorderCard(){
   const rows=S.cigars.filter(c=>!c.wish).map(c=>({...c,_r:ratingOf(c.id)})).filter(c=>(c.qty||0)<=2&&c._r>=4).sort((a,b)=>b._r-a._r).slice(0,6);
   if(!rows.length)return"";
-  return`<div class="card"><h3>Nachkaufen?</h3><ul class="rank">`+rows.map(c=>`<li><span class="rn" title="${esc(c.brand+(c.line?" "+c.line:""))}">${esc(c.brand+(c.line?" "+c.line:""))}</span><span class="rv">${stars(c._r)} Â· ${(c.qty||0)?"noch "+c.qty:"aufgebraucht"}</span></li>`).join("")+`</ul></div>`;
+  return`<div class="card"><h3>Nachkaufen?</h3><ul class="rank">`+rows.map(c=>`<li><span class="rn" title="${esc(c.brand+(c.line?" "+c.line:""))}">${esc(c.brand+(c.line?" "+c.line:""))}</span><span class="rv">${stars(c._r)} · ${(c.qty||0)?"noch "+c.qty:"aufgebraucht"}</span></li>`).join("")+`</ul></div>`;
 }
 function flavorStatsHTML(){
   const w=S.smokes.filter(s=>s.flavors&&Object.keys(s.flavors).length);if(!w.length)return"";
@@ -664,7 +664,7 @@ function render(){
   $("fab").hidden=S.tab==="stats"||S.tab==="friends";
   const fc=filterCount();$("filterBadge").hidden=!fc;$("filterBadge").textContent=fc;$("filterBtn").classList.toggle("on",!!fc);
   $("msg").innerHTML=S.err?`<div class="warn">${esc(S.err)}</div>`:"";
-  if(!S.loaded){$("view").innerHTML=`<div class="empty">Lade deine Zigarren â€¦</div>`;return}
+  if(!S.loaded){$("view").innerHTML=`<div class="empty">Lade deine Zigarren …</div>`;return}
   const keepTag=S.tab==="friends"&&$("friendTag")?$("friendTag").value:"";
   $("view").innerHTML=S.tab==="humidor"?renderHumidor():S.tab==="log"?renderLog():S.tab==="friends"?renderFriends():renderStats();
   if(keepTag&&$("friendTag"))$("friendTag").value=keepTag;
@@ -673,8 +673,8 @@ function render(){
 }
 
 /* ---------- Weltkarte (Statistik) ----------
-   LÃ¤nder werden nach Bestand eingefÃ¤rbt. Herkunft (Freitext) -> ISO-LÃ¤ndercode der Karte. */
-const COUNTRY_ISO={"kuba":"192","cuba":"192","dominikanische republik":"214","dom. rep.":"214","dom rep":"214","domrep":"214","dominican republic":"214","nicaragua":"558","honduras":"340","mexiko":"484","mexico":"484","ecuador":"218","brasilien":"076","brazil":"076","costa rica":"188","kanaren":"724","kanarische inseln":"724","spanien":"724","deutschland":"276","usa":"840","vereinigte staaten":"840","panama":"591","peru":"604","indonesien":"360","philippinen":"608","kamerun":"120","jamaika":"388","puerto rico":"630","schweiz":"756","groÃŸbritannien":"826","grossbritannien":"826","england":"826","vereinigtes kÃ¶nigreich":"826","uk":"826","italien":"380","niederlande":"528","kolumbien":"170","guatemala":"320","dÃ¤nemark":"208","belgien":"056","el salvador":"222","venezuela":"862","argentinien":"032","china":"156","indien":"356","japan":"392"};
+   Länder werden nach Bestand eingefärbt. Herkunft (Freitext) -> ISO-Ländercode der Karte. */
+const COUNTRY_ISO={"kuba":"192","cuba":"192","dominikanische republik":"214","dom. rep.":"214","dom rep":"214","domrep":"214","dominican republic":"214","nicaragua":"558","honduras":"340","mexiko":"484","mexico":"484","ecuador":"218","brasilien":"076","brazil":"076","costa rica":"188","kanaren":"724","kanarische inseln":"724","spanien":"724","deutschland":"276","usa":"840","vereinigte staaten":"840","panama":"591","peru":"604","indonesien":"360","philippinen":"608","kamerun":"120","jamaika":"388","puerto rico":"630","schweiz":"756","großbritannien":"826","grossbritannien":"826","england":"826","vereinigtes königreich":"826","uk":"826","italien":"380","niederlande":"528","kolumbien":"170","guatemala":"320","dänemark":"208","belgien":"056","el salvador":"222","venezuela":"862","argentinien":"032","china":"156","indien":"356","japan":"392"};
 const MAP_LIBS=["https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js","https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"];
 const MAP_DATA="https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json";
 let WORLD=null,mapLoading=null,mapView="world";
@@ -693,11 +693,11 @@ function mapHTML(){
   const list=countryStock();
   const chips=list.map(e=>`<button class="chip ${S.mapCountry&&norm(S.mapCountry)===norm(e.name)?"on":""}" data-country="${esc(e.name)}">${esc(e.name)} <b>${e.qty}</b></button>`).join("");
   const sel=!S.mapCountry?[]:sm?S.smokes.filter(s=>norm(smokeCountry(s))===norm(S.mapCountry)).sort((a,b)=>(b.date||"").localeCompare(a.date||"")):inStock().filter(c=>norm(c.country)===norm(S.mapCountry));
-  return{map:`<section class="card mapcard"><div class="maphead"><div class="seg" role="group" aria-label="Karte zeigt"><button class="segb ${sm?"":"on"}" data-mapmode="stock">Bestand</button><button class="segb ${sm?"on":""}" data-mapmode="smoked">Geraucht</button></div><div class="mapbtns"><button class="btn sm ${mapView==="mine"?"on":""}" data-mapview="mine">Meine LÃ¤nder</button><button class="btn sm ${mapView==="world"?"on":""}" data-mapview="world">Welt</button></div></div>
-  <div class="worldmap" id="worldmap"><div class="maploading">Karte wird geladen â€¦</div></div>
+  return{map:`<section class="card mapcard"><div class="maphead"><div class="seg" role="group" aria-label="Karte zeigt"><button class="segb ${sm?"":"on"}" data-mapmode="stock">Bestand</button><button class="segb ${sm?"on":""}" data-mapmode="smoked">Geraucht</button></div><div class="mapbtns"><button class="btn sm ${mapView==="mine"?"on":""}" data-mapview="mine">Meine Länder</button><button class="btn sm ${mapView==="world"?"on":""}" data-mapview="world">Welt</button></div></div>
+  <div class="worldmap" id="worldmap"><div class="maploading">Karte wird geladen …</div></div>
   ${list.length?`<div class="chips">${chips}</div>`:""}
   </section>`,
-  country:S.mapCountry?`<section class="countryview"><div class="cvhead"><h3>${esc(S.mapCountry)}</h3><button class="btn sm" data-country="">SchlieÃŸen</button></div>${sel.length?(sm?smokeCardsHTML(sel):cardsHTML(sel)):`<div class="empty">Keine Zigarren aus ${esc(S.mapCountry)}.</div>`}</section>`:""};
+  country:S.mapCountry?`<section class="countryview"><div class="cvhead"><h3>${esc(S.mapCountry)}</h3><button class="btn sm" data-country="">Schließen</button></div>${sel.length?(sm?smokeCardsHTML(sel):cardsHTML(sel)):`<div class="empty">Keine Zigarren aus ${esc(S.mapCountry)}.</div>`}</section>`:""};
 }
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=()=>rej(new Error("Laden fehlgeschlagen"));document.head.appendChild(s)})}
 async function ensureMap(){
@@ -732,7 +732,7 @@ async function drawMap(){
     .attr("d",path).attr("fill",f=>fill(f.id))
     .attr("class",f=>(byIso.has(f.id)?"has":"")+(f.id===selIso?" sel":""))
     .on("click",(ev,f)=>{const o=byIso.get(f.id);if(o){S.mapCountry=o.name;render();const cv=document.querySelector(".countryview");if(cv)setTimeout(()=>cv.scrollIntoView({behavior:"smooth",block:"start"}),50)}})
-    .append("title").text(f=>{const o=byIso.get(f.id);return o?`${o.name}: ${o.qty} StÃ¼ck`:(f.properties&&f.properties.name)||""});
+    .append("title").text(f=>{const o=byIso.get(f.id);return o?`${o.name}: ${o.qty} Stück`:(f.properties&&f.properties.name)||""});
   const zoom=d3.zoom().scaleExtent([1,12]).translateExtent([[0,0],[W,H]]).on("zoom",ev=>g.attr("transform",ev.transform));
   svg.call(zoom);
   const mine=feats.filter(f=>byIso.has(f.id));
@@ -746,17 +746,17 @@ async function drawMap(){
 
 /* ---------- Formulare ---------- */
 function fillSelects(){
-  const fo=FORMATS.map(f=>`<option value="${esc(f[0])}">${esc(f[0])}${f[1]?` (${f[1]} Ã— ${f[2]})`:""}</option>`).join("");
-  $("c-format").innerHTML='<option value="">â€“</option>'+fo;$("s-format").innerHTML='<option value="">â€“</option>'+fo;
+  const fo=FORMATS.map(f=>`<option value="${esc(f[0])}">${esc(f[0])}${f[1]?` (${f[1]} × ${f[2]})`:""}</option>`).join("");
+  $("c-format").innerHTML='<option value="">–</option>'+fo;$("s-format").innerHTML='<option value="">–</option>'+fo;
   buildSwatches("c-wrapperSw","c-wrapper",WRAPPERS);buildSwatches("c-bandSw","c-band",BANDS);buildSwatches("s-wrapperSw","s-wrapper",WRAPPERS,prevSmoke);buildSwatches("s-bandSw","s-band",BANDS,prevSmoke);buildSwatches("c-accSw","c-bandAccent",ACCENTS);buildSwatches("s-accSw","s-bandAccent",ACCENTS,prevSmoke);["c","s"].forEach(p=>{const pv=p==="c"?prevCigar:prevSmoke;buildSwatches(p+"-b2Sw",p+"-band2Color",BANDS,pv);[p+"-band2",p+"-band2Plain"].forEach(id=>$(id).addEventListener("change",pv));
     [p+"-bandPos",p+"-band2Pos"].forEach(id=>$(id).addEventListener("input",()=>{$(id).dataset.set="1";pv()}));
     $(p+"-look").addEventListener("click",e=>{const b=e.target.closest("[data-reset]");if(b){$(b.dataset.reset).dataset.set="";pv()}});
     $(p+"-copyFrom").onchange=()=>copyLook(p);[p+"-bandText",p+"-band2Text"].forEach(id=>$(id).addEventListener("input",pv));
     $(p+"-lookBtn").onclick=()=>{fillCopy(p);$(p+"-look").showModal();$(p+"-look").scrollTop=0;pv()};
     $(p+"-look").addEventListener("close",pv)});
-  $("s-scores").innerHTML=SCORES.map(([k,l])=>`<div class="srow"><span class="slab">${esc(l)}</span><div class="stars" data-k="${k}" tabindex="0" role="slider" aria-label="${esc(l)}" aria-valuemin="0" aria-valuemax="5">${[1,2,3,4,5].map(i=>`<button type="button" class="star" data-r="${i}" tabindex="-1" aria-hidden="true">â˜…</button>`).join("")}</div><span class="sval" data-v="${k}"></span></div>`).join("");
+  $("s-scores").innerHTML=SCORES.map(([k,l])=>`<div class="srow"><span class="slab">${esc(l)}</span><div class="stars" data-k="${k}" tabindex="0" role="slider" aria-label="${esc(l)}" aria-valuemin="0" aria-valuemax="5">${[1,2,3,4,5].map(i=>`<button type="button" class="star" data-r="${i}" tabindex="-1" aria-hidden="true">★</button>`).join("")}</div><span class="sval" data-v="${k}"></span></div>`).join("");
 }
-/* Bewertung: sechs Einzelwertungen (0â€“5, halbe Sterne); Gesamtwertung = Durchschnitt der vergebenen */
+/* Bewertung: sechs Einzelwertungen (0–5, halbe Sterne); Gesamtwertung = Durchschnitt der vergebenen */
 const SCORES=[["look","Aussehen"],["aroma","Aroma"],["draw","Zug"],["taste","Geschmack"],["burn","Abbrand"],["band","Banderole"]];
 let scores={},legacyRating=0;
 const totalOf=sc=>{const v=Object.values(sc||{}).filter(x=>x>0);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length*10)/10:0};
@@ -770,10 +770,10 @@ function drawScores(){
   $("s-scores").querySelectorAll(".stars").forEach(g=>{const r=scores[g.dataset.k]||0;
     g.querySelectorAll(".star").forEach(b=>{const i=+b.dataset.r;b.classList.toggle("on",r>=i);b.classList.toggle("half",r===i-.5)});
     g.setAttribute("aria-valuenow",r);g.setAttribute("aria-valuetext",r?fmtR(r)+" von 5":"keine");
-    $("s-scores").querySelector(`[data-v="${g.dataset.k}"]`).textContent=r?fmtR(r):"â€“";
+    $("s-scores").querySelector(`[data-v="${g.dataset.k}"]`).textContent=r?fmtR(r):"–";
   });
   const t=Object.keys(scores).length?totalOf(scores):legacyRating;
-  $("s-total").innerHTML=t?`${stars(t)}<b>${fmt1(t)}</b>`:`<span class="muted">â€“</span>`;
+  $("s-total").innerHTML=t?`${stars(t)}<b>${fmt1(t)}</b>`:`<span class="muted">–</span>`;
 }
 /* Geschmacks-Rad im Formular */
 let flav={};
@@ -795,7 +795,7 @@ function setupFlavor(){
 let cigarWish=false;
 function openCigar(c,opt){
   opt=opt||{};cigarWish=!!(opt.wish||(c&&c.wish));
-  editC=c&&c.id?c:null;$("dCigarH").textContent=opt.title||(cigarWish?(editC?"Wunsch bearbeiten":"Wunsch hinzufÃ¼gen"):(editC?"Zigarre bearbeiten":"Zigarre hinzufÃ¼gen"));$("c-del").hidden=!editC;
+  editC=c&&c.id?c:null;$("dCigarH").textContent=opt.title||(cigarWish?(editC?"Wunsch bearbeiten":"Wunsch hinzufügen"):(editC?"Zigarre bearbeiten":"Zigarre hinzufügen"));$("c-del").hidden=!editC;
   ["c-qtyL","c-boughtL","c-ageL"].forEach(id=>$(id).hidden=cigarWish);
   const v=c||(cigarWish?{qty:0}:{qty:1,bought:today()});
   $("c-age").value=v.ageMonths??"";
@@ -809,10 +809,10 @@ let previewUrl=null;
 function showPhotoPreview(src){
   const img=$("c-photoImg");img.hidden=!src;if(src)img.src=src;else img.removeAttribute("src");
   $("c-photoDel").hidden=!src;
-  $("c-photoPick").firstChild.textContent=src?"Foto Ã¤ndern":"Foto hinzufÃ¼gen";
+  $("c-photoPick").firstChild.textContent=src?"Foto ändern":"Foto hinzufügen";
 }
 const SMOKE_CIGAR=["shape","country","length","ring","wrapper","band","strength"];
-/* Aussehen-Fenster: gemeinsame Logik fÃ¼r Humidor ("c") und Tagebuch ("s") */
+/* Aussehen-Fenster: gemeinsame Logik für Humidor ("c") und Tagebuch ("s") */
 function lookOf(p){const g=id=>$(p+"-"+id),pos=id=>g(id).dataset.set?+g(id).value:"";return{length:num(g("length").value),ring:num(g("ring").value),wrapper:g("wrapper").value,band:g("band").value,bandAccent:g("bandAccent").value,band2:g("band2").checked,band2Plain:g("band2Plain").checked,band2Color:g("band2Color").value,bandPos:pos("bandPos"),band2Pos:pos("band2Pos"),bandText:g("bandText").value.trim(),band2Text:g("band2Text").value.trim(),shape:g("shape").value,format:g("format").value}}
 function lookSave(p){const c=lookOf(p);return{band2Plain:c.band2Plain,band2Color:c.band2Color,bandPos:c.bandPos,band2Pos:c.band2Pos,bandText:c.bandText,band2Text:c.band2Text}}
 function renderLook(p){const c=lookOf(p),d=bandGeom(c);["bandPos","band2Pos"].forEach(k=>{const el=$(p+"-"+k);if(!el.dataset.set)el.value=Math.round(d[k])});$(p+"-b2opts").hidden=!c.band2;$(p+"-prev").innerHTML=cigarHTML(c,220);if($(p+"-look").open)$(p+"-prevBig").innerHTML=cigarHTML(c,Math.max(150,c.length||140))}
@@ -821,13 +821,13 @@ function prevSmoke(){renderLook("s")}
 function fillCopy(p){
   const self=p==="c"&&editC?editC.id:null;
   const list=S.cigars.filter(c=>c.id!==self&&(c.wrapper||c.band||c.bandAccent||c.band2||c.bandText)).sort((a,b)=>((a.brand||"")+(a.line||"")+(a.format||"")).localeCompare((b.brand||"")+(b.line||"")+(b.format||""),"de"));
-  $(p+"-copyFrom").innerHTML=`<option value="">Zigarre wÃ¤hlen â€¦</option>`+list.map(c=>`<option value="${esc(c.id)}">${esc(c.brand+(c.line?" "+c.line:"")+(c.format?" Â· "+c.format:""))}</option>`).join("");
+  $(p+"-copyFrom").innerHTML=`<option value="">Zigarre wählen …</option>`+list.map(c=>`<option value="${esc(c.id)}">${esc(c.brand+(c.line?" "+c.line:"")+(c.format?" · "+c.format:""))}</option>`).join("");
   $(p+"-copyL").hidden=!list.length;
 }
 function copyLook(p){
   const sel=$(p+"-copyFrom"),c=S.cigars.find(x=>x.id===sel.value);sel.value="";if(!c)return;
   setSwatch(p+"-wrapperSw",p+"-wrapper",c.wrapper||"");setSwatch(p+"-bandSw",p+"-band",c.band||"");setSwatch(p+"-accSw",p+"-bandAccent",c.bandAccent||"");$(p+"-band2").checked=!!c.band2;setLook(p,c);
-  (p==="c"?prevCigar:prevSmoke)();toast("Aussehen Ã¼bernommen");
+  (p==="c"?prevCigar:prevSmoke)();toast("Aussehen übernommen");
 }
 function setSmokeCigar(v){["shape","country","length","ring","strength","price"].forEach(k=>$("s-"+k).value=v[k]??"");setSwatch("s-wrapperSw","s-wrapper",v.wrapper||"");setSwatch("s-bandSw","s-band",v.band||"");setSwatch("s-accSw","s-bandAccent",v.bandAccent||"");$("s-band2").checked=!!v.band2;setLook("s",v);prevSmoke()}
 function prevCigar(){renderLook("c")}
@@ -840,7 +840,7 @@ function buildSwatches(box,input,items,onChange){
 function setSwatch(box,input,v){$(input).value=v||"";$(box).querySelectorAll(".sw").forEach(b=>b.setAttribute("aria-checked",b.dataset.v===v))}
 
 /* Marken-Auswahl mit Suche */
-const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[Ì€-Í¯]/g,"");
+const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
 function brandOptions(){
   const own=[...new Set(S.cigars.map(c=>c.brand).concat(S.smokes.map(s=>s.brand)).filter(Boolean))];
   const known=new Map(BRANDS.map(b=>[norm(b[0]),b]));
@@ -857,7 +857,7 @@ function setupBrandCombo(inputId,listId,countryId){
     items=q?all.filter(b=>norm(b[0]).includes(q)).sort((a,b)=>(norm(b[0]).startsWith(q)-norm(a[0]).startsWith(q))):all;
     if(q&&!all.some(b=>norm(b[0])===q))items=items.concat([[inp.value.trim(),"",true]]);
     active=items.length&&q?0:-1;
-    list.innerHTML=items.map((b,i)=>`<li role="option" data-i="${i}" aria-selected="${i===active}" class="${b[2]?"new":""}">${b[2]?`â€ž${esc(b[0])}â€œ Ã¼bernehmen`:esc(b[0])+(b[1]?`<small>${esc(b[1])}</small>`:"")}</li>`).join("");
+    list.innerHTML=items.map((b,i)=>`<li role="option" data-i="${i}" aria-selected="${i===active}" class="${b[2]?"new":""}">${b[2]?`„${esc(b[0])}“ übernehmen`:esc(b[0])+(b[1]?`<small>${esc(b[1])}</small>`:"")}</li>`).join("");
     list.hidden=!items.length;inp.setAttribute("aria-expanded",String(!list.hidden));
   };
   const mark=()=>list.querySelectorAll("li").forEach((li,i)=>{li.setAttribute("aria-selected",i===active);if(i===active)li.scrollIntoView({block:"nearest"})});
@@ -877,7 +877,7 @@ function setupBrandCombo(inputId,listId,countryId){
 let closeBrandCombo=()=>{},closeSmokeCombo=()=>{};
 function openSmoke(s,cigarId){
   editS=s||null;$("dSmokeH").textContent=s?"Rauchnotiz bearbeiten":"Rauchnotiz";$("s-del").hidden=!s;
-  const opts=S.cigars.filter(c=>(c.qty||0)>0||(s&&c.id===s.cigarId)).sort((a,b)=>((a.brand||"")+(a.line||"")).localeCompare((b.brand||"")+(b.line||""),"de")).map(c=>`<option value="${esc(c.id)}">${esc(c.brand+(c.line?" "+c.line:"")+(c.format?" Â· "+c.format:""))} (${c.qty||0}Ã—)</option>`).join("");
+  const opts=S.cigars.filter(c=>(c.qty||0)>0||(s&&c.id===s.cigarId)).sort((a,b)=>((a.brand||"")+(a.line||"")).localeCompare((b.brand||"")+(b.line||""),"de")).map(c=>`<option value="${esc(c.id)}">${esc(c.brand+(c.line?" "+c.line:"")+(c.format?" · "+c.format:""))} (${c.qty||0}×)</option>`).join("");
   $("s-cigar").innerHTML=`<option value="">Nicht aus dem Humidor</option>`+opts;
   const v=s||{date:today(),cigarId:cigarId||""};
   ["brand","line","format","date","cut","notes"].forEach(k=>$("s-"+k).value=v[k]??"");setDateUnknown(!!(s&&!s.date));setSmokeCigar(v);$("s-dur").value=v.duration??"";closeSmokeCombo();
@@ -888,8 +888,8 @@ function openSmoke(s,cigarId){
 function setDateUnknown(on){const d=$("s-date"),b=$("s-dateUnk");d.disabled=on;d.required=!on;if(on)d.value="";else if(!d.value)d.value=today();b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)}
 function fromCigar(){const c=S.cigars.find(x=>x.id===$("s-cigar").value);if(c){$("s-brand").value=c.brand||"";$("s-line").value=c.line||"";$("s-format").value=c.format||"";setSmokeCigar(c)}$("s-takeL").hidden=!!editS||!c}
 function confirmBtn(b,go){
-  if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Wirklich lÃ¶schen?";setTimeout(()=>{b.dataset.sure="";b.textContent="LÃ¶schen"},4000);return}
-  b.dataset.sure="";b.textContent="LÃ¶schen";go();
+  if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Wirklich löschen?";setTimeout(()=>{b.dataset.sure="";b.textContent="Löschen"},4000);return}
+  b.dataset.sure="";b.textContent="Löschen";go();
 }
 
 function wireUi(){
@@ -902,7 +902,7 @@ function wireUi(){
   $("s-dateUnk").onclick=()=>setDateUnknown(!$("s-date").disabled);
   ["s-length","s-ring"].forEach(id=>$(id).addEventListener("input",prevSmoke));$("s-shape").addEventListener("change",prevSmoke);
   $("s-format").addEventListener("change",()=>{const f=FORMATS.find(x=>x[0]===$("s-format").value);if(f&&f[1]){$("s-length").value=f[1];$("s-ring").value=f[2]}prevSmoke()});
-  // Klick auf linke SternhÃ¤lfte = halber Stern, rechte = ganzer; nochmal derselbe Wert = keine Bewertung
+  // Klick auf linke Sternhälfte = halber Stern, rechte = ganzer; nochmal derselbe Wert = keine Bewertung
   $("s-scores").onclick=e=>{const b=e.target.closest(".star");if(!b)return;const g=b.closest(".stars");const r=b.getBoundingClientRect();const v=+b.dataset.r-(e.clientX-r.left<r.width/2?.5:0);setScore(g.dataset.k,v===(scores[g.dataset.k]||0)?0:v)};
   $("s-scores").onkeydown=e=>{const g=e.target.closest(".stars");if(!g)return;const k=g.dataset.k,c=scores[k]||0;if(e.key==="ArrowRight"||e.key==="ArrowUp"){e.preventDefault();setScore(k,c+.5)}else if(e.key==="ArrowLeft"||e.key==="ArrowDown"){e.preventDefault();setScore(k,c-.5)}};
   closeSmokeCombo=setupBrandCombo("s-brand","s-brandList","s-country");
@@ -916,7 +916,7 @@ function wireUi(){
     const file=photoFile,removed=photoRemoved;
     $("dCigar").close();
     try{
-      if(file){S.err="Foto wird hochgeladen â€¦";render();d.photo=await Photos.upload(file)}
+      if(file){S.err="Foto wird hochgeladen …";render();d.photo=await Photos.upload(file)}
       else if(removed)d.photo=null;
       await DB.save("cigars",editC?.id,d);
       if(oldPhoto&&oldPhoto!==d.photo)await Photos.remove(oldPhoto);
@@ -1001,7 +1001,7 @@ function wireUi(){
     const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="humidor-sicherung-"+today()+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
   };
 
-  // Abgleich: beim ZurÃ¼ckkehren in die App und jede Minute neu laden
+  // Abgleich: beim Zurückkehren in die App und jede Minute neu laden
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});
   window.addEventListener("focus",refresh);
   setInterval(()=>{if(!document.hidden)refresh()},60000);
@@ -1012,8 +1012,8 @@ function lmsg(t,err){$("l-msg").textContent=t||"";$("l-msg").classList.toggle("e
 function authError(e){
   const m=(e&&e.message)||"";
   if(/Invalid login/i.test(m))return"E-Mail oder Passwort stimmt nicht.";
-  if(/Email not confirmed/i.test(m))return"Bitte bestÃ¤tige zuerst deine E-Mail (Link im Postfach).";
-  if(/already registered/i.test(m))return"FÃ¼r diese E-Mail gibt es schon ein Konto. Bitte anmelden.";
+  if(/Email not confirmed/i.test(m))return"Bitte bestätige zuerst deine E-Mail (Link im Postfach).";
+  if(/already registered/i.test(m))return"Für diese E-Mail gibt es schon ein Konto. Bitte anmelden.";
   if(/Password should be/i.test(m))return"Das Passwort muss mindestens 6 Zeichen haben.";
   return"Das hat nicht geklappt"+(m?": "+m:"")+".";
 }
@@ -1021,9 +1021,9 @@ function authError(e){
 const THEMES={
   A:{name:"Zigarrenkiste",desc:"hell, Zedernholz, Dunkelrot",bg:"#f3ece0",card:"#fbf7f0",accent:"#8c2f2a",ink:"#2a1d14",meta:"#f3ece0",font:"Libre Caslon Display",
      fonts:"family=Libre+Caslon+Display&family=Libre+Caslon+Text:wght@400;700&family=Source+Sans+3:wght@400;500;600"},
-  B:{name:"Clubraum",desc:"LedergrÃ¼n, Messing",bg:"#13241d",card:"#1a2f26",accent:"#b8925a",ink:"#ece4d4",meta:"#0e1c16",font:"EB Garamond",
+  B:{name:"Clubraum",desc:"Ledergrün, Messing",bg:"#13241d",card:"#1a2f26",accent:"#b8925a",ink:"#ece4d4",meta:"#0e1c16",font:"EB Garamond",
      fonts:"family=EB+Garamond:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600"},
-  C:{name:"Tabak & Papier",desc:"modern, weiÃŸ, Tabakbraun",bg:"#f6f5f2",card:"#1d1d1b",accent:"#a0522d",ink:"#f6f5f2",meta:"#1d1d1b",font:"Newsreader",
+  C:{name:"Tabak & Papier",desc:"modern, weiß, Tabakbraun",bg:"#f6f5f2",card:"#1d1d1b",accent:"#a0522d",ink:"#f6f5f2",meta:"#1d1d1b",font:"Newsreader",
      fonts:"family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Public+Sans:wght@400;500;600"},
   D:{name:"Mitternacht",desc:"Nachtblau, mattes Gold",bg:"#0f1626",card:"#172033",accent:"#c9a45c",ink:"#e9e2d0",meta:"#0b111e",font:"Marcellus",
      fonts:"family=Marcellus&family=Karla:wght@400;500;600;700"}
@@ -1056,7 +1056,7 @@ async function renderAvatar(el,path,name,fallbackIcon){
   else if(name)el.textContent=initials(name);
   else el.innerHTML=fallbackIcon||"";
 }
-/* Standard-Profilbilder (als SVG eingebaut, gespeichert als "preset:1" â€¦ "preset:3") */
+/* Standard-Profilbilder (als SVG eingebaut, gespeichert als "preset:1" … "preset:3") */
 const PRESET_AVATARS={
   1:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a06a40"/><stop offset=".5" stop-color="#7a4a2a"/><stop offset="1" stop-color="#4a2c18"/></linearGradient><radialGradient id="e" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffb066"/><stop offset="1" stop-color="#ff7a2a" stop-opacity="0"/></radialGradient></defs><rect width="100" height="100" fill="#1a2f26"/><circle cx="50" cy="50" r="40" fill="none" stroke="#b8925a" stroke-width="1.5" opacity=".6"/><g transform="rotate(-25 50 52)"><rect x="18" y="45" width="66" height="13" rx="6.5" fill="url(#a)"/><rect x="18" y="45" width="9" height="13" rx="2" fill="#9a9690"/><rect x="26" y="45" width="2" height="13" fill="#ff8a3a"/><rect x="62" y="45" width="7" height="13" fill="#c9a24a"/><circle cx="27" cy="51.5" r="7" fill="url(#e)" opacity=".7"/></g><path d="M30 36 C26 28 34 24 30 16" fill="none" stroke="#ece4d4" stroke-opacity=".45" stroke-width="1.4" stroke-linecap="round"/></svg>',
   2:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5634"/><stop offset="1" stop-color="#5a341c"/></linearGradient></defs><rect width="100" height="100" fill="#3a2416"/><path d="M22 44 L50 32 L78 44 Z" fill="#6e4426" stroke="#c9a24a" stroke-width="1.2"/><rect x="22" y="44" width="56" height="30" rx="2" fill="url(#w)" stroke="#c9a24a" stroke-width="1.2"/><rect x="45" y="52" width="10" height="7" rx="1.5" fill="#c9a24a"/><path d="M26 50 H74 M26 68 H74" stroke="#c9a24a" stroke-opacity=".5" stroke-width=".8"/></svg>',
@@ -1073,7 +1073,7 @@ function setupAccount(){
     <div class="mini" style="background:${t.bg}"><b style="font-family:'${t.font}',Georgia,serif;color:${k==="A"?t.ink:k==="C"?"#1d1d1b":t.ink}">Aa</b><i style="background:${t.card};border:1px solid rgba(128,128,128,.4)"></i><i style="background:${t.accent}"></i></div>
     <span>${esc(t.name)}<small>${esc(t.desc)}</small></span></button>`).join("");
   const markTheme=()=>$("a-themes").querySelectorAll(".theme").forEach(b=>b.setAttribute("aria-checked",b.dataset.theme===currentTheme));
-  // Schriften fÃ¼r die Vorschau einmal laden
+  // Schriften für die Vorschau einmal laden
   const pl=document.createElement("link");pl.rel="stylesheet";pl.href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Newsreader:opsz,wght@6..72,500&family=Marcellus&family=EB+Garamond:wght@500&display=swap";document.head.appendChild(pl);
   $("a-themes").onclick=e=>{const b=e.target.closest(".theme");if(!b)return;applyTheme(b.dataset.theme);markTheme()};
   const showPreview=()=>{
@@ -1107,14 +1107,14 @@ function setupAccount(){
   $("fAcct").onsubmit=async e=>{
     e.preventDefault();
     const p=profile();let avatar=p.avatar||null;const old=avatar;
-    const btn=$("fAcct").querySelector(".btn.pri");btn.disabled=true;btn.textContent="Speichere â€¦";
+    const btn=$("fAcct").querySelector(".btn.pri");btn.disabled=true;btn.textContent="Speichere …";
     try{
       if(picPreset)avatar="preset:"+picPreset;else if(pic)avatar=await Photos.upload(pic);else if(picRemoved)avatar=null;
       const tag=cleanTag($("a-tag").value),name=$("a-name").value.trim();
       if(tag&&tag.length<2)throw new Error("Der Usertag braucht mindestens 2 Zeichen");
-      // Usertag im Ã¶ffentlichen Profil reservieren (muss eindeutig sein)
+      // Usertag im öffentlichen Profil reservieren (muss eindeutig sein)
       const pe=await sb.from("profiles").upsert({user_id:S.user.id,name:name||null,tag:tag||null,avatar:avatar||null,updated_at:new Date().toISOString()});
-      if(pe.error&&pe.error.code==="23505")throw new Error(`@${tag} ist schon vergeben, bitte einen anderen wÃ¤hlen`);
+      if(pe.error&&pe.error.code==="23505")throw new Error(`@${tag} ist schon vergeben, bitte einen anderen wählen`);
       const {data,error}=await sb.auth.updateUser({data:{name,tag,avatar,theme:currentTheme}});
       if(error)throw error;
       if(old&&old!==avatar&&!old.startsWith("preset:"))Photos.remove(old);
@@ -1140,22 +1140,22 @@ function showApp(user){
   $("login").hidden=false;
   if(!cfg.url||!cfg.key||!window.supabase){
     $("fLogin").querySelectorAll("input,button").forEach(x=>x.disabled=true);
-    hideSplash();lmsg(!window.supabase?"Keine Internetverbindung: Die App braucht Internet fÃ¼r den Abgleich.":"Der Online-Speicher ist noch nicht eingerichtet (app/config.js).",true);
+    hideSplash();lmsg(!window.supabase?"Keine Internetverbindung: Die App braucht Internet für den Abgleich.":"Der Online-Speicher ist noch nicht eingerichtet (app/config.js).",true);
     return;
   }
   sb=window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:true,autoRefreshToken:true}});
   wireUi();
   $("fLogin").onsubmit=async e=>{
-    e.preventDefault();lmsg("Melde an â€¦");
+    e.preventDefault();lmsg("Melde an …");
     const {error}=await sb.auth.signInWithPassword({email:$("l-mail").value.trim(),password:$("l-pass").value});
     if(error)lmsg(authError(error),true);else lmsg("");
   };
   $("l-up").onclick=async()=>{
     if(!$("fLogin").reportValidity())return;
-    lmsg("Erstelle Konto â€¦");
+    lmsg("Erstelle Konto …");
     const {data,error}=await sb.auth.signUp({email:$("l-mail").value.trim(),password:$("l-pass").value,options:{emailRedirectTo:location.protocol.startsWith("http")?location.href.split("#")[0]:undefined}});
     if(error)return lmsg(authError(error),true);
-    if(!data.session)lmsg("Fast geschafft: Bitte bestÃ¤tige den Link in deiner E-Mail und melde dich dann hier an.");
+    if(!data.session)lmsg("Fast geschafft: Bitte bestätige den Link in deiner E-Mail und melde dich dann hier an.");
   };
   sb.auth.onAuthStateChange((_ev,session)=>showApp(session?.user||null));
   const {data}=await sb.auth.getSession();
