@@ -639,3 +639,41 @@ dialog.look{width:min(560px,calc(100vw - 20px))}
 .slabel{display:flex;justify-content:space-between;align-items:baseline;gap:8px;color:#3a2210;font:600 12px var(--sans)}
 .slabel b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 15px var(--serif)}
 @media (max-width:760px){.cbox{padding:10px}.cbox-in{grid-template-columns:repeat(2,minmax(0,1fr))}.slot{min-height:100px;padding:8px 7px 6px}.sc svg.cigsvg{max-height:16px}}
+
+/* Vergleich */
+.radar .rv2{fill:color-mix(in srgb,var(--ink) 14%,transparent);stroke:var(--ink);stroke-opacity:.75;stroke-width:1.6;stroke-dasharray:5 4;stroke-linejoin:round}
+.radar .rp2{fill:var(--ink);opacity:.8}
+.cmpbody{padding:22px}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:10px}
+.cmpcol select{width:100%;font:15px var(--sans);padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);min-height:44px}
+.cmpcig{height:64px;display:flex;align-items:center;margin-top:10px}
+.cmpcig svg.cigsvg{max-height:40px}
+.cmptab{width:100%;border-collapse:collapse;font-size:15px}
+.cmptab th{font:600 11px var(--sans);text-transform:uppercase;letter-spacing:.08em;color:var(--mute);padding:9px 6px;text-align:center;white-space:nowrap}
+.cmptab td{padding:9px 6px;border-top:1px solid var(--line);width:42%;overflow-wrap:anywhere}
+.cmptab tr td:first-child{text-align:right}
+.cmptab th{border-top:1px solid var(--line)}
+.cmptab tr:first-child td,.cmptab tr:first-child th{border-top:0}
+.cmptab td.win{color:var(--brass);font-weight:600}
+.cmpleg{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-bottom:4px}
+.cmpleg span::before{content:"";display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.cmpleg .la::before{background:var(--brass)}
+.cmpleg .lb::before{background:repeating-linear-gradient(90deg,var(--ink) 0 5px,transparent 5px 8px)}
+.fnote{display:block;font-style:italic;margin-top:2px;white-space:normal}
+/* Anzünden */
+.lightup{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:var(--backdrop);animation:luIn .35s ease both;cursor:pointer}
+.lightup.out{animation:luOut .4s ease both}
+.lu-in{width:min(640px,82vw)}
+.lu-cig{position:relative;line-height:0}
+.lu-cig svg.cigsvg{width:100%!important;filter:drop-shadow(0 8px 14px rgba(0,0,0,.45))}
+.lu-ash{position:absolute;left:0;top:6%;bottom:6%;width:0;border-radius:40% 0 0 40%/50% 0 0 50%;background:repeating-linear-gradient(90deg,rgba(0,0,0,.13) 0 2px,transparent 2px 7px),linear-gradient(180deg,#aeaba4,#85827c 60%,#5f5c58);animation:luAsh calc(var(--T) * .75) calc(var(--T) * .18) cubic-bezier(.3,.6,.4,1) forwards}
+.lu-glow{position:absolute;left:0;top:4%;bottom:4%;width:3%;margin-left:-1%;border-radius:50%;background:radial-gradient(closest-side,#ffd08a,#ff7a2a 55%,rgba(255,90,20,0) 100%);opacity:0;filter:blur(1px);animation:luGlow calc(var(--T) * .75) calc(var(--T) * .05) ease-in-out forwards}
+.lu-wisp{position:absolute;left:0;bottom:60%;width:14%;height:auto;margin-left:-5%;overflow:visible;pointer-events:none}
+.lu-wisp path{fill:none;stroke:#e9e3d6;stroke-width:2.2;stroke-linecap:round;opacity:0;stroke-dasharray:220;stroke-dashoffset:220;animation:luWisp calc(var(--T) * .8) calc(var(--T) * .25) ease-out forwards}
+.lu-wisp path.w2{stroke-width:1.6;animation-delay:calc(var(--T) * .4)}
+@keyframes luIn{from{opacity:0}to{opacity:1}}
+@keyframes luOut{to{opacity:0}}
+@keyframes luAsh{from{width:0}to{width:9%}}
+@keyframes luGlow{0%{opacity:0;left:0}25%{opacity:1}60%{opacity:.75}80%{opacity:1}100%{opacity:.9;left:9%}}
+@keyframes luWisp{0%{opacity:0;stroke-dashoffset:220}30%{opacity:.4}100%{opacity:0;stroke-dashoffset:0;transform:translateY(-30px)}}
+@media (max-width:760px){.cmp{gap:8px}.cmptab{font-size:14px}.cmpbody{padding:16px}}
