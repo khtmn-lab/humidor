@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -9,25 +9,25 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Humidor">
-<link rel="manifest" href="manifest.webmanifest?v=27">
-<link rel="icon" href="icons/icon-192.png?v=27">
-<link rel="apple-touch-icon" href="icons/icon-180.png?v=27">
+<link rel="manifest" href="manifest.webmanifest?v=28">
+<link rel="icon" href="icons/icon-192.png?v=28">
+<link rel="apple-touch-icon" href="icons/icon-180.png?v=28">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link id="fontLink" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <script>
 // Farbschema sofort setzen (vor dem Zeichnen), damit nichts aufblitzt
 (function(){try{var t=localStorage.getItem("hum-theme");if(t&&/^[ABCD]$/.test(t))document.documentElement.setAttribute("data-theme",t)}catch(e){}})();
 </script>
-<!-- ?v=… bei jeder Veröffentlichung hochzählen (gleiche Zahl wie APP_V in app.js und version.json) -->
-<link rel="stylesheet" href="style.css?v=27">
+<!-- ?v=â€¦ bei jeder VerÃ¶ffentlichung hochzÃ¤hlen (gleiche Zahl wie APP_V in app.js und version.json) -->
+<link rel="stylesheet" href="style.css?v=28">
 </head>
 <body>
-<div class="splash" id="splash" aria-hidden="true"><div class="splash-in"><div class="sp-icon"><img src="icons/icon-192.png?v=27" alt=""><span class="sp-glow"></span><svg class="sp-wisp" viewBox="0 0 100 160" aria-hidden="true"><path d="M19 107 C 15 95, 25 88, 20 76 S 13 58, 21 46 S 27 26, 19 12 S 18 -8, 23 -22"/><path class="w2" d="M20 107 C 24 96, 15 86, 21 74 S 27 57, 18 44 S 13 25, 22 10"/><path class="w3" d="M21 107 C 17 98, 26 90, 22 80 S 15 64, 23 52 S 29 34, 21 20"/></svg></div><div class="sp-title">Mein Humidor</div></div></div>
+<div class="splash" id="splash" aria-hidden="true"><div class="splash-in"><div class="sp-icon"><img src="icons/icon-192.png?v=28" alt=""><span class="sp-glow"></span><svg class="sp-wisp" viewBox="0 0 100 160" aria-hidden="true"><path d="M19 107 C 15 95, 25 88, 20 76 S 13 58, 21 46 S 27 26, 19 12 S 18 -8, 23 -22"/><path class="w2" d="M20 107 C 24 96, 15 86, 21 74 S 27 57, 18 44 S 13 25, 22 10"/><path class="w3" d="M21 107 C 17 98, 26 90, 22 80 S 15 64, 23 52 S 29 34, 21 20"/></svg></div><div class="sp-title">Mein Humidor</div></div></div>
 
 <!-- Anmeldung -->
 <section id="login" class="login" hidden>
   <form id="fLogin" class="login-card">
-    <img src="icons/icon-192.png?v=27" alt="" width="72" height="72" class="login-logo">
+    <img src="icons/icon-192.png?v=28" alt="" width="72" height="72" class="login-logo">
     <h1>Mein Humidor</h1>
     <label>E-Mail<input id="l-mail" type="email" autocomplete="username" required></label>
     <label>Passwort<input id="l-pass" type="password" autocomplete="current-password" minlength="6" required></label>
@@ -65,21 +65,21 @@
       <input id="q" type="search" placeholder="Suchen" aria-label="Suchen">
       <button class="btn filterbtn" id="filterBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Filter<span class="fbadge" id="filterBadge" hidden></span></button>
     </div>
-    <div id="view"><div class="empty">Lade deine Zigarren …</div></div>
+    <div id="view"><div class="empty">Lade deine Zigarren â€¦</div></div>
   </main>
 
-  <button class="fab" id="fab" aria-label="Hinzufügen">
+  <button class="fab" id="fab" aria-label="HinzufÃ¼gen">
     <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
   </button>
 </div>
 
 <!-- Zigarre -->
 <dialog id="dCigar"><form id="fCigar">
-  <h2 id="dCigarH">Zigarre hinzufügen</h2>
+  <h2 id="dCigarH">Zigarre hinzufÃ¼gen</h2>
   <div class="photo-edit" id="c-photo">
     <img id="c-photoImg" alt="" hidden>
     <div class="photo-btns">
-      <label class="btn" id="c-photoPick">Foto hinzufügen<input type="file" id="c-photoFile" accept="image/*" hidden></label>
+      <label class="btn" id="c-photoPick">Foto hinzufÃ¼gen<input type="file" id="c-photoFile" accept="image/*" hidden></label>
       <button type="button" class="btn del" id="c-photoDel" hidden>Foto entfernen</button>
     </div>
   </div>
@@ -90,17 +90,17 @@
     </div>
     <label>Serie / Name<input id="c-line"></label>
     <label>Format<select id="c-format"></select></label>
-    <div class="full"><span class="lbl">Aussehen</span><button type="button" class="lookbtn" id="c-lookBtn" aria-label="Aussehen bearbeiten"><span class="preview" id="c-prev"></span><span class="lookcta">Bearbeiten ›</span></button></div>
+    <div class="full"><span class="lbl">Aussehen</span><button type="button" class="lookbtn" id="c-lookBtn" aria-label="Aussehen bearbeiten"><span class="preview" id="c-prev"></span><span class="lookcta">Bearbeiten â€º</span></button></div>
     <label>Herkunft<input id="c-country" list="countries"></label>
-    <label>Stärke<select id="c-strength"><option value="">–</option><option>Mild</option><option>Mild bis mittel</option><option>Mittel</option><option>Mittel bis kräftig</option><option>Kräftig</option></select></label>
+    <label>StÃ¤rke<select id="c-strength"><option value="">â€“</option><option>Mild</option><option>Mild bis mittel</option><option>Mittel</option><option>Mittel bis krÃ¤ftig</option><option>KrÃ¤ftig</option></select></label>
     <label id="c-qtyL">Anzahl im Humidor<input id="c-qty" type="number" min="0" max="999" value="1" inputmode="numeric"></label>
-    <label>Preis pro Stück (€)<input id="c-price" type="number" min="0" step="0.01" inputmode="decimal"></label>
+    <label>Preis pro StÃ¼ck (â‚¬)<input id="c-price" type="number" min="0" step="0.01" inputmode="decimal"></label>
     <label id="c-boughtL">Gekauft am<input id="c-bought" type="date"></label>
     <label id="c-ageL">Reifen lassen (Monate)<input id="c-age" type="number" min="0" max="240" inputmode="numeric"></label>
     <label>Gekauft bei<input id="c-shop"></label>
     <label class="full">Notizen<textarea id="c-notes"></textarea></label>
   </div>
-  <div class="acts"><button type="button" class="btn del" id="c-del" hidden>Löschen</button><div><button type="button" class="btn" data-close>Abbrechen</button><button class="btn pri">Speichern</button></div></div>
+  <div class="acts"><button type="button" class="btn del" id="c-del" hidden>LÃ¶schen</button><div><button type="button" class="btn" data-close>Abbrechen</button><button class="btn pri">Speichern</button></div></div>
 </form></dialog>
 
 <!-- Rauchnotiz -->
@@ -116,16 +116,16 @@
     <label>Format<select id="s-format"></select></label>
     <div><span class="lbl">Datum</span><div class="daterow"><input id="s-date" type="date" required aria-label="Datum"><button type="button" class="btn sm" id="s-dateUnk" aria-pressed="false">Unbekannt</button></div></div>
     <label>Herkunft<input id="s-country" list="countries"></label>
-    <div class="full"><span class="lbl">Aussehen</span><button type="button" class="lookbtn" id="s-lookBtn" aria-label="Aussehen bearbeiten"><span class="preview" id="s-prev"></span><span class="lookcta">Bearbeiten ›</span></button></div>
-    <label class="full">Stärke<select id="s-strength"><option value="">–</option><option>Mild</option><option>Mild bis mittel</option><option>Mittel</option><option>Mittel bis kräftig</option><option>Kräftig</option></select></label>
+    <div class="full"><span class="lbl">Aussehen</span><button type="button" class="lookbtn" id="s-lookBtn" aria-label="Aussehen bearbeiten"><span class="preview" id="s-prev"></span><span class="lookcta">Bearbeiten â€º</span></button></div>
+    <label class="full">StÃ¤rke<select id="s-strength"><option value="">â€“</option><option>Mild</option><option>Mild bis mittel</option><option>Mittel</option><option>Mittel bis krÃ¤ftig</option><option>KrÃ¤ftig</option></select></label>
     <div class="full"><span class="lbl">Bewertung</span><div class="scores" id="s-scores"></div></div>
     <div class="full"><span class="lbl">Geschmacksprofil</span>
       <div class="flavor"><div class="wheel" id="s-wheel"></div><div class="flavrows" id="s-flavRows"></div></div>
     </div>
     <label>Dauer (Min.)<input id="s-dur" type="number" min="0" max="600" inputmode="numeric"></label>
-    <label>Preis pro Stück (€)<input id="s-price" type="number" min="0" step="0.01" inputmode="decimal"></label>
+    <label>Preis pro StÃ¼ck (â‚¬)<input id="s-price" type="number" min="0" step="0.01" inputmode="decimal"></label>
     <label>Schnitt<select id="s-cut">
-      <option value="">–</option>
+      <option value="">â€“</option>
       <option>Gerader Schnitt (Guillotine)</option>
       <option>Doppelklinge</option>
       <option>V-Schnitt (Keilschnitt)</option>
@@ -136,9 +136,9 @@
       <option>Gebissen</option>
     </select></label>
     <label class="full">Notizen<textarea id="s-notes"></textarea></label>
-    <label class="full check" id="s-takeL"><input type="checkbox" id="s-take" checked> Ein Stück aus dem Humidor-Bestand abziehen</label>
+    <label class="full check" id="s-takeL"><input type="checkbox" id="s-take" checked> Ein StÃ¼ck aus dem Humidor-Bestand abziehen</label>
   </div>
-  <div class="acts"><button type="button" class="btn del" id="s-del" hidden>Löschen</button><div><button type="button" class="btn" data-close>Abbrechen</button><button class="btn pri">Speichern</button></div></div>
+  <div class="acts"><button type="button" class="btn del" id="s-del" hidden>LÃ¶schen</button><div><button type="button" class="btn" data-close>Abbrechen</button><button class="btn pri">Speichern</button></div></div>
 </form></dialog>
 
 <!-- Aussehen der Zigarre -->
@@ -146,6 +146,7 @@
   <h2>Aussehen</h2>
   <div class="lookprev" id="c-prevBig"></div>
   <div class="grid">
+    <label class="full" id="c-copyL">Aussehen Ã¼bernehmen von<select id="c-copyFrom"></select></label>
     <label>Form<select id="c-shape">
       <option value="">Automatisch (nach Format)</option>
       <option value="parejo">Gerade (Parejo)</option>
@@ -153,17 +154,20 @@
       <option value="belicoso">Belicoso</option>
       <option value="perfecto">Perfecto</option>
     </select></label>
-    <label>Länge (mm)<input id="c-length" type="number" min="50" max="300" inputmode="numeric"></label>
-    <label>Ringmaß<input id="c-ring" type="number" min="20" max="80" inputmode="numeric"></label>
+    <label>LÃ¤nge (mm)<input id="c-length" type="number" min="50" max="300" inputmode="numeric"></label>
+    <label>RingmaÃŸ<input id="c-ring" type="number" min="20" max="80" inputmode="numeric"></label>
     <div class="full"><span class="lbl" id="c-wrapperL">Deckblatt-Farbe</span><div class="swatches" id="c-wrapperSw" role="radiogroup" aria-labelledby="c-wrapperL"></div><input type="hidden" id="c-wrapper"></div>
     <div class="full"><span class="lbl" id="c-bandL">Banderole</span><div class="swatches" id="c-bandSw" role="radiogroup" aria-labelledby="c-bandL"></div><input type="hidden" id="c-band"></div>
     <div class="full"><span class="lbl" id="c-accL">Medaillon und Zierkanten</span><div class="swatches" id="c-accSw" role="radiogroup" aria-labelledby="c-accL"></div><input type="hidden" id="c-bandAccent"></div>
-    <div class="full"><span class="lbl">Position der Banderole <small class="hint">Fuß ← → Kopf</small></span><div class="posrow"><input type="range" id="c-bandPos" min="4" max="96" step="1" aria-label="Position der Banderole"><button type="button" class="btn sm" data-reset="c-bandPos">Standard</button></div></div>
-    <label class="full check"><input type="checkbox" id="c-band2"> Zweite Banderole am Fuß</label>
+    <label class="full">Text auf der Banderole<input id="c-bandText" maxlength="14" autocomplete="off" placeholder="z. B. COHIBA"></label>
+    <label class="full">Text auf der Banderole<input id="s-bandText" maxlength="14" autocomplete="off" placeholder="z. B. COHIBA"></label>
+    <div class="full"><span class="lbl">Position der Banderole <small class="hint">FuÃŸ â† â†’ Kopf</small></span><div class="posrow"><input type="range" id="c-bandPos" min="4" max="96" step="1" aria-label="Position der Banderole"><button type="button" class="btn sm" data-reset="c-bandPos">Standard</button></div></div>
+    <label class="full check"><input type="checkbox" id="c-band2"> Zweite Banderole am FuÃŸ</label>
     <div class="full b2opts" id="c-b2opts" hidden>
-      <span class="lbl" id="c-b2L">Farbe der zweiten Banderole <small class="hint">(nichts gewählt = wie oben)</small></span><div class="swatches" id="c-b2Sw" role="radiogroup" aria-labelledby="c-b2L"></div><input type="hidden" id="c-band2Color">
+      <span class="lbl" id="c-b2L">Farbe der zweiten Banderole <small class="hint">(nichts gewÃ¤hlt = wie oben)</small></span><div class="swatches" id="c-b2Sw" role="radiogroup" aria-labelledby="c-b2L"></div><input type="hidden" id="c-band2Color">
       <label class="check"><input type="checkbox" id="c-band2Plain"> Einfarbig (ohne Zierkanten)</label>
-      <span class="lbl">Position <small class="hint">Fuß ← → Kopf</small></span><div class="posrow"><input type="range" id="c-band2Pos" min="4" max="96" step="1" aria-label="Position der zweiten Banderole"><button type="button" class="btn sm" data-reset="c-band2Pos">Standard</button></div>
+      <label>Text auf der zweiten Banderole<input id="c-band2Text" maxlength="14" autocomplete="off" placeholder="z. B. BEHIKE"></label>
+      <span class="lbl">Position <small class="hint">FuÃŸ â† â†’ Kopf</small></span><div class="posrow"><input type="range" id="c-band2Pos" min="4" max="96" step="1" aria-label="Position der zweiten Banderole"><button type="button" class="btn sm" data-reset="c-band2Pos">Standard</button></div>
     </div>
   </div>
   <div class="acts"><span></span><div><button class="btn pri" value="ok">Fertig</button></div></div>
@@ -172,6 +176,7 @@
   <h2>Aussehen</h2>
   <div class="lookprev" id="s-prevBig"></div>
   <div class="grid">
+    <label class="full" id="s-copyL">Aussehen Ã¼bernehmen von<select id="s-copyFrom"></select></label>
     <label>Form<select id="s-shape">
       <option value="">Automatisch (nach Format)</option>
       <option value="parejo">Gerade (Parejo)</option>
@@ -179,17 +184,20 @@
       <option value="belicoso">Belicoso</option>
       <option value="perfecto">Perfecto</option>
     </select></label>
-    <label>Länge (mm)<input id="s-length" type="number" min="50" max="300" inputmode="numeric"></label>
-    <label>Ringmaß<input id="s-ring" type="number" min="20" max="80" inputmode="numeric"></label>
+    <label>LÃ¤nge (mm)<input id="s-length" type="number" min="50" max="300" inputmode="numeric"></label>
+    <label>RingmaÃŸ<input id="s-ring" type="number" min="20" max="80" inputmode="numeric"></label>
     <div class="full"><span class="lbl" id="s-wrapperL">Deckblatt-Farbe</span><div class="swatches" id="s-wrapperSw" role="radiogroup" aria-labelledby="s-wrapperL"></div><input type="hidden" id="s-wrapper"></div>
     <div class="full"><span class="lbl" id="s-bandL">Banderole</span><div class="swatches" id="s-bandSw" role="radiogroup" aria-labelledby="s-bandL"></div><input type="hidden" id="s-band"></div>
     <div class="full"><span class="lbl" id="s-accL">Medaillon und Zierkanten</span><div class="swatches" id="s-accSw" role="radiogroup" aria-labelledby="s-accL"></div><input type="hidden" id="s-bandAccent"></div>
-    <div class="full"><span class="lbl">Position der Banderole <small class="hint">Fuß ← → Kopf</small></span><div class="posrow"><input type="range" id="s-bandPos" min="4" max="96" step="1" aria-label="Position der Banderole"><button type="button" class="btn sm" data-reset="s-bandPos">Standard</button></div></div>
-    <label class="full check"><input type="checkbox" id="s-band2"> Zweite Banderole am Fuß</label>
+    <label class="full">Text auf der Banderole<input id="c-bandText" maxlength="14" autocomplete="off" placeholder="z. B. COHIBA"></label>
+    <label class="full">Text auf der Banderole<input id="s-bandText" maxlength="14" autocomplete="off" placeholder="z. B. COHIBA"></label>
+    <div class="full"><span class="lbl">Position der Banderole <small class="hint">FuÃŸ â† â†’ Kopf</small></span><div class="posrow"><input type="range" id="s-bandPos" min="4" max="96" step="1" aria-label="Position der Banderole"><button type="button" class="btn sm" data-reset="s-bandPos">Standard</button></div></div>
+    <label class="full check"><input type="checkbox" id="s-band2"> Zweite Banderole am FuÃŸ</label>
     <div class="full b2opts" id="s-b2opts" hidden>
-      <span class="lbl" id="s-b2L">Farbe der zweiten Banderole <small class="hint">(nichts gewählt = wie oben)</small></span><div class="swatches" id="s-b2Sw" role="radiogroup" aria-labelledby="s-b2L"></div><input type="hidden" id="s-band2Color">
+      <span class="lbl" id="s-b2L">Farbe der zweiten Banderole <small class="hint">(nichts gewÃ¤hlt = wie oben)</small></span><div class="swatches" id="s-b2Sw" role="radiogroup" aria-labelledby="s-b2L"></div><input type="hidden" id="s-band2Color">
       <label class="check"><input type="checkbox" id="s-band2Plain"> Einfarbig (ohne Zierkanten)</label>
-      <span class="lbl">Position <small class="hint">Fuß ← → Kopf</small></span><div class="posrow"><input type="range" id="s-band2Pos" min="4" max="96" step="1" aria-label="Position der zweiten Banderole"><button type="button" class="btn sm" data-reset="s-band2Pos">Standard</button></div>
+      <label>Text auf der zweiten Banderole<input id="s-band2Text" maxlength="14" autocomplete="off" placeholder="z. B. BEHIKE"></label>
+      <span class="lbl">Position <small class="hint">FuÃŸ â† â†’ Kopf</small></span><div class="posrow"><input type="range" id="s-band2Pos" min="4" max="96" step="1" aria-label="Position der zweiten Banderole"><button type="button" class="btn sm" data-reset="s-band2Pos">Standard</button></div>
     </div>
   </div>
   <div class="acts"><span></span><div><button class="btn pri" value="ok">Fertig</button></div></div>
@@ -204,7 +212,7 @@
       <div class="profilename" id="a-showName"></div>
       <div class="profiletag" id="a-showTag"></div>
       <div class="profile-btns" style="margin-top:8px">
-        <label class="btn sm" id="a-picPick">Bild ändern<input type="file" id="a-picFile" accept="image/*" hidden></label>
+        <label class="btn sm" id="a-picPick">Bild Ã¤ndern<input type="file" id="a-picFile" accept="image/*" hidden></label>
         <button type="button" class="btn sm del" id="a-picDel" hidden>Entfernen</button>
       </div>
       <div class="presets" id="a-presets" role="group" aria-label="Standardbilder"></div>
@@ -244,18 +252,18 @@
   <h2>Filter</h2>
   <div class="fsect"><span class="lbl">Sortieren</span><div class="fchips" id="f-sort"></div></div>
   <div class="fsect"><span class="lbl">Bewertung</span><div class="fchips" id="f-rate"></div></div>
-  <div class="fsect" id="f-priceS"><span class="lbl">Preis pro Stück (€)</span><div class="frange"><input id="f-pmin" type="number" min="0" step="0.5" inputmode="decimal" placeholder="von" aria-label="Preis von"><span>–</span><input id="f-pmax" type="number" min="0" step="0.5" inputmode="decimal" placeholder="bis" aria-label="Preis bis"></div></div>
+  <div class="fsect" id="f-priceS"><span class="lbl">Preis pro StÃ¼ck (â‚¬)</span><div class="frange"><input id="f-pmin" type="number" min="0" step="0.5" inputmode="decimal" placeholder="von" aria-label="Preis von"><span>â€“</span><input id="f-pmax" type="number" min="0" step="0.5" inputmode="decimal" placeholder="bis" aria-label="Preis bis"></div></div>
   <div class="fsect" id="f-countryS"><span class="lbl">Herkunft</span><div class="fchips" id="f-country"></div></div>
-  <div class="fsect" id="f-strengthS"><span class="lbl">Stärke</span><div class="fchips" id="f-strength"></div></div>
+  <div class="fsect" id="f-strengthS"><span class="lbl">StÃ¤rke</span><div class="fchips" id="f-strength"></div></div>
   <div class="fsect" id="f-formatS"><span class="lbl">Format</span><div class="fchips" id="f-format"></div></div>
-  <div class="acts"><button type="button" class="btn" id="f-reset">Zurücksetzen</button><button class="btn pri" id="f-done">Fertig</button></div>
+  <div class="acts"><button type="button" class="btn" id="f-reset">ZurÃ¼cksetzen</button><button class="btn pri" id="f-done">Fertig</button></div>
 </form></dialog>
 
 <datalist id="brands"></datalist>
-<datalist id="countries"><option>Kuba</option><option>Dominikanische Republik</option><option>Nicaragua</option><option>Honduras</option><option>Mexiko</option><option>Ecuador</option><option>Brasilien</option><option>Costa Rica</option><option>Kanaren</option><option>USA</option><option>Schweiz</option><option>Niederlande</option><option>Großbritannien</option><option>Deutschland</option></datalist>
+<datalist id="countries"><option>Kuba</option><option>Dominikanische Republik</option><option>Nicaragua</option><option>Honduras</option><option>Mexiko</option><option>Ecuador</option><option>Brasilien</option><option>Costa Rica</option><option>Kanaren</option><option>USA</option><option>Schweiz</option><option>Niederlande</option><option>GroÃŸbritannien</option><option>Deutschland</option></datalist>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=27"></script>
-<script src="app.js?v=27"></script>
+<script src="config.js?v=28"></script>
+<script src="app.js?v=28"></script>
 </body>
 </html>
