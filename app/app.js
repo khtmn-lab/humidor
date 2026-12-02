@@ -1,4 +1,4 @@
-﻿"use strict";
+"use strict";
 /* Versionsnummer: bei jeder VerÃ¶ffentlichung hier, in version.json und bei ?v= in index.html gleich hochzÃ¤hlen.
    Die App prÃ¼ft beim Ã–ffnen version.json und lÃ¤dt sich selbst neu, wenn es eine neuere Version gibt. */
 const APP_V=28;
