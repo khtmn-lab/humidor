@@ -575,3 +575,17 @@ dialog.detail{width:min(760px,calc(100vw - 20px))}
   .puff path{animation-duration:3.6s}
   .tab-ind{transition-duration:.5s}
 }
+
+/* Aussehen-Fenster */
+.lookbtn{display:flex;align-items:center;gap:12px;width:100%;padding:6px 12px 6px 6px;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--ink);cursor:pointer;font:inherit;text-align:left}
+.lookbtn:hover{border-color:var(--brass)}
+.lookbtn .preview{flex:1;border:none;height:40px;min-width:0}
+.lookcta{color:var(--brass);font-size:14px;white-space:nowrap}
+dialog.look{width:min(560px,calc(100vw - 20px))}
+.lookprev{height:96px;display:flex;align-items:center;justify-content:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:0 16px;margin-bottom:16px;position:sticky;top:0;z-index:2}
+.lookprev svg.cigsvg{max-height:72px}
+.posrow{display:flex;align-items:center;gap:10px}
+.posrow input[type=range]{flex:1;accent-color:var(--brass)}
+.b2opts{display:flex;flex-direction:column;gap:10px;padding:12px;border:1px solid var(--line);border-radius:10px}
+.b2opts[hidden]{display:none}
+.hint{color:var(--mute);font-weight:400;font-size:12px}
