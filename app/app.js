@@ -1,7 +1,7 @@
 "use strict";
 /* Versionsnummer: bei jeder Veröffentlichung hier, in version.json und bei ?v= in index.html gleich hochzählen.
    Die App prüft beim Öffnen version.json und lädt sich selbst neu, wenn es eine neuere Version gibt. */
-const APP_V=24;
+const APP_V=25;
 async function checkUpdate(){
   try{
     if(!location.protocol.startsWith("http"))return;
@@ -424,14 +424,36 @@ function openDetail(id){
 function setupDetail(){
   $("dDetail").addEventListener("click",e=>{
     if(e.target===$("dDetail")){$("dDetail").close();return}
-    const sc=e.target.closest("[data-act=editSmoke]");if(sc){$("dDetail").close();openSmoke(S.smokes.find(s=>s.id===sc.dataset.id));return}
+    const sc=e.target.closest("[data-act=editSmoke]");if(sc){openSmokeDetail(sc.dataset.id);return}
     const b=e.target.closest("[data-d]");if(!b)return;const c=S.cigars.find(x=>x.id===detailId);const a=b.dataset.d;
     if(a==="close")$("dDetail").close();
     else if(a==="edit"){$("dDetail").close();openCigar(c)}
     else if(a==="smoke"){$("dDetail").close();openSmoke(null,c.id)}
     else if(a==="bought"){$("dDetail").close();openCigar({...c,wish:false,qty:1,bought:today()},{title:"Gekauft: in den Humidor"})}
     else if(a==="rec")openRec(c);
+    else if(a==="smokeEdit"){const sm=S.smokes.find(x=>x.id===detailSmoke);$("dDetail").close();openSmoke(sm)}
+    else if(a==="toCigar"){const sm=S.smokes.find(x=>x.id===detailSmoke);if(sm&&sm.cigarId&&S.cigars.some(x=>x.id===sm.cigarId))openDetail(sm.cigarId)}
   });
+}
+/* ---------- Zusammenfassung einer Rauchnotiz ---------- */
+let detailSmoke=null;
+function openSmokeDetail(id){
+  const s=S.smokes.find(x=>x.id===id);if(!s)return;detailSmoke=id;detailId=s.cigarId||null;
+  const c=smokeCigar(s),name=(s.brand||"")+(s.line?" "+s.line:""),p=smokePrice(s);
+  const inHum=s.cigarId&&S.cigars.some(x=>x.id===s.cigarId);
+  const sc=s.scores||{};
+  const scoreRows=SCORES.filter(([k])=>sc[k]).map(([k,l])=>`<div class="hb"><span>${esc(l)}</span><div class="tr"><span style="width:${(sc[k]/5*100).toFixed(0)}%"></span></div><em>${fmtR(sc[k])}</em></div>`).join("");
+  const facts=[["Datum",fmtD(s.date)],["Format",s.format||c.format],["Maße",c.length&&c.ring?c.length+" mm × "+c.ring:""],["Herkunft",smokeCountry(s)],["Stärke",s.strength],["Deckblatt",c.wrapper],["Banderole",c.band],["Dauer",s.duration?s.duration+" Min.":""],["Schnitt",s.cut],["Preis",p?eur(p):""],["Getränk",s.drink]].filter(x=>x[1]);
+  const fl=s.flavors&&Object.keys(s.flavors).length;
+  $("detailBody").innerHTML=`
+    <div class="dhero"><div class="dcig">${cigarHTML(c,Math.max(170,c.length||0))}</div></div>
+    <div class="dhead"><div><h2>${esc(name)}</h2><p class="muted">Rauchnotiz · ${esc(fmtD(s.date))}</p></div>${s.rating?`<div class="total">${stars(s.rating)}<b>${fmt1(s.rating)}</b></div>`:""}</div>
+    <dl class="facts">${facts.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
+    ${scoreRows?`<h3 class="sect">Bewertung</h3><div class="dscores">${scoreRows}</div>`:""}
+    ${fl?`<h3 class="sect">Geschmacksprofil</h3>${radarSVG(s.flavors)}`:""}
+    ${s.notes?`<h3 class="sect">Notizen</h3><p class="dnotes">${esc(s.notes)}</p>`:""}
+    <div class="acts dacts"><div>${inHum?'<button type="button" class="btn" data-d="toCigar">Zur Zigarre</button>':""}</div><div><button type="button" class="btn" data-d="close">Schließen</button><button type="button" class="btn pri" data-d="smokeEdit">Bearbeiten</button></div></div>`;
+  if(!$("dDetail").open)$("dDetail").showModal();$("dDetail").scrollTop=0;requestAnimationFrame(()=>{$("dDetail").scrollTop=0});
 }
 /* ---------- Empfehlen ---------- */
 let recCigar=null;
@@ -903,7 +925,7 @@ function wireUi(){
     else if(a==="bought"){const c=S.cigars.find(x=>x.id===id);if(c)openCigar({...c,wish:false,qty:1,bought:today()},{title:"Gekauft: in den Humidor"})}
     else if(a==="editCigar")openDetail(id);
     else if(a==="smoke")openSmoke(null,id);
-    else if(a==="editSmoke")openSmoke(S.smokes.find(s=>s.id===id));
+    else if(a==="editSmoke")openSmokeDetail(id);
   };
   $("view").onclick=act;
   $("view").addEventListener("submit",async e=>{
