@@ -1,7 +1,7 @@
 "use strict";
 /* Versionsnummer: bei jeder Veröffentlichung hier, in version.json und bei ?v= in index.html gleich hochzählen.
    Die App prüft beim Öffnen version.json und lädt sich selbst neu, wenn es eine neuere Version gibt. */
-const APP_V=22;
+const APP_V=23;
 async function checkUpdate(){
   try{
     if(!location.protocol.startsWith("http"))return;
@@ -229,12 +229,36 @@ function fail(e){console.error(e);S.err="Speichern hat nicht geklappt"+(e&&e.mes
    Form (gerade, Torpedo, Belicoso, Perfecto), Deckblatt- und Banderolenfarbe. Kopf rechts, Fuß links. */
 function mix(a,b,t){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const A=p(a),B=p(b);return"#"+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,"0")).join("")}
 let svgN=0;
-// feine Blattadern auf dem Deckblatt
-function veins(L,D,col){
-  const lc=mix(col,"#ffffff",.35),f=n=>n.toFixed(2);let s="";
-  const xs=[.18,.42,.63,.86];
-  xs.forEach((p,i)=>{const x=L*p,dy=i%2?1:-1;s+=`<path d="M${f(x)} ${f(D*.05)} C${f(x+D*.5)} ${f(D*(.35+.08*dy))} ${f(x-D*.35)} ${f(D*(.62-.06*dy))} ${f(x+D*.25)} ${f(D*.98)}" fill="none" stroke="${lc}" stroke-opacity=".16" stroke-width=".35"/>`});
-  return s;
+/* Deckblatt-Struktur wie bei echten Zigarren, je Zigarre zufällig (aber stabil):
+   - feine Blattmaserung (Rauschen, längs gestreckt)
+   - Wickelnaht: das Deckblatt ist spiralförmig gewickelt, die Naht läuft schräg über den Körper
+   - Blattadern: wenige feine, leicht hellere Linien, schräg, mit kleinen Verzweigungen
+   - Farbflecken: weiche, leicht hellere/dunklere Stellen (Mottling)
+   Alles sehr zurückhaltend, damit die Unterschiede nur dezent sichtbar sind. */
+function hashStr(t){let h=2166136261;for(let i=0;i<t.length;i++)h=Math.imul(h^t.charCodeAt(i),16777619);return h>>>0}
+function rng(seed){let t=seed>>>0;return()=>{t+=0x6D2B79F5;let r=Math.imul(t^t>>>15,1|t);r^=r+Math.imul(r^r>>>7,61|r);return((r^r>>>14)>>>0)/4294967296}}
+function leafTexture(id,L,D,col,seed){
+  const r=rng(seed),f=n=>n.toFixed(2),light=mix(col,"#ffffff",.42),dark=mix(col,"#000000",.5);
+  const fx=(.09+r()*.06).toFixed(3),fy=(.42+r()*.3).toFixed(3);
+  let defs=`<filter id="${id}g" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="${fx} ${fy}" numOctaves="2" seed="${seed%997}"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 -.4"/></filter>`;
+  defs+=`<filter id="${id}m" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="${f(D*.22)}"/></filter>`;
+  let body=`<rect x="0" y="0" width="${f(L)}" height="${f(D)}" filter="url(#${id}g)" opacity=".3"/>`;
+  // Farbflecken
+  const nm=3+Math.floor(r()*4);
+  for(let i=0;i<nm;i++){const cx=L*(.05+r()*.9),cy=D*(.2+r()*.6),rx=L*(.04+r()*.09),ry=D*(.25+r()*.35);body+=`<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(rx)}" ry="${f(ry)}" fill="${r()<.5?light:dark}" opacity="${(.06+r()*.08).toFixed(2)}" filter="url(#${id}m)"/>`}
+  // Wickelnaht (schräg, 1–2 Stück)
+  const slope=D*(1.1+r()*.9),ns=1+Math.floor(r()*2);
+  for(let i=0;i<ns;i++){const x=L*(.15+r()*.55);body+=`<path d="M${f(x+slope)} 0 C${f(x+slope*.6)} ${f(D*.35)} ${f(x+slope*.35)} ${f(D*.7)} ${f(x)} ${f(D)}" fill="none" stroke="${dark}" stroke-opacity="${(.16+r()*.1).toFixed(2)}" stroke-width="${(.25+r()*.15).toFixed(2)}"/>`}
+  // Blattadern
+  const nv=2+Math.floor(r()*4);
+  for(let i=0;i<nv;i++){
+    const x0=L*(.03+r()*.9),y0=r()<.5?-.5:D+.5,dir=y0<0?1:-1,len=D*(.6+r()*.9),ang=(r()-.5)*1.1+(r()<.5?.55:-.55);
+    const x1=x0+Math.sin(ang)*len,y1=y0+dir*Math.cos(ang)*len*.9,cx=(x0+x1)/2+(r()-.5)*D*.6,cy=(y0+y1)/2;
+    const op=(.08+r()*.1).toFixed(2),sw=(.18+r()*.22).toFixed(2);
+    body+=`<path d="M${f(x0)} ${f(y0)} Q${f(cx)} ${f(cy)} ${f(x1)} ${f(y1)}" fill="none" stroke="${light}" stroke-opacity="${op}" stroke-width="${sw}" stroke-linecap="round"/>`;
+    if(r()<.6){const t=.3+r()*.4,bx=x0+(x1-x0)*t,by=y0+(y1-y0)*t,bl=len*(.2+r()*.25),ba=ang+(r()<.5?.7:-.7);body+=`<path d="M${f(bx)} ${f(by)} l${f(Math.sin(ba)*bl)} ${f(dir*Math.cos(ba)*bl)}" fill="none" stroke="${light}" stroke-opacity="${(op*.7).toFixed(2)}" stroke-width="${(sw*.7).toFixed(2)}" stroke-linecap="round"/>`}
+  }
+  return{defs,body};
 }
 // Banderole mit Zierlinien und Medaillon
 function bandDeco(bx,bw,D,band){
@@ -264,14 +288,15 @@ function cigarHTML(c,scale){
   const shape=c.shape||SHAPE_BY_FORMAT[c.format]||"parejo";
   const col=WCOL[c.wrapper]||"#8b5a33",band=BCOL[c.band]||BCOL.Gold;
   const id="cg"+(++svgN),w=Math.min(100,L/(scale||200)*100);
+  const tex=leafTexture(id,L,D,col,hashStr(String(c.id||"")+(c.brand||"")+(c.line||"")+(c.format||"")+(c.wrapper||"")));
   const path=cigarPath(shape,L,D);
   const bw=Math.min(14,Math.max(8,D*.7)),bx=L-Math.min(L*.28,D*(shape==="parejo"?2.1:3.1))-bw/2;
   return`<svg class="cigsvg" viewBox="-0.5 -0.5 ${(L+1).toFixed(1)} ${(D+1).toFixed(1)}" preserveAspectRatio="xMinYMid meet" style="width:${w.toFixed(1)}%" aria-hidden="true">
 <defs><linearGradient id="${id}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mix(col,"#ffffff",.28)}"/><stop offset=".4" stop-color="${col}"/><stop offset="1" stop-color="${mix(col,"#000000",.45)}"/></linearGradient>
 <linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mix(band,"#ffffff",.3)}"/><stop offset=".45" stop-color="${band}"/><stop offset="1" stop-color="${mix(band,"#000000",.4)}"/></linearGradient>
-<clipPath id="${id}c"><path d="${path}"/></clipPath><pattern id="${id}t" patternUnits="userSpaceOnUse" width="3.2" height="${D.toFixed(2)}" patternTransform="rotate(14)"><rect width="3.2" height="${D.toFixed(2)}" fill="none"/><line x1=".4" y1="0" x2=".4" y2="${D.toFixed(2)}" stroke="#000" stroke-opacity=".10" stroke-width=".35"/><line x1="2" y1="0" x2="2" y2="${D.toFixed(2)}" stroke="#fff" stroke-opacity=".05" stroke-width=".25"/></pattern></defs>
+<clipPath id="${id}c"><path d="${path}"/></clipPath>${tex.defs}</defs>
 <path d="${path}" fill="url(#${id}w)"/>
-<g clip-path="url(#${id}c)"><rect x="0" y="0" width="${L.toFixed(1)}" height="${D.toFixed(2)}" fill="url(#${id}t)"/>${veins(L,D,col)}<rect x="0" y="0" width="1.3" height="${D.toFixed(2)}" fill="${mix(col,"#000000",.35)}" opacity=".7"/>
+<g clip-path="url(#${id}c)">${tex.body}<rect x="0" y="0" width="1.3" height="${D.toFixed(2)}" fill="${mix(col,"#000000",.35)}" opacity=".7"/>
 <rect x="${bx.toFixed(2)}" y="0" width="${bw.toFixed(2)}" height="${D.toFixed(2)}" fill="url(#${id}b)"/>
 <rect x="${bx.toFixed(2)}" y="0" width="${bw.toFixed(2)}" height="${(D*.1).toFixed(2)}" fill="#000" opacity=".18"/><rect x="${bx.toFixed(2)}" y="${(D*.9).toFixed(2)}" width="${bw.toFixed(2)}" height="${(D*.1).toFixed(2)}" fill="#000" opacity=".18"/>${bandDeco(bx,bw,D,band)}</g>
 </svg>`;

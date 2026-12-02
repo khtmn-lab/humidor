@@ -534,3 +534,10 @@ dialog.detail{width:min(760px,calc(100vw - 20px))}
 }
 @media(max-width:560px){.dacts{flex-wrap:wrap}.dacts>div:last-child{flex:1;justify-content:flex-end}}
 @media(max-width:560px){.dacts>div{flex-wrap:wrap!important}.dacts>div:first-child:empty{display:none}}
+
+/* Startbildschirm: hauchdünner Rauchfaden aus der Asche */
+.sp-wisp{position:absolute;left:0;bottom:0;width:100%;height:160%;overflow:visible;pointer-events:none}
+.sp-wisp path{fill:none;stroke:color-mix(in srgb,var(--ink) 75%,transparent);stroke-width:.9;stroke-linecap:round;opacity:0;stroke-dasharray:170;stroke-dashoffset:170;animation:wisp 3.4s cubic-bezier(.4,0,.2,1) .35s infinite}
+.sp-wisp .w2{stroke-width:.6;animation-delay:1.9s}
+@keyframes wisp{0%{stroke-dashoffset:170;opacity:0;transform:translateY(0)}25%{opacity:.32}70%{opacity:.16}100%{stroke-dashoffset:0;opacity:0;transform:translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){.sp-wisp path{animation:none;opacity:.2;stroke-dashoffset:0}}
