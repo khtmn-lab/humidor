@@ -1,7 +1,7 @@
 "use strict";
 /* Versionsnummer: bei jeder Veröffentlichung hier, in version.json und bei ?v= in index.html gleich hochzählen.
    Die App prüft beim Öffnen version.json und lädt sich selbst neu, wenn es eine neuere Version gibt. */
-const APP_V=32;
+const APP_V=33;
 async function checkUpdate(){
   try{
     if(!location.protocol.startsWith("http"))return;
@@ -438,7 +438,7 @@ function openDetail(id){
   const r=ratingOf(id),ag=ageInfo(c),purl=c.photo&&S.photoUrls[c.photo];
   const fl=notes.filter(s=>s.flavors&&Object.keys(s.flavors).length);
   const avgF={};if(fl.length)FLAVORS.forEach(([k])=>{avgF[k]=fl.reduce((a,s)=>a+(s.flavors[k]||0),0)/fl.length});
-  const facts=[["Bestand",c.wish?"Wunschliste":(c.qty||0)+" Stück"],["Format",c.format],["Maße",c.length&&c.ring?c.length+" mm × "+c.ring:""],["Stärke",c.strength],["Deckblatt",c.wrapper],["Banderole",c.band],["Preis",c.price?eur(c.price):""],["Gekauft",c.bought?fmtD(c.bought)+(c.shop?" · "+c.shop:""):c.shop],["Reifung",ag?ag.txt.replace("seit","liegt seit")+(ag.target?(ag.ready?" · reif":" · noch "+ag.left+" Mon."):""):""]].filter(x=>x[1]);
+  const facts=[["Bestand",c.wish?"Wunschliste · "+(c.wantQty||1)+" gewünscht":(c.qty||0)+" Stück"],["Format",c.format],["Maße",c.length&&c.ring?c.length+" mm × "+c.ring:""],["Stärke",c.strength],["Deckblatt",c.wrapper],["Banderole",c.band],["Preis",c.price?eur(c.price):""],["Gekauft",c.bought?fmtD(c.bought)+(c.shop?" · "+c.shop:""):c.shop],["Reifung",ag?ag.txt.replace("seit","liegt seit")+(ag.target?(ag.ready?" · reif":" · noch "+ag.left+" Mon."):""):""]].filter(x=>x[1]);
   $("detailBody").innerHTML=`
     <div class="dhero">${purl?`<img class="dphoto" src="${esc(purl)}" alt="">`:""}<div class="dcig">${cigarHTML(c,Math.max(170,c.length||0))}</div></div>
     <div class="dhead"><div><h2>${esc(name)}</h2><p class="muted">${esc(c.country||"")}</p></div>${r?`<div class="total">${stars(r)}<b>${fmt1(r)}</b></div>`:""}</div>
@@ -447,7 +447,7 @@ function openDetail(id){
     ${fl.length?`<h3 class="sect">Geschmacksprofil</h3>${radarSVG(avgF)}`:""}
     ${notes.length?`<h3 class="sect">Rauchnotizen <small class="muted">(${notes.length})</small></h3>${smokeCardsHTML(notes)}`:""}
     ${friendRatingsHTML(c)}
-    <div class="acts dacts"><div>${S.friends.length?'<button type="button" class="btn" data-d="rec">Empfehlen</button>':""}${S.cigars.length>1?'<button type="button" class="btn" data-d="compare">Vergleichen</button>':""}</div><div><button type="button" class="btn" data-d="close">Schließen</button><button type="button" class="btn" data-d="edit">Bearbeiten</button>${c.wish?'<button type="button" class="btn pri" data-d="bought">Gekauft</button>':`<button type="button" class="btn pri" data-d="smoke" ${c.qty>0?"":"disabled"}>Geraucht</button>`}</div></div>`;
+    <div class="acts dacts"><div>${S.friends.length?'<button type="button" class="btn" data-d="rec">Empfehlen</button>':""}${S.cigars.length>1?'<button type="button" class="btn" data-d="compare">Vergleichen</button>':""}${c.wish?"":'<button type="button" class="btn" data-d="wish">Auf Wunschliste</button>'}</div><div><button type="button" class="btn" data-d="close">Schließen</button><button type="button" class="btn" data-d="edit">Bearbeiten</button>${c.wish?'<button type="button" class="btn pri" data-d="bought">Gekauft</button>':`<button type="button" class="btn pri" data-d="smoke" ${c.qty>0?"":"disabled"}>Geraucht</button>`}</div></div>`;
   if(!$("dDetail").open)$("dDetail").showModal();$("dDetail").scrollTop=0;requestAnimationFrame(()=>{$("dDetail").scrollTop=0});
 }
 function setupDetail(){
@@ -458,8 +458,10 @@ function setupDetail(){
     if(a==="close")$("dDetail").close();
     else if(a==="edit"){$("dDetail").close();openCigar(c)}
     else if(a==="smoke"){$("dDetail").close();lightUp(c,()=>openSmoke(null,c.id))}
-    else if(a==="bought"){$("dDetail").close();openCigar({...c,wish:false,qty:1,bought:today()},{title:"Gekauft: in den Humidor"})}
+    else if(a==="bought"){$("dDetail").close();openCigar({...c,wish:false,qty:c.wantQty||1,bought:today()},{title:"Gekauft: in den Humidor"})}
     else if(a==="rec")openRec(c);
+    else if(a==="wish"){$("dDetail").close();addToWish(c)}
+    else if(a==="smokeWish"){const sm=S.smokes.find(x=>x.id===detailSmoke);if(!sm)return;$("dDetail").close();addToWish({...smokeCigar(sm),brand:sm.brand,line:sm.line,strength:sm.strength,price:smokePrice(sm)||null,country:smokeCountry(sm)})}
     else if(a==="compare"){$("dDetail").close();openCompare(c.id)}
     else if(a==="smokeEdit"){const sm=S.smokes.find(x=>x.id===detailSmoke);$("dDetail").close();openSmoke(sm)}
     else if(a==="toCigar"){const sm=S.smokes.find(x=>x.id===detailSmoke);if(sm&&sm.cigarId&&S.cigars.some(x=>x.id===sm.cigarId))openDetail(sm.cigarId)}
@@ -473,6 +475,15 @@ function friendRatingsHTML(c){
   const rated=list.filter(s=>s.rating),avg=rated.length?rated.reduce((a,s)=>a+s.rating,0)/rated.length:0;
   return`<h3 class="sect">Bei Freunden${avg?` <small class="muted">Ø ${fmt1(avg)}</small>`:""}</h3><ul class="plist feed">`+list.map(s=>{const f=S.friends.find(x=>x.id===s.uid)||{name:"Freund"};const u=f.avatar&&S.photoUrls[f.avatar];
     return`<li><div class="person"><div class="pav">${u?`<img src="${esc(u)}" alt="">`:esc(initials(f.name||f.tag)||"?")}</div><div class="pname"><b>${esc(f.name||"@"+f.tag)}</b><small>${esc([fmtD(s.date),s.format].filter(Boolean).join(" · "))}</small>${s.notes?`<small class="fnote">„${esc(s.notes.length>140?s.notes.slice(0,140)+"…":s.notes)}“</small>`:""}</div><div class="frate">${s.rating?stars(s.rating)+` <small>${fmt1(s.rating)}</small>`:""}</div></div></li>`}).join("")+`</ul>`;
+}
+/* ---------- Auf die Wunschliste: Kopie mit Aussehen und Daten; gibt es den Wunsch schon, wird er geöffnet ---------- */
+function addToWish(c){
+  const k=x=>norm(x.brand)+"|"+norm(x.line)+"|"+norm(x.format);
+  const ex=S.cigars.find(x=>x.wish&&k(x)===k(c));
+  if(ex){openCigar(ex,{title:"Schon auf der Wunschliste"});return}
+  const keep=["brand","line","format","shape","length","ring","wrapper","band","bandAccent","band2","band2Plain","band2Color","bandPos","band2Pos","bandText","band2Text","country","strength","price","shop"];
+  const v={wish:true,qty:0,wantQty:1};keep.forEach(x=>{if(c[x]!=null&&c[x]!=="")v[x]=c[x]});
+  openCigar(v,{wish:true,title:"Auf die Wunschliste"});
 }
 /* ---------- Zwei Zigarren vergleichen ---------- */
 let cmpA=null,cmpB=null;
@@ -542,7 +553,7 @@ function openSmokeDetail(id){
     ${scoreRows?`<h3 class="sect">Bewertung</h3><div class="dscores">${scoreRows}</div>`:""}
     ${fl?`<h3 class="sect">Geschmacksprofil</h3>${radarSVG(s.flavors)}`:""}
     ${s.notes?`<h3 class="sect">Notizen</h3><p class="dnotes">${esc(s.notes)}</p>`:""}
-    <div class="acts dacts"><div>${inHum?'<button type="button" class="btn" data-d="toCigar">Zur Zigarre</button>':""}</div><div><button type="button" class="btn" data-d="close">Schließen</button><button type="button" class="btn pri" data-d="smokeEdit">Bearbeiten</button></div></div>`;
+    <div class="acts dacts"><div>${inHum?'<button type="button" class="btn" data-d="toCigar">Zur Zigarre</button>':""}<button type="button" class="btn" data-d="smokeWish">Auf Wunschliste</button></div><div><button type="button" class="btn" data-d="close">Schließen</button><button type="button" class="btn pri" data-d="smokeEdit">Bearbeiten</button></div></div>`;
   if(!$("dDetail").open)$("dDetail").showModal();$("dDetail").scrollTop=0;requestAnimationFrame(()=>{$("dDetail").scrollTop=0});
 }
 /* ---------- Empfehlen ---------- */
@@ -598,7 +609,7 @@ function cardsHTML(list,ro,wish){
     const ag=!wish&&!ro?ageInfo(c):null;
     const sub=[c.country,ag?ag.txt:""].filter(Boolean).join(" · ");
     return`<article class="ccard ${ro?"ro":""}" ${ro?"":`tabindex="0" data-act="editCigar" data-id="${esc(c.id)}"`}>
-      <div class="ctop">${purl?`<img class="cthumb" src="${esc(purl)}" alt="" loading="lazy">`:""}<div class="cname"><b title="${esc(name)}">${esc(name)}</b><small>${esc(sub)||"&nbsp;"}</small></div>${wish?`<div class="qty wq">${c.price?esc(eur(c.price)):"–"}</div>`:`<div class="qty">${c.qty||0}<small>${ag&&ag.ready?`<span class="ripe">reif</span>`:"&nbsp;"}</small></div>`}</div>
+      <div class="ctop">${purl?`<img class="cthumb" src="${esc(purl)}" alt="" loading="lazy">`:""}<div class="cname"><b title="${esc(name)}">${esc(name)}</b><small>${esc(sub)||"&nbsp;"}</small></div>${wish?`<div class="qty wq">${c.wantQty||1}×<small>${c.price?esc(eur(c.price)):"&nbsp;"}</small></div>`:`<div class="qty">${c.qty||0}<small>${ag&&ag.ready?`<span class="ripe">reif</span>`:"&nbsp;"}</small></div>`}</div>
       <div class="tray">${cigarHTML(c,maxL)}</div>
       <div class="cfoot"><div class="cmeta"><div class="dim">${esc(dims)||"&nbsp;"}</div><div class="rate">${c._r?stars(c._r):"&nbsp;"}</div></div>${ro?"":wish?`<button class="btn sm pri" data-act="bought" data-id="${esc(c.id)}">Gekauft</button>`:`<button class="btn sm" data-act="smoke" data-id="${esc(c.id)}" ${c.qty>0?"":"disabled"}>Geraucht</button>`}</div>
     </article>`}).join("")+`</div>`;
@@ -860,9 +871,9 @@ let cigarWish=false;
 function openCigar(c,opt){
   opt=opt||{};cigarWish=!!(opt.wish||(c&&c.wish));
   editC=c&&c.id?c:null;$("dCigarH").textContent=opt.title||(cigarWish?(editC?"Wunsch bearbeiten":"Wunsch hinzufügen"):(editC?"Zigarre bearbeiten":"Zigarre hinzufügen"));$("c-del").hidden=!editC;
-  ["c-qtyL","c-boughtL","c-ageL"].forEach(id=>$(id).hidden=cigarWish);
+  ["c-qtyL","c-boughtL","c-ageL"].forEach(id=>$(id).hidden=cigarWish);$("c-wantL").hidden=!cigarWish;
   const v=c||(cigarWish?{qty:0}:{qty:1,bought:today()});
-  $("c-age").value=v.ageMonths??"";
+  $("c-age").value=v.ageMonths??"";$("c-want").value=v.wantQty||1;
   ["brand","line","format","shape","country","length","ring","strength","qty","price","bought","shop","notes"].forEach(k=>$("c-"+k).value=v[k]??"");
   setSwatch("c-wrapperSw","c-wrapper",v.wrapper||"");setSwatch("c-bandSw","c-band",v.band||"");setSwatch("c-accSw","c-bandAccent",v.bandAccent||"");$("c-band2").checked=!!v.band2;setLook("c",v);closeBrandCombo();
   photoFile=null;photoRemoved=false;$("c-photoFile").value="";
@@ -975,7 +986,7 @@ function wireUi(){
 
   $("fCigar").onsubmit=async e=>{
     e.preventDefault();
-    const d={brand:$("c-brand").value.trim(),line:$("c-line").value.trim(),format:$("c-format").value,shape:$("c-shape").value,country:$("c-country").value.trim(),length:num($("c-length").value),ring:num($("c-ring").value),wrapper:$("c-wrapper").value,band:$("c-band").value,bandAccent:$("c-bandAccent").value,band2:$("c-band2").checked,...lookSave("c"),strength:$("c-strength").value,qty:cigarWish?0:Math.max(0,Math.round(num($("c-qty").value)||0)),price:num($("c-price").value),bought:cigarWish?"":$("c-bought").value,ageMonths:cigarWish?null:num($("c-age").value),wish:cigarWish,shop:$("c-shop").value.trim(),notes:$("c-notes").value.trim(),createdAt:editC?.createdAt||Date.now(),updatedAt:Date.now()};
+    const d={brand:$("c-brand").value.trim(),line:$("c-line").value.trim(),format:$("c-format").value,shape:$("c-shape").value,country:$("c-country").value.trim(),length:num($("c-length").value),ring:num($("c-ring").value),wrapper:$("c-wrapper").value,band:$("c-band").value,bandAccent:$("c-bandAccent").value,band2:$("c-band2").checked,...lookSave("c"),strength:$("c-strength").value,wantQty:cigarWish?Math.max(1,Math.round(num($("c-want").value)||1)):null,qty:cigarWish?0:Math.max(0,Math.round(num($("c-qty").value)||0)),price:num($("c-price").value),bought:cigarWish?"":$("c-bought").value,ageMonths:cigarWish?null:num($("c-age").value),wish:cigarWish,shop:$("c-shop").value.trim(),notes:$("c-notes").value.trim(),createdAt:editC?.createdAt||Date.now(),updatedAt:Date.now()};
     const oldPhoto=editC?.photo||null;d.photo=oldPhoto;
     const file=photoFile,removed=photoRemoved;
     $("dCigar").close();
@@ -1044,7 +1055,7 @@ function wireUi(){
     if(b.tagName==="ARTICLE"&&e.target.closest("button"))return;
     const a=b.dataset.act,id=b.dataset.id;
     if(a==="addCigar")openCigar();else if(a==="addSmoke")openSmoke();else if(a==="addWish")openCigar(null,{wish:true});
-    else if(a==="bought"){const c=S.cigars.find(x=>x.id===id);if(c)openCigar({...c,wish:false,qty:1,bought:today()},{title:"Gekauft: in den Humidor"})}
+    else if(a==="bought"){const c=S.cigars.find(x=>x.id===id);if(c)openCigar({...c,wish:false,qty:c.wantQty||1,bought:today()},{title:"Gekauft: in den Humidor"})}
     else if(a==="editCigar")openDetail(id);
     else if(a==="smoke")lightUp(S.cigars.find(x=>x.id===id),()=>openSmoke(null,id));
     else if(a==="editSmoke")openSmokeDetail(id);
