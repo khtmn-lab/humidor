@@ -1,7 +1,7 @@
 "use strict";
 /* Versionsnummer: bei jeder Veröffentlichung hier, in version.json und bei ?v= in index.html gleich hochzählen.
    Die App prüft beim Öffnen version.json und lädt sich selbst neu, wenn es eine neuere Version gibt. */
-const APP_V=13;
+const APP_V=14;
 async function checkUpdate(){
   try{
     if(!location.protocol.startsWith("http"))return;
@@ -28,7 +28,7 @@ const SHAPE_BY_FORMAT={Torpedo:"torpedo",Belicoso:"belicoso",Perfecto:"perfecto"
 const BRANDS=[["AJ Fernandez","Nicaragua"],["Aganorsa Leaf","Nicaragua"],["Alec Bradley","Honduras"],["Arturo Fuente","Dominikanische Republik"],["Ashton","Dominikanische Republik"],["Balmoral","Dominikanische Republik"],["Bolívar","Kuba"],["Camacho","Honduras"],["CAO","Nicaragua"],["Cohiba","Kuba"],["Cuaba","Kuba"],["Davidoff","Dominikanische Republik"],["Diamond Crown","Dominikanische Republik"],["Diplomáticos","Kuba"],["Don Tomás","Honduras"],["Drew Estate","Nicaragua"],["Dunhill","Dominikanische Republik"],["E.P. Carrillo","Dominikanische Republik"],["El Rey del Mundo","Kuba"],["Flor de Copán","Honduras"],["Fonseca","Kuba"],["Gurkha","Dominikanische Republik"],["H. Upmann","Kuba"],["Hoyo de Monterrey","Kuba"],["Joya de Nicaragua","Nicaragua"],["José L. Piedra","Kuba"],["Juan López","Kuba"],["La Aroma de Cuba","Nicaragua"],["La Flor Dominicana","Dominikanische Republik"],["La Gloria Cubana","Kuba"],["Macanudo","Dominikanische Republik"],["Montecristo","Kuba"],["My Father","Nicaragua"],["Oliva","Nicaragua"],["Padrón","Nicaragua"],["Partagás","Kuba"],["Perdomo","Nicaragua"],["Plasencia","Nicaragua"],["Por Larrañaga","Kuba"],["Punch","Kuba"],["Quai d'Orsay","Kuba"],["Quintero","Kuba"],["Rafael González","Kuba"],["Ramón Allones","Kuba"],["Rocky Patel","Honduras"],["Romeo y Julieta","Kuba"],["Saint Luis Rey","Kuba"],["San Cristóbal de la Habana","Kuba"],["Sancho Panza","Kuba"],["Tatuaje","Nicaragua"],["Trinidad","Kuba"],["Vegas Robaina","Kuba"],["Vegueros","Kuba"],["Villiger","Deutschland"],["Zino","Dominikanische Republik"]];
 
 const S={cigars:[],smokes:[],tab:"humidor",q:"",sort:"brand",filter:{},loaded:false,err:null,user:null,photoUrls:{}};
-let sb=null,editC=null,editS=null,rating=0,photoFile=null,photoRemoved=false;
+let sb=null,editC=null,editS=null,photoFile=null,photoRemoved=false;
 
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -343,11 +343,11 @@ function renderLog(){
   if(!list.length)return`<div class="empty">Keine Treffer.</div>`;
   return`<div class="cards">`+list.map(s=>{
     const name=(s.brand||"")+(s.line?" "+s.line:"");
-    const meta=[s.format,s.duration?s.duration+" Min.":"",s.drink?"mit "+s.drink:"",s.place,s.draw?"Zug: "+s.draw:""].filter(Boolean).join(" · ");
+    const meta=[s.format,s.duration?s.duration+" Min.":"",s.cut,s.drink?"mit "+s.drink:""].filter(Boolean).join(" · ");
     const fl=s.flavors&&Object.keys(s.flavors).length;
     return`<article class="ccard lcard ${fl?"hasw":""}" tabindex="0" data-act="editSmoke" data-id="${esc(s.id)}">
       <div class="ctop"><div class="cname"><b title="${esc(name)}">${esc(name)}</b><small>${esc(fmtD(s.date))}</small></div>${fl?`<div class="lwheel">${radarSVG(s.flavors,{labels:false})}</div>`:""}</div>
-      <div class="rate">${s.rating?stars(s.rating)+` <small>${fmtR(s.rating)}</small>`:"&nbsp;"}</div>
+      <div class="rate">${s.rating?stars(s.rating)+` <small>${fmt1(s.rating)}</small>`:"&nbsp;"}</div>
       <div class="dim">${esc(meta)||"&nbsp;"}</div>
       <p class="lnotes">${esc(s.notes||"")}</p>
     </article>`}).join("")+`</div>`;
@@ -473,14 +473,26 @@ function fillSelects(){
   const fo=FORMATS.map(f=>`<option value="${esc(f[0])}">${esc(f[0])}${f[1]?` (${f[1]} × ${f[2]})`:""}</option>`).join("");
   $("c-format").innerHTML='<option value="">–</option>'+fo;$("s-format").innerHTML='<option value="">–</option>'+fo;
   buildSwatches("c-wrapperSw","c-wrapper",WRAPPERS);buildSwatches("c-bandSw","c-band",BANDS);
-  $("s-stars").innerHTML=[1,2,3,4,5].map(i=>`<button type="button" class="star" data-r="${i}" tabindex="-1" aria-hidden="true">★</button>`).join("")+`<span class="rateval" id="s-rateval"></span>`;
-  $("s-stars").tabIndex=0;
+  $("s-scores").innerHTML=SCORES.map(([k,l])=>`<div class="srow"><span class="slab">${esc(l)}</span><div class="stars" data-k="${k}" tabindex="0" role="slider" aria-label="${esc(l)}" aria-valuemin="0" aria-valuemax="5">${[1,2,3,4,5].map(i=>`<button type="button" class="star" data-r="${i}" tabindex="-1" aria-hidden="true">★</button>`).join("")}</div><span class="sval" data-v="${k}"></span></div>`).join("");
 }
-function setRating(r){
-  rating=Math.max(0,Math.min(5,Math.round(r*2)/2));
-  $("s-stars").querySelectorAll(".star").forEach(b=>{const i=+b.dataset.r;b.classList.toggle("on",rating>=i);b.classList.toggle("half",rating===i-.5)});
-  $("s-rateval").textContent=rating?fmtR(rating)+" / 5":"keine";
-  $("s-stars").setAttribute("aria-valuenow",rating);$("s-stars").setAttribute("aria-valuetext",rating?fmtR(rating)+" von 5 Sternen":"keine Bewertung");
+/* Bewertung: sechs Einzelwertungen (0–5, halbe Sterne); Gesamtwertung = Durchschnitt der vergebenen */
+const SCORES=[["look","Aussehen"],["aroma","Aroma"],["draw","Zug"],["taste","Geschmack"],["burn","Abbrand"],["band","Banderole"]];
+let scores={},legacyRating=0;
+const totalOf=sc=>{const v=Object.values(sc||{}).filter(x=>x>0);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length*10)/10:0};
+const fmt1=r=>Number(r).toFixed(1).replace(".",",");
+function setScore(k,r){
+  r=Math.max(0,Math.min(5,Math.round(r*2)/2));
+  if(r)scores[k]=r;else delete scores[k];
+  drawScores();
+}
+function drawScores(){
+  $("s-scores").querySelectorAll(".stars").forEach(g=>{const r=scores[g.dataset.k]||0;
+    g.querySelectorAll(".star").forEach(b=>{const i=+b.dataset.r;b.classList.toggle("on",r>=i);b.classList.toggle("half",r===i-.5)});
+    g.setAttribute("aria-valuenow",r);g.setAttribute("aria-valuetext",r?fmtR(r)+" von 5":"keine");
+    $("s-scores").querySelector(`[data-v="${g.dataset.k}"]`).textContent=r?fmtR(r):"–";
+  });
+  const t=Object.keys(scores).length?totalOf(scores):legacyRating;
+  $("s-total").innerHTML=t?`${stars(t)}<b>${fmt1(t)}</b>`:`<span class="muted">–</span>`;
 }
 /* Geschmacks-Rad im Formular */
 let flav={};
@@ -531,10 +543,10 @@ function brandOptions(){
   own.forEach(b=>{if(!known.has(norm(b)))known.set(norm(b),[b,""])});
   return[...known.values()].sort((a,b)=>a[0].localeCompare(b[0],"de"));
 }
-function setupBrandCombo(){
-  const inp=$("c-brand"),list=$("c-brandList");let items=[],active=-1;
+function setupBrandCombo(inputId,listId,countryId){
+  const inp=$(inputId),list=$(listId);let items=[],active=-1;
   const close=()=>{list.hidden=true;inp.setAttribute("aria-expanded","false");active=-1};
-  const pick=i=>{const it=items[i];if(!it)return;inp.value=it[0];if(it[1]&&!$("c-country").value)$("c-country").value=it[1];close()};
+  const pick=i=>{const it=items[i];if(!it)return;inp.value=it[0];if(countryId&&it[1]&&!$(countryId).value)$(countryId).value=it[1];close()};
   const show=()=>{
     const q=norm(inp.value.trim());
     const all=brandOptions();
@@ -558,16 +570,16 @@ function setupBrandCombo(){
   inp.addEventListener("blur",()=>setTimeout(close,120));
   return close;
 }
-let closeBrandCombo=()=>{};
+let closeBrandCombo=()=>{},closeSmokeCombo=()=>{};
 function openSmoke(s,cigarId){
   editS=s||null;$("dSmokeH").textContent=s?"Rauchnotiz bearbeiten":"Rauchnotiz";$("s-del").hidden=!s;
   const opts=S.cigars.filter(c=>(c.qty||0)>0||(s&&c.id===s.cigarId)).sort((a,b)=>((a.brand||"")+(a.line||"")).localeCompare((b.brand||"")+(b.line||""),"de")).map(c=>`<option value="${esc(c.id)}">${esc(c.brand+(c.line?" "+c.line:"")+(c.format?" · "+c.format:""))} (${c.qty||0}×)</option>`).join("");
   $("s-cigar").innerHTML=`<option value="">Nicht aus dem Humidor</option>`+opts;
   const v=s||{date:today(),cigarId:cigarId||""};
-  ["brand","line","format","date","drink","place","draw","notes"].forEach(k=>$("s-"+k).value=v[k]??"");$("s-dur").value=v.duration??"";
+  ["brand","line","format","date","cut","notes"].forEach(k=>$("s-"+k).value=v[k]??"");$("s-dur").value=v.duration??"";closeSmokeCombo();
   $("s-cigar").value=v.cigarId||"";if(!s&&cigarId)fromCigar();
   $("s-take").checked=!s;$("s-takeL").hidden=!!s||!$("s-cigar").value;
-  setRating(v.rating||0);flav={...(v.flavors||{})};drawFlavor();$("dSmoke").showModal();
+  scores={...(v.scores||{})};legacyRating=v.scores?0:(v.rating||0);drawScores();flav={...(v.flavors||{})};drawFlavor();$("dSmoke").showModal();
 }
 function fromCigar(){const c=S.cigars.find(x=>x.id===$("s-cigar").value);if(c){$("s-brand").value=c.brand||"";$("s-line").value=c.line||"";$("s-format").value=c.format||""}$("s-takeL").hidden=!!editS||!c}
 function confirmBtn(b,go){
@@ -580,11 +592,12 @@ function wireUi(){
   $("c-format").onchange=()=>{const f=FORMATS.find(x=>x[0]===$("c-format").value);if(f&&f[1]){$("c-length").value=f[1];$("c-ring").value=f[2]}prevCigar()};
   ["c-length","c-ring"].forEach(id=>$(id).addEventListener("input",prevCigar));
   $("c-shape").addEventListener("change",prevCigar);
-  closeBrandCombo=setupBrandCombo();
+  closeBrandCombo=setupBrandCombo("c-brand","c-brandList","c-country");
   $("s-cigar").onchange=fromCigar;
   // Klick auf linke Sternhälfte = halber Stern, rechte = ganzer; nochmal derselbe Wert = keine Bewertung
-  $("s-stars").onclick=e=>{const b=e.target.closest(".star");if(!b)return;const r=b.getBoundingClientRect();const v=+b.dataset.r-(e.clientX-r.left<r.width/2?.5:0);setRating(v===rating?0:v)};
-  $("s-stars").onkeydown=e=>{if(e.key==="ArrowRight"||e.key==="ArrowUp"){e.preventDefault();setRating(rating+.5)}else if(e.key==="ArrowLeft"||e.key==="ArrowDown"){e.preventDefault();setRating(rating-.5)}};
+  $("s-scores").onclick=e=>{const b=e.target.closest(".star");if(!b)return;const g=b.closest(".stars");const r=b.getBoundingClientRect();const v=+b.dataset.r-(e.clientX-r.left<r.width/2?.5:0);setScore(g.dataset.k,v===(scores[g.dataset.k]||0)?0:v)};
+  $("s-scores").onkeydown=e=>{const g=e.target.closest(".stars");if(!g)return;const k=g.dataset.k,c=scores[k]||0;if(e.key==="ArrowRight"||e.key==="ArrowUp"){e.preventDefault();setScore(k,c+.5)}else if(e.key==="ArrowLeft"||e.key==="ArrowDown"){e.preventDefault();setScore(k,c-.5)}};
+  closeSmokeCombo=setupBrandCombo("s-brand","s-brandList",null);
   setupFlavor();
   document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
 
@@ -612,7 +625,11 @@ function wireUi(){
   $("fSmoke").onsubmit=async e=>{
     e.preventDefault();
     const cid=$("s-cigar").value;
-    const d={cigarId:cid||null,brand:$("s-brand").value.trim(),line:$("s-line").value.trim(),format:$("s-format").value,date:$("s-date").value,rating:rating||null,duration:num($("s-dur").value),drink:$("s-drink").value.trim(),place:$("s-place").value.trim(),draw:$("s-draw").value,notes:$("s-notes").value.trim(),flavors:Object.keys(flav).length?{...flav}:null,createdAt:editS?.createdAt||Date.now(),updatedAt:Date.now()};
+    const hasScores=Object.keys(scores).length>0;
+    const d={...(editS||{}),cigarId:cid||null,brand:$("s-brand").value.trim(),line:$("s-line").value.trim(),format:$("s-format").value,date:$("s-date").value,
+      scores:hasScores?{...scores}:null,rating:hasScores?totalOf(scores):(legacyRating||null),
+      duration:num($("s-dur").value),cut:$("s-cut").value,notes:$("s-notes").value.trim(),flavors:Object.keys(flav).length?{...flav}:null,
+      createdAt:editS?.createdAt||Date.now(),updatedAt:Date.now()};delete d.id;
     const take=!editS&&cid&&$("s-take").checked;$("dSmoke").close();
     try{
       await DB.save("smokes",editS?.id,d);
