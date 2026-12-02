@@ -1,7 +1,7 @@
 "use strict";
 /* Versionsnummer: bei jeder Veröffentlichung hier, in version.json und bei ?v= in index.html gleich hochzählen.
    Die App prüft beim Öffnen version.json und lädt sich selbst neu, wenn es eine neuere Version gibt. */
-const APP_V=14;
+const APP_V=15;
 async function checkUpdate(){
   try{
     if(!location.protocol.startsWith("http"))return;
@@ -24,8 +24,8 @@ const WCOL=Object.fromEntries(WRAPPERS.map(w=>[w[0],w[1]]));
 const BANDS=[["Gold","#c9a24a"],["Rot","#a3242a"],["Weiß","#ece6d8"],["Schwarz","#1f1c1a"],["Grün","#2f6b4f"],["Blau","#26426f"],["Silber","#b9bcc0"],["Braun","#6b4426"]];
 const BCOL=Object.fromEntries(BANDS);
 const SHAPE_BY_FORMAT={Torpedo:"torpedo",Belicoso:"belicoso",Perfecto:"perfecto"};
-// Bekannte Marken: [Name, Herkunft]
-const BRANDS=[["AJ Fernandez","Nicaragua"],["Aganorsa Leaf","Nicaragua"],["Alec Bradley","Honduras"],["Arturo Fuente","Dominikanische Republik"],["Ashton","Dominikanische Republik"],["Balmoral","Dominikanische Republik"],["Bolívar","Kuba"],["Camacho","Honduras"],["CAO","Nicaragua"],["Cohiba","Kuba"],["Cuaba","Kuba"],["Davidoff","Dominikanische Republik"],["Diamond Crown","Dominikanische Republik"],["Diplomáticos","Kuba"],["Don Tomás","Honduras"],["Drew Estate","Nicaragua"],["Dunhill","Dominikanische Republik"],["E.P. Carrillo","Dominikanische Republik"],["El Rey del Mundo","Kuba"],["Flor de Copán","Honduras"],["Fonseca","Kuba"],["Gurkha","Dominikanische Republik"],["H. Upmann","Kuba"],["Hoyo de Monterrey","Kuba"],["Joya de Nicaragua","Nicaragua"],["José L. Piedra","Kuba"],["Juan López","Kuba"],["La Aroma de Cuba","Nicaragua"],["La Flor Dominicana","Dominikanische Republik"],["La Gloria Cubana","Kuba"],["Macanudo","Dominikanische Republik"],["Montecristo","Kuba"],["My Father","Nicaragua"],["Oliva","Nicaragua"],["Padrón","Nicaragua"],["Partagás","Kuba"],["Perdomo","Nicaragua"],["Plasencia","Nicaragua"],["Por Larrañaga","Kuba"],["Punch","Kuba"],["Quai d'Orsay","Kuba"],["Quintero","Kuba"],["Rafael González","Kuba"],["Ramón Allones","Kuba"],["Rocky Patel","Honduras"],["Romeo y Julieta","Kuba"],["Saint Luis Rey","Kuba"],["San Cristóbal de la Habana","Kuba"],["Sancho Panza","Kuba"],["Tatuaje","Nicaragua"],["Trinidad","Kuba"],["Vegas Robaina","Kuba"],["Vegueros","Kuba"],["Villiger","Deutschland"],["Zino","Dominikanische Republik"]];
+// Bekannte Marken: [Name, Land des Hauptsitzes]
+const BRANDS=[["AJ Fernandez","Nicaragua"],["Aganorsa Leaf","Nicaragua"],["Alec Bradley","USA"],["Arturo Fuente","USA"],["Ashton","USA"],["Balmoral","Niederlande"],["Bolívar","Kuba"],["Camacho","Honduras"],["CAO","USA"],["Cohiba","Kuba"],["Cuaba","Kuba"],["Davidoff","Schweiz"],["Diamond Crown","USA"],["Diplomáticos","Kuba"],["Don Tomás","Honduras"],["Drew Estate","USA"],["Dunhill","Großbritannien"],["E.P. Carrillo","USA"],["El Rey del Mundo","Kuba"],["Flor de Copán","Honduras"],["Fonseca","Kuba"],["Gurkha","USA"],["H. Upmann","Kuba"],["Hoyo de Monterrey","Kuba"],["Joya de Nicaragua","Nicaragua"],["José L. Piedra","Kuba"],["Juan López","Kuba"],["La Aroma de Cuba","USA"],["La Flor Dominicana","Dominikanische Republik"],["La Gloria Cubana","Kuba"],["Macanudo","USA"],["Montecristo","Kuba"],["My Father","Nicaragua"],["Oliva","Nicaragua"],["Padrón","USA"],["Partagás","Kuba"],["Perdomo","USA"],["Plasencia","Nicaragua"],["Por Larrañaga","Kuba"],["Punch","Kuba"],["Quai d'Orsay","Kuba"],["Quintero","Kuba"],["Rafael González","Kuba"],["Ramón Allones","Kuba"],["Rocky Patel","USA"],["Romeo y Julieta","Kuba"],["Saint Luis Rey","Kuba"],["San Cristóbal de la Habana","Kuba"],["Sancho Panza","Kuba"],["Tatuaje","USA"],["Trinidad","Kuba"],["Vegas Robaina","Kuba"],["Vegueros","Kuba"],["Villiger","Schweiz"],["Zino","Schweiz"]];
 
 const S={cigars:[],smokes:[],tab:"humidor",q:"",sort:"brand",filter:{},loaded:false,err:null,user:null,photoUrls:{}};
 let sb=null,editC=null,editS=null,photoFile=null,photoRemoved=false;
@@ -402,7 +402,7 @@ function render(){
 
 /* ---------- Weltkarte (Statistik) ----------
    Länder werden nach Bestand eingefärbt. Herkunft (Freitext) -> ISO-Ländercode der Karte. */
-const COUNTRY_ISO={"kuba":"192","cuba":"192","dominikanische republik":"214","dom. rep.":"214","dom rep":"214","domrep":"214","dominican republic":"214","nicaragua":"558","honduras":"340","mexiko":"484","mexico":"484","ecuador":"218","brasilien":"076","brazil":"076","costa rica":"188","kanaren":"724","kanarische inseln":"724","spanien":"724","deutschland":"276","usa":"840","vereinigte staaten":"840","panama":"591","peru":"604","indonesien":"360","philippinen":"608","kamerun":"120","jamaika":"388","puerto rico":"630","schweiz":"756","italien":"380","niederlande":"528","kolumbien":"170","guatemala":"320","dänemark":"208","belgien":"056","el salvador":"222","venezuela":"862","argentinien":"032","china":"156","indien":"356","japan":"392"};
+const COUNTRY_ISO={"kuba":"192","cuba":"192","dominikanische republik":"214","dom. rep.":"214","dom rep":"214","domrep":"214","dominican republic":"214","nicaragua":"558","honduras":"340","mexiko":"484","mexico":"484","ecuador":"218","brasilien":"076","brazil":"076","costa rica":"188","kanaren":"724","kanarische inseln":"724","spanien":"724","deutschland":"276","usa":"840","vereinigte staaten":"840","panama":"591","peru":"604","indonesien":"360","philippinen":"608","kamerun":"120","jamaika":"388","puerto rico":"630","schweiz":"756","großbritannien":"826","grossbritannien":"826","england":"826","vereinigtes königreich":"826","uk":"826","italien":"380","niederlande":"528","kolumbien":"170","guatemala":"320","dänemark":"208","belgien":"056","el salvador":"222","venezuela":"862","argentinien":"032","china":"156","indien":"356","japan":"392"};
 const MAP_LIBS=["https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js","https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"];
 const MAP_DATA="https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json";
 let WORLD=null,mapLoading=null,mapView="world";
@@ -472,7 +472,7 @@ async function drawMap(){
 function fillSelects(){
   const fo=FORMATS.map(f=>`<option value="${esc(f[0])}">${esc(f[0])}${f[1]?` (${f[1]} × ${f[2]})`:""}</option>`).join("");
   $("c-format").innerHTML='<option value="">–</option>'+fo;$("s-format").innerHTML='<option value="">–</option>'+fo;
-  buildSwatches("c-wrapperSw","c-wrapper",WRAPPERS);buildSwatches("c-bandSw","c-band",BANDS);
+  buildSwatches("c-wrapperSw","c-wrapper",WRAPPERS);buildSwatches("c-bandSw","c-band",BANDS);buildSwatches("s-wrapperSw","s-wrapper",WRAPPERS,prevSmoke);buildSwatches("s-bandSw","s-band",BANDS,prevSmoke);
   $("s-scores").innerHTML=SCORES.map(([k,l])=>`<div class="srow"><span class="slab">${esc(l)}</span><div class="stars" data-k="${k}" tabindex="0" role="slider" aria-label="${esc(l)}" aria-valuemin="0" aria-valuemax="5">${[1,2,3,4,5].map(i=>`<button type="button" class="star" data-r="${i}" tabindex="-1" aria-hidden="true">★</button>`).join("")}</div><span class="sval" data-v="${k}"></span></div>`).join("");
 }
 /* Bewertung: sechs Einzelwertungen (0–5, halbe Sterne); Gesamtwertung = Durchschnitt der vergebenen */
@@ -526,12 +526,15 @@ function showPhotoPreview(src){
   $("c-photoDel").hidden=!src;
   $("c-photoPick").firstChild.textContent=src?"Foto ändern":"Foto hinzufügen";
 }
+const SMOKE_CIGAR=["shape","country","length","ring","wrapper","band","strength"];
+function prevSmoke(){$("s-prev").innerHTML=cigarHTML({length:num($("s-length").value),ring:num($("s-ring").value),wrapper:$("s-wrapper").value,band:$("s-band").value,shape:$("s-shape").value,format:$("s-format").value},220)}
+function setSmokeCigar(v){["shape","country","length","ring","strength"].forEach(k=>$("s-"+k).value=v[k]??"");setSwatch("s-wrapperSw","s-wrapper",v.wrapper||"");setSwatch("s-bandSw","s-band",v.band||"");prevSmoke()}
 function prevCigar(){$("c-prev").innerHTML=cigarHTML({length:num($("c-length").value),ring:num($("c-ring").value),wrapper:$("c-wrapper").value,band:$("c-band").value,shape:$("c-shape").value,format:$("c-format").value},220)}
 
 /* Farbauswahl (Deckblatt, Banderole) */
-function buildSwatches(box,input,items){
+function buildSwatches(box,input,items,onChange){
   $(box).innerHTML=items.map(([name,col,desc])=>`<button type="button" class="sw" role="radio" aria-checked="false" data-v="${esc(name)}"><i style="background:${col}"></i>${esc(desc?desc+" ("+name+")":name)}</button>`).join("");
-  $(box).onclick=e=>{const b=e.target.closest(".sw");if(!b)return;const v=$(input).value===b.dataset.v?"":b.dataset.v;setSwatch(box,input,v);prevCigar()};
+  $(box).onclick=e=>{const b=e.target.closest(".sw");if(!b)return;const v=$(input).value===b.dataset.v?"":b.dataset.v;setSwatch(box,input,v);(onChange||prevCigar)()};
 }
 function setSwatch(box,input,v){$(input).value=v||"";$(box).querySelectorAll(".sw").forEach(b=>b.setAttribute("aria-checked",b.dataset.v===v))}
 
@@ -576,12 +579,12 @@ function openSmoke(s,cigarId){
   const opts=S.cigars.filter(c=>(c.qty||0)>0||(s&&c.id===s.cigarId)).sort((a,b)=>((a.brand||"")+(a.line||"")).localeCompare((b.brand||"")+(b.line||""),"de")).map(c=>`<option value="${esc(c.id)}">${esc(c.brand+(c.line?" "+c.line:"")+(c.format?" · "+c.format:""))} (${c.qty||0}×)</option>`).join("");
   $("s-cigar").innerHTML=`<option value="">Nicht aus dem Humidor</option>`+opts;
   const v=s||{date:today(),cigarId:cigarId||""};
-  ["brand","line","format","date","cut","notes"].forEach(k=>$("s-"+k).value=v[k]??"");$("s-dur").value=v.duration??"";closeSmokeCombo();
+  ["brand","line","format","date","cut","notes"].forEach(k=>$("s-"+k).value=v[k]??"");setSmokeCigar(v);$("s-dur").value=v.duration??"";closeSmokeCombo();
   $("s-cigar").value=v.cigarId||"";if(!s&&cigarId)fromCigar();
   $("s-take").checked=!s;$("s-takeL").hidden=!!s||!$("s-cigar").value;
   scores={...(v.scores||{})};legacyRating=v.scores?0:(v.rating||0);drawScores();flav={...(v.flavors||{})};drawFlavor();$("dSmoke").showModal();
 }
-function fromCigar(){const c=S.cigars.find(x=>x.id===$("s-cigar").value);if(c){$("s-brand").value=c.brand||"";$("s-line").value=c.line||"";$("s-format").value=c.format||""}$("s-takeL").hidden=!!editS||!c}
+function fromCigar(){const c=S.cigars.find(x=>x.id===$("s-cigar").value);if(c){$("s-brand").value=c.brand||"";$("s-line").value=c.line||"";$("s-format").value=c.format||"";setSmokeCigar(c)}$("s-takeL").hidden=!!editS||!c}
 function confirmBtn(b,go){
   if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Wirklich löschen?";setTimeout(()=>{b.dataset.sure="";b.textContent="Löschen"},4000);return}
   b.dataset.sure="";b.textContent="Löschen";go();
@@ -594,10 +597,12 @@ function wireUi(){
   $("c-shape").addEventListener("change",prevCigar);
   closeBrandCombo=setupBrandCombo("c-brand","c-brandList","c-country");
   $("s-cigar").onchange=fromCigar;
+  ["s-length","s-ring"].forEach(id=>$(id).addEventListener("input",prevSmoke));$("s-shape").addEventListener("change",prevSmoke);
+  $("s-format").addEventListener("change",()=>{const f=FORMATS.find(x=>x[0]===$("s-format").value);if(f&&f[1]){$("s-length").value=f[1];$("s-ring").value=f[2]}prevSmoke()});
   // Klick auf linke Sternhälfte = halber Stern, rechte = ganzer; nochmal derselbe Wert = keine Bewertung
   $("s-scores").onclick=e=>{const b=e.target.closest(".star");if(!b)return;const g=b.closest(".stars");const r=b.getBoundingClientRect();const v=+b.dataset.r-(e.clientX-r.left<r.width/2?.5:0);setScore(g.dataset.k,v===(scores[g.dataset.k]||0)?0:v)};
   $("s-scores").onkeydown=e=>{const g=e.target.closest(".stars");if(!g)return;const k=g.dataset.k,c=scores[k]||0;if(e.key==="ArrowRight"||e.key==="ArrowUp"){e.preventDefault();setScore(k,c+.5)}else if(e.key==="ArrowLeft"||e.key==="ArrowDown"){e.preventDefault();setScore(k,c-.5)}};
-  closeSmokeCombo=setupBrandCombo("s-brand","s-brandList",null);
+  closeSmokeCombo=setupBrandCombo("s-brand","s-brandList","s-country");
   setupFlavor();
   document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
 
@@ -628,6 +633,7 @@ function wireUi(){
     const hasScores=Object.keys(scores).length>0;
     const d={...(editS||{}),cigarId:cid||null,brand:$("s-brand").value.trim(),line:$("s-line").value.trim(),format:$("s-format").value,date:$("s-date").value,
       scores:hasScores?{...scores}:null,rating:hasScores?totalOf(scores):(legacyRating||null),
+      shape:$("s-shape").value,country:$("s-country").value.trim(),length:num($("s-length").value),ring:num($("s-ring").value),wrapper:$("s-wrapper").value,band:$("s-band").value,strength:$("s-strength").value,
       duration:num($("s-dur").value),cut:$("s-cut").value,notes:$("s-notes").value.trim(),flavors:Object.keys(flav).length?{...flav}:null,
       createdAt:editS?.createdAt||Date.now(),updatedAt:Date.now()};delete d.id;
     const take=!editS&&cid&&$("s-take").checked;$("dSmoke").close();
