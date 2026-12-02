@@ -1,7 +1,7 @@
 "use strict";
 /* Versionsnummer: bei jeder Veröffentlichung hier, in version.json und bei ?v= in index.html gleich hochzählen.
    Die App prüft beim Öffnen version.json und lädt sich selbst neu, wenn es eine neuere Version gibt. */
-const APP_V=25;
+const APP_V=26;
 async function checkUpdate(){
   try{
     if(!location.protocol.startsWith("http"))return;
@@ -23,6 +23,9 @@ const WCOL=Object.fromEntries(WRAPPERS.map(w=>[w[0],w[1]]));
 // Banderole: [Name, Farbe]
 const BANDS=[["Gold","#c9a24a"],["Rot","#a3242a"],["Weiß","#ece6d8"],["Schwarz","#1f1c1a"],["Grün","#2f6b4f"],["Blau","#26426f"],["Silber","#b9bcc0"],["Braun","#6b4426"]];
 const BCOL=Object.fromEntries(BANDS);
+// Farbe von Medaillon und Zierkanten der Banderole
+const ACCENTS=[["Gold","#c9a24a"],["Silber","#c3c7cc"],["Bronze","#a8743a"],["Weiß","#efe9dc"],["Schwarz","#1f1c1a"],["Rot","#b3302f"],["Blau","#2f4f86"],["Grün","#2f6b4f"]];
+const ACOL=Object.fromEntries(ACCENTS);
 const SHAPE_BY_FORMAT={Torpedo:"torpedo","Pirámide":"torpedo",Belicoso:"belicoso","Petit Belicoso":"belicoso",Perfecto:"perfecto","Salomón":"perfecto",Diadema:"perfecto"};
 // Bekannte Marken: [Name, Herstellungsland]. Leer = in mehreren Ländern gefertigt (z. B. Villiger).
 const BRANDS=[["AJ Fernandez","Nicaragua"],["Aganorsa Leaf","Nicaragua"],["Alec Bradley","Honduras"],["Arturo Fuente","Dominikanische Republik"],["Ashton","Dominikanische Republik"],["Balmoral","Dominikanische Republik"],["Bolívar","Kuba"],["Camacho","Honduras"],["CAO","Nicaragua"],["Cohiba","Kuba"],["Cuaba","Kuba"],["Davidoff","Dominikanische Republik"],["Diamond Crown","Dominikanische Republik"],["Diplomáticos","Kuba"],["Don Tomás","Honduras"],["Drew Estate","Nicaragua"],["Dunhill","Dominikanische Republik"],["E.P. Carrillo","Dominikanische Republik"],["El Rey del Mundo","Kuba"],["Flor de Copán","Honduras"],["Fonseca","Kuba"],["Gurkha","Dominikanische Republik"],["H. Upmann","Kuba"],["Hoyo de Monterrey","Kuba"],["Joya de Nicaragua","Nicaragua"],["José L. Piedra","Kuba"],["Juan López","Kuba"],["La Aroma de Cuba","Nicaragua"],["La Flor Dominicana","Dominikanische Republik"],["La Gloria Cubana","Kuba"],["Macanudo","Dominikanische Republik"],["Montecristo","Kuba"],["My Father","Nicaragua"],["Oliva","Nicaragua"],["Padrón","Nicaragua"],["Partagás","Kuba"],["Perdomo","Nicaragua"],["Plasencia","Nicaragua"],["Por Larrañaga","Kuba"],["Punch","Kuba"],["Quai d'Orsay","Kuba"],["Quintero","Kuba"],["Rafael González","Kuba"],["Ramón Allones","Kuba"],["Rocky Patel","Honduras"],["Romeo y Julieta","Kuba"],["Saint Luis Rey","Kuba"],["San Cristóbal de la Habana","Kuba"],["Sancho Panza","Kuba"],["Tatuaje","Nicaragua"],["Trinidad","Kuba"],["Vegas Robaina","Kuba"],["Vegueros","Kuba"],["Villiger",""],["Zino","Dominikanische Republik"]];
@@ -261,20 +264,27 @@ function leafTexture(id,L,D,col,seed){
   return{defs,body};
 }
 // Banderole mit Zierlinien und Medaillon
-function bandDeco(bx,bw,D,band,id){
+// zweite, schmalere Banderole am Fuß (ohne Medaillon)
+function footBand(L,D,bw,band,acc,id){
+  const f=n=>n.toFixed(2),w2=bw*.75,x2=Math.max(3,L*.07);
+  return`<rect x="${f(x2)}" y="0" width="${f(w2)}" height="${f(D)}" fill="url(#${id}b)"/><rect x="${f(x2)}" y="0" width="${f(w2)}" height="${f(D*.1)}" fill="#000" opacity=".18"/><rect x="${f(x2)}" y="${f(D*.9)}" width="${f(w2)}" height="${f(D*.1)}" fill="#000" opacity=".18"/>`+bandDeco(x2,w2,D,band,id+"f",acc,true);
+}
+function bandDeco(bx,bw,D,band,id,acc,plain){
   // Banderole: Goldkanten links/rechts, feine Zierlinie, Goldmedaillon mit farbigem Kern, leichter Glanz
   const f=n=>n.toFixed(2);
-  const isGold=band.toLowerCase()==="#c9a24a";
-  const g1=isGold?"#fff1c2":"#f6dd93",g2=isGold?"#a8822f":"#c9a24a",g3=isGold?"#6e5218":"#8a6a22";
+  acc=acc||"#c9a24a";
+  const same=band.toLowerCase()===acc.toLowerCase();
+  const base=same?mix(acc,"#000000",.22):acc;
+  const g1=mix(base,"#ffffff",.55),g2=base,g3=mix(base,"#000000",.45);
   const ew=Math.max(.6,bw*.09),cx=bx+bw/2,cy=D/2;
   return`<defs><linearGradient id="${id}gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${g1}"/><stop offset=".45" stop-color="${g2}"/><stop offset="1" stop-color="${g3}"/></linearGradient>
 <radialGradient id="${id}md" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="${g1}"/><stop offset=".6" stop-color="${g2}"/><stop offset="1" stop-color="${g3}"/></radialGradient></defs>
 <rect x="${f(bx)}" y="0" width="${f(ew)}" height="${f(D)}" fill="url(#${id}gd)"/><rect x="${f(bx+bw-ew)}" y="0" width="${f(ew)}" height="${f(D)}" fill="url(#${id}gd)"/>
 <rect x="${f(bx+ew*1.8)}" y="0" width="${f(Math.max(.18,bw*.025))}" height="${f(D)}" fill="url(#${id}gd)" opacity=".75"/><rect x="${f(bx+bw-ew*1.8-Math.max(.18,bw*.025))}" y="0" width="${f(Math.max(.18,bw*.025))}" height="${f(D)}" fill="url(#${id}gd)" opacity=".75"/>
 <ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(bw*.27)}" ry="${f(D*.25)}" fill="url(#${id}md)"/>
-<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(bw*.19)}" ry="${f(D*.175)}" fill="${isGold?mix(band,"#000000",.25):band}"/>
+<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(bw*.19)}" ry="${f(D*.175)}" fill="${same?mix(band,"#000000",.25):band}"/>
 <ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(bw*.12)}" ry="${f(D*.11)}" fill="none" stroke="${g1}" stroke-width="${f(Math.max(.15,D*.012))}" opacity=".85"/>
-<rect x="${f(bx)}" y="${f(D*.14)}" width="${f(bw)}" height="${f(D*.13)}" fill="#ffffff" opacity=".13"/>`;
+<rect x="${f(bx)}" y="${f(D*.14)}" width="${f(bw)}" height="${f(D*.13)}" fill="#ffffff" opacity=".13"/>`.replace(plain?/<ellipse[\s\S]*?\/>/g:/$^/,"");
 }
 function cigarPath(shape,L,D){
   const f=n=>n.toFixed(2);
@@ -295,7 +305,7 @@ function cigarHTML(c,scale){
   c=c||{};
   const L=c.length||140,D=(c.ring||46)*.397;
   const shape=c.shape||SHAPE_BY_FORMAT[c.format]||"parejo";
-  const col=WCOL[c.wrapper]||"#8b5a33",band=BCOL[c.band]||BCOL.Gold;
+  const col=WCOL[c.wrapper]||"#8b5a33",band=BCOL[c.band]||BCOL.Gold,acc=ACOL[c.bandAccent]||ACOL.Gold;
   const id="cg"+(++svgN),w=Math.min(100,L/(scale||200)*100);
   const tex=leafTexture(id,L,D,col,hashStr(String(c.id||"")+(c.brand||"")+(c.line||"")+(c.format||"")+(c.wrapper||"")));
   const path=cigarPath(shape,L,D);
@@ -307,7 +317,7 @@ function cigarHTML(c,scale){
 <path d="${path}" fill="url(#${id}w)"/>
 <g clip-path="url(#${id}c)">${tex.body}<rect x="0" y="0" width="1.3" height="${D.toFixed(2)}" fill="${mix(col,"#000000",.35)}" opacity=".7"/>
 <rect x="${bx.toFixed(2)}" y="0" width="${bw.toFixed(2)}" height="${D.toFixed(2)}" fill="url(#${id}b)"/>
-<rect x="${bx.toFixed(2)}" y="0" width="${bw.toFixed(2)}" height="${(D*.1).toFixed(2)}" fill="#000" opacity=".18"/><rect x="${bx.toFixed(2)}" y="${(D*.9).toFixed(2)}" width="${bw.toFixed(2)}" height="${(D*.1).toFixed(2)}" fill="#000" opacity=".18"/>${bandDeco(bx,bw,D,band,id)}</g>
+<rect x="${bx.toFixed(2)}" y="0" width="${bw.toFixed(2)}" height="${(D*.1).toFixed(2)}" fill="#000" opacity=".18"/><rect x="${bx.toFixed(2)}" y="${(D*.9).toFixed(2)}" width="${bw.toFixed(2)}" height="${(D*.1).toFixed(2)}" fill="#000" opacity=".18"/>${bandDeco(bx,bw,D,band,id,acc)}${c.band2?footBand(L,D,bw,band,acc,id):""}</g>
 </svg>`;
 }
 /* Reifung: seit wann im Humidor, Wunschalter */
@@ -477,7 +487,7 @@ function smokePuff(){
   if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
   const d=document.createElement("div");d.className="puff";d.setAttribute("aria-hidden","true");
   d.innerHTML='<svg viewBox="0 0 120 220"><path d="M60 210 C40 170 80 150 60 110 C42 75 78 55 62 15"/><path d="M52 210 C30 175 66 160 46 118 C30 85 58 70 44 35"/><path d="M68 210 C88 172 56 150 78 112 C96 80 70 60 84 28"/></svg>';
-  document.body.appendChild(d);setTimeout(()=>d.remove(),2600);
+  document.body.appendChild(d);setTimeout(()=>d.remove(),4200);
 }
 function renderHumidor(){
   const seg=`<div class="seg subseg" role="group" aria-label="Ansicht"><button class="segb ${S.humView==="wish"?"":"on"}" data-hv="stock">Humidor</button><button class="segb ${S.humView==="wish"?"on":""}" data-hv="wish">Wunschliste${wishList().length?` <small>${wishList().length}</small>`:""}</button></div>`;
@@ -526,7 +536,7 @@ function smokeCardsHTML(list){
     </article>`}).join("")+`</div>`;
 }
 // Zigarrendaten einer Notiz (eigene Angaben, sonst aus dem Humidor, sonst aus dem Format)
-function smokeCigar(s){const c=S.cigars.find(x=>x.id===s.cigarId)||{};const o={};["format","shape","length","ring","wrapper","band","country"].forEach(k=>o[k]=s[k]||c[k]||"");if(!o.length){const f=FORMATS.find(x=>x[0]===o.format);if(f&&f[1]){o.length=f[1];o.ring=o.ring||f[2]}}return o}
+function smokeCigar(s){const c=S.cigars.find(x=>x.id===s.cigarId)||{};const o={};["format","shape","length","ring","wrapper","band","bandAccent","country"].forEach(k=>o[k]=s[k]||c[k]||"");o.band2=s.band2!=null?s.band2:!!c.band2;if(!o.length){const f=FORMATS.find(x=>x[0]===o.format);if(f&&f[1]){o.length=f[1];o.ring=o.ring||f[2]}}return o}
 // Preis einer Rauchnotiz: eigener Preis, sonst Preis der Zigarre im Humidor
 function smokePrice(s){if(s.price!=null&&s.price!=="")return +s.price||0;const c=S.cigars.find(x=>x.id===s.cigarId);return c&&c.price?+c.price:0}
 function smokeCountry(s){const c=smokeCigar(s).country;if(c)return c;const b=BRANDS.find(x=>norm(x[0])===norm(s.brand));return b?b[1]:""}
@@ -634,7 +644,7 @@ function render(){
   $("view").innerHTML=S.tab==="humidor"?renderHumidor():S.tab==="log"?renderLog():S.tab==="friends"?renderFriends():renderStats();
   if(keepTag&&$("friendTag"))$("friendTag").value=keepTag;
   if(S.tab==="stats")drawMap();
-  if(animNext&&S.loaded){animNext=false;const v=$("view");v.classList.remove("enter");void v.offsetWidth;v.querySelectorAll(".ccard,.card,.plist>li,.empty").forEach((el,i)=>el.style.setProperty("--i",Math.min(i,10)));v.classList.add("enter");clearTimeout(render._t);render._t=setTimeout(()=>v.classList.remove("enter"),1400)}
+  if(animNext&&S.loaded){animNext=false;const v=$("view");v.classList.remove("enter");void v.offsetWidth;v.querySelectorAll(".ccard,.card,.plist>li,.empty").forEach((el,i)=>el.style.setProperty("--i",Math.min(i,10)));v.classList.add("enter");clearTimeout(render._t);render._t=setTimeout(()=>v.classList.remove("enter"),2400)}
 }
 
 /* ---------- Weltkarte (Statistik) ----------
@@ -713,7 +723,7 @@ async function drawMap(){
 function fillSelects(){
   const fo=FORMATS.map(f=>`<option value="${esc(f[0])}">${esc(f[0])}${f[1]?` (${f[1]} × ${f[2]})`:""}</option>`).join("");
   $("c-format").innerHTML='<option value="">–</option>'+fo;$("s-format").innerHTML='<option value="">–</option>'+fo;
-  buildSwatches("c-wrapperSw","c-wrapper",WRAPPERS);buildSwatches("c-bandSw","c-band",BANDS);buildSwatches("s-wrapperSw","s-wrapper",WRAPPERS,prevSmoke);buildSwatches("s-bandSw","s-band",BANDS,prevSmoke);
+  buildSwatches("c-wrapperSw","c-wrapper",WRAPPERS);buildSwatches("c-bandSw","c-band",BANDS);buildSwatches("s-wrapperSw","s-wrapper",WRAPPERS,prevSmoke);buildSwatches("s-bandSw","s-band",BANDS,prevSmoke);buildSwatches("c-accSw","c-bandAccent",ACCENTS);buildSwatches("s-accSw","s-bandAccent",ACCENTS,prevSmoke);$("c-band2").addEventListener("change",prevCigar);$("s-band2").addEventListener("change",prevSmoke);
   $("s-scores").innerHTML=SCORES.map(([k,l])=>`<div class="srow"><span class="slab">${esc(l)}</span><div class="stars" data-k="${k}" tabindex="0" role="slider" aria-label="${esc(l)}" aria-valuemin="0" aria-valuemax="5">${[1,2,3,4,5].map(i=>`<button type="button" class="star" data-r="${i}" tabindex="-1" aria-hidden="true">★</button>`).join("")}</div><span class="sval" data-v="${k}"></span></div>`).join("");
 }
 /* Bewertung: sechs Einzelwertungen (0–5, halbe Sterne); Gesamtwertung = Durchschnitt der vergebenen */
@@ -760,7 +770,7 @@ function openCigar(c,opt){
   const v=c||(cigarWish?{qty:0}:{qty:1,bought:today()});
   $("c-age").value=v.ageMonths??"";
   ["brand","line","format","shape","country","length","ring","strength","qty","price","bought","shop","notes"].forEach(k=>$("c-"+k).value=v[k]??"");
-  setSwatch("c-wrapperSw","c-wrapper",v.wrapper||"");setSwatch("c-bandSw","c-band",v.band||"");closeBrandCombo();
+  setSwatch("c-wrapperSw","c-wrapper",v.wrapper||"");setSwatch("c-bandSw","c-band",v.band||"");setSwatch("c-accSw","c-bandAccent",v.bandAccent||"");$("c-band2").checked=!!v.band2;closeBrandCombo();
   photoFile=null;photoRemoved=false;$("c-photoFile").value="";
   showPhotoPreview(c&&c.photo?S.photoUrls[c.photo]:null);
   prevCigar();$("dCigar").showModal();
@@ -772,9 +782,9 @@ function showPhotoPreview(src){
   $("c-photoPick").firstChild.textContent=src?"Foto ändern":"Foto hinzufügen";
 }
 const SMOKE_CIGAR=["shape","country","length","ring","wrapper","band","strength"];
-function prevSmoke(){$("s-prev").innerHTML=cigarHTML({length:num($("s-length").value),ring:num($("s-ring").value),wrapper:$("s-wrapper").value,band:$("s-band").value,shape:$("s-shape").value,format:$("s-format").value},220)}
-function setSmokeCigar(v){["shape","country","length","ring","strength","price"].forEach(k=>$("s-"+k).value=v[k]??"");setSwatch("s-wrapperSw","s-wrapper",v.wrapper||"");setSwatch("s-bandSw","s-band",v.band||"");prevSmoke()}
-function prevCigar(){$("c-prev").innerHTML=cigarHTML({length:num($("c-length").value),ring:num($("c-ring").value),wrapper:$("c-wrapper").value,band:$("c-band").value,shape:$("c-shape").value,format:$("c-format").value},220)}
+function prevSmoke(){$("s-prev").innerHTML=cigarHTML({length:num($("s-length").value),ring:num($("s-ring").value),wrapper:$("s-wrapper").value,band:$("s-band").value,bandAccent:$("s-bandAccent").value,band2:$("s-band2").checked,shape:$("s-shape").value,format:$("s-format").value},220)}
+function setSmokeCigar(v){["shape","country","length","ring","strength","price"].forEach(k=>$("s-"+k).value=v[k]??"");setSwatch("s-wrapperSw","s-wrapper",v.wrapper||"");setSwatch("s-bandSw","s-band",v.band||"");setSwatch("s-accSw","s-bandAccent",v.bandAccent||"");$("s-band2").checked=!!v.band2;prevSmoke()}
+function prevCigar(){$("c-prev").innerHTML=cigarHTML({length:num($("c-length").value),ring:num($("c-ring").value),wrapper:$("c-wrapper").value,band:$("c-band").value,bandAccent:$("c-bandAccent").value,band2:$("c-band2").checked,shape:$("c-shape").value,format:$("c-format").value},220)}
 
 /* Farbauswahl (Deckblatt, Banderole) */
 function buildSwatches(box,input,items,onChange){
@@ -855,7 +865,7 @@ function wireUi(){
 
   $("fCigar").onsubmit=async e=>{
     e.preventDefault();
-    const d={brand:$("c-brand").value.trim(),line:$("c-line").value.trim(),format:$("c-format").value,shape:$("c-shape").value,country:$("c-country").value.trim(),length:num($("c-length").value),ring:num($("c-ring").value),wrapper:$("c-wrapper").value,band:$("c-band").value,strength:$("c-strength").value,qty:cigarWish?0:Math.max(0,Math.round(num($("c-qty").value)||0)),price:num($("c-price").value),bought:cigarWish?"":$("c-bought").value,ageMonths:cigarWish?null:num($("c-age").value),wish:cigarWish,shop:$("c-shop").value.trim(),notes:$("c-notes").value.trim(),createdAt:editC?.createdAt||Date.now(),updatedAt:Date.now()};
+    const d={brand:$("c-brand").value.trim(),line:$("c-line").value.trim(),format:$("c-format").value,shape:$("c-shape").value,country:$("c-country").value.trim(),length:num($("c-length").value),ring:num($("c-ring").value),wrapper:$("c-wrapper").value,band:$("c-band").value,bandAccent:$("c-bandAccent").value,band2:$("c-band2").checked,strength:$("c-strength").value,qty:cigarWish?0:Math.max(0,Math.round(num($("c-qty").value)||0)),price:num($("c-price").value),bought:cigarWish?"":$("c-bought").value,ageMonths:cigarWish?null:num($("c-age").value),wish:cigarWish,shop:$("c-shop").value.trim(),notes:$("c-notes").value.trim(),createdAt:editC?.createdAt||Date.now(),updatedAt:Date.now()};
     const oldPhoto=editC?.photo||null;d.photo=oldPhoto;
     const file=photoFile,removed=photoRemoved;
     $("dCigar").close();
@@ -880,7 +890,7 @@ function wireUi(){
     const hasScores=Object.keys(scores).length>0;
     const d={...(editS||{}),cigarId:cid||null,brand:$("s-brand").value.trim(),line:$("s-line").value.trim(),format:$("s-format").value,date:$("s-date").disabled?"":$("s-date").value,
       scores:hasScores?{...scores}:null,rating:hasScores?totalOf(scores):(legacyRating||null),
-      shape:$("s-shape").value,country:$("s-country").value.trim(),length:num($("s-length").value),ring:num($("s-ring").value),wrapper:$("s-wrapper").value,band:$("s-band").value,strength:$("s-strength").value,
+      shape:$("s-shape").value,country:$("s-country").value.trim(),length:num($("s-length").value),ring:num($("s-ring").value),wrapper:$("s-wrapper").value,band:$("s-band").value,bandAccent:$("s-bandAccent").value,band2:$("s-band2").checked,strength:$("s-strength").value,
       duration:num($("s-dur").value),price:num($("s-price").value),cut:$("s-cut").value,notes:$("s-notes").value.trim(),flavors:Object.keys(flav).length?{...flav}:null,
       createdAt:editS?.createdAt||Date.now(),updatedAt:Date.now()};delete d.id;
     const take=!editS&&cid&&$("s-take").checked;$("dSmoke").close();
@@ -1068,7 +1078,7 @@ function setupAccount(){
 
 /* ---------- Startbildschirm ---------- */
 const splashT0=Date.now();
-function hideSplash(){const sp=$("splash");if(!sp||sp.classList.contains("out"))return;setTimeout(()=>{sp.classList.add("out");setTimeout(()=>sp.remove(),700)},Math.max(0,1300-(Date.now()-splashT0)))}
+function hideSplash(){const sp=$("splash");if(!sp||sp.classList.contains("out"))return;const phone=matchMedia("(max-width:760px)").matches;setTimeout(()=>{sp.classList.add("out");setTimeout(()=>sp.remove(),1200)},Math.max(0,(phone?2600:1300)-(Date.now()-splashT0)))}
 setTimeout(hideSplash,5000);
 function showApp(user){
   S.user=user;

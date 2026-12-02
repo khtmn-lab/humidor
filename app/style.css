@@ -559,3 +559,19 @@ dialog.detail{width:min(760px,calc(100vw - 20px))}
 @media (prefers-reduced-motion:reduce){.sp-glow{animation:none;opacity:.4}}
 .dscores{max-width:520px}
 .dscores .hb{grid-template-columns:minmax(0,8em) minmax(0,1fr) 2.2em}
+
+/* Handy: alle Animationen ruhiger und langsamer */
+@media (max-width:760px) and (prefers-reduced-motion:no-preference){
+  .enter .ccard,.enter .card,.enter .plist>li,.enter .empty{animation-duration:.85s;animation-delay:calc(var(--i,0)*75ms)}
+  .enter .pblock{animation-duration:1.2s}
+  dialog[open]{animation-duration:.4s}
+  .sp-icon{animation-duration:1.2s}
+  .sp-title{animation-duration:1.3s;animation-delay:.5s}
+  .sp-wisp path{animation-duration:5.2s}
+  .sp-wisp .w2{animation-delay:2.6s}
+  .sp-wisp .w3{animation-delay:1.6s}
+  .sp-glow{animation-duration:5.2s}
+  .splash{transition-duration:1.1s}
+  .puff path{animation-duration:3.6s}
+  .tab-ind{transition-duration:.5s}
+}
