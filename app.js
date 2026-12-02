@@ -1,7 +1,7 @@
 "use strict";
 /* Versionsnummer: bei jeder Veröffentlichung hier, in version.json und bei ?v= in index.html gleich hochzählen.
    Die App prüft beim Öffnen version.json und lädt sich selbst neu, wenn es eine neuere Version gibt. */
-const APP_V=26;
+const APP_V=27;
 async function checkUpdate(){
   try{
     if(!location.protocol.startsWith("http"))return;
@@ -265,9 +265,18 @@ function leafTexture(id,L,D,col,seed){
 }
 // Banderole mit Zierlinien und Medaillon
 // zweite, schmalere Banderole am Fuß (ohne Medaillon)
-function footBand(L,D,bw,band,acc,id){
-  const f=n=>n.toFixed(2),w2=bw*.75,x2=Math.max(3,L*.07);
-  return`<rect x="${f(x2)}" y="0" width="${f(w2)}" height="${f(D)}" fill="url(#${id}b)"/><rect x="${f(x2)}" y="0" width="${f(w2)}" height="${f(D*.1)}" fill="#000" opacity=".18"/><rect x="${f(x2)}" y="${f(D*.9)}" width="${f(w2)}" height="${f(D*.1)}" fill="#000" opacity=".18"/>`+bandDeco(x2,w2,D,band,id+"f",acc,true);
+/* Lage der Banderolen; Position in % der Länge (0 = Fuß, 100 = Kopf), leer = Standard */
+function bandGeom(c){
+  const L=c.length||140,D=(c.ring||46)*.397,shape=c.shape||SHAPE_BY_FORMAT[c.format]||"parejo";
+  const bw=Math.min(14,Math.max(8,D*.7)),w2=bw*.75,ok=x=>x!==""&&x!=null&&isFinite(x),cl=(x,w)=>Math.max(1,Math.min(L-w-1,x));
+  let bx=L-Math.min(L*.28,D*(shape==="parejo"?2.1:3.1))-bw/2,x2=Math.max(3,L*.07);
+  const bandPos=(bx+bw/2)/L*100,band2Pos=(x2+w2/2)/L*100;
+  if(ok(c.bandPos))bx=L*c.bandPos/100-bw/2;if(ok(c.band2Pos))x2=L*c.band2Pos/100-w2/2;
+  return{bw,bx:cl(bx,bw),w2,x2:cl(x2,w2),bandPos,band2Pos};
+}
+function footBand(G,D,band,acc,id,plain){
+  const f=n=>n.toFixed(2),w2=G.w2,x2=G.x2;
+  return`<defs><linearGradient id="${id}b2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mix(band,"#ffffff",.3)}"/><stop offset=".45" stop-color="${band}"/><stop offset="1" stop-color="${mix(band,"#000000",.4)}"/></linearGradient></defs><rect x="${f(x2)}" y="0" width="${f(w2)}" height="${f(D)}" fill="url(#${id}b2)"/><rect x="${f(x2)}" y="0" width="${f(w2)}" height="${f(D*.1)}" fill="#000" opacity=".18"/><rect x="${f(x2)}" y="${f(D*.9)}" width="${f(w2)}" height="${f(D*.1)}" fill="#000" opacity=".18"/>`+(plain?"":bandDeco(x2,w2,D,band,id+"f",acc,true));
 }
 function bandDeco(bx,bw,D,band,id,acc,plain){
   // Banderole: Goldkanten links/rechts, feine Zierlinie, Goldmedaillon mit farbigem Kern, leichter Glanz
@@ -309,7 +318,7 @@ function cigarHTML(c,scale){
   const id="cg"+(++svgN),w=Math.min(100,L/(scale||200)*100);
   const tex=leafTexture(id,L,D,col,hashStr(String(c.id||"")+(c.brand||"")+(c.line||"")+(c.format||"")+(c.wrapper||"")));
   const path=cigarPath(shape,L,D);
-  const bw=Math.min(14,Math.max(8,D*.7)),bx=L-Math.min(L*.28,D*(shape==="parejo"?2.1:3.1))-bw/2;
+  const G=bandGeom(c),bw=G.bw,bx=G.bx;
   return`<svg class="cigsvg" viewBox="-0.5 -0.5 ${(L+1).toFixed(1)} ${(D+1).toFixed(1)}" preserveAspectRatio="xMinYMid meet" style="width:${w.toFixed(1)}%" aria-hidden="true">
 <defs><linearGradient id="${id}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mix(col,"#ffffff",.28)}"/><stop offset=".4" stop-color="${col}"/><stop offset="1" stop-color="${mix(col,"#000000",.45)}"/></linearGradient>
 <linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mix(band,"#ffffff",.3)}"/><stop offset=".45" stop-color="${band}"/><stop offset="1" stop-color="${mix(band,"#000000",.4)}"/></linearGradient>
@@ -317,7 +326,7 @@ function cigarHTML(c,scale){
 <path d="${path}" fill="url(#${id}w)"/>
 <g clip-path="url(#${id}c)">${tex.body}<rect x="0" y="0" width="1.3" height="${D.toFixed(2)}" fill="${mix(col,"#000000",.35)}" opacity=".7"/>
 <rect x="${bx.toFixed(2)}" y="0" width="${bw.toFixed(2)}" height="${D.toFixed(2)}" fill="url(#${id}b)"/>
-<rect x="${bx.toFixed(2)}" y="0" width="${bw.toFixed(2)}" height="${(D*.1).toFixed(2)}" fill="#000" opacity=".18"/><rect x="${bx.toFixed(2)}" y="${(D*.9).toFixed(2)}" width="${bw.toFixed(2)}" height="${(D*.1).toFixed(2)}" fill="#000" opacity=".18"/>${bandDeco(bx,bw,D,band,id,acc)}${c.band2?footBand(L,D,bw,band,acc,id):""}</g>
+<rect x="${bx.toFixed(2)}" y="0" width="${bw.toFixed(2)}" height="${(D*.1).toFixed(2)}" fill="#000" opacity=".18"/><rect x="${bx.toFixed(2)}" y="${(D*.9).toFixed(2)}" width="${bw.toFixed(2)}" height="${(D*.1).toFixed(2)}" fill="#000" opacity=".18"/>${bandDeco(bx,bw,D,band,id,acc)}${c.band2?footBand(G,D,BCOL[c.band2Color]||band,acc,id,c.band2Plain):""}</g>
 </svg>`;
 }
 /* Reifung: seit wann im Humidor, Wunschalter */
@@ -536,7 +545,7 @@ function smokeCardsHTML(list){
     </article>`}).join("")+`</div>`;
 }
 // Zigarrendaten einer Notiz (eigene Angaben, sonst aus dem Humidor, sonst aus dem Format)
-function smokeCigar(s){const c=S.cigars.find(x=>x.id===s.cigarId)||{};const o={};["format","shape","length","ring","wrapper","band","bandAccent","country"].forEach(k=>o[k]=s[k]||c[k]||"");o.band2=s.band2!=null?s.band2:!!c.band2;if(!o.length){const f=FORMATS.find(x=>x[0]===o.format);if(f&&f[1]){o.length=f[1];o.ring=o.ring||f[2]}}return o}
+function smokeCigar(s){const c=S.cigars.find(x=>x.id===s.cigarId)||{};const o={};["format","shape","length","ring","wrapper","band","bandAccent","band2Color","bandPos","band2Pos","country"].forEach(k=>o[k]=s[k]||c[k]||"");o.band2=s.band2!=null?s.band2:!!c.band2;o.band2Plain=s.band2Plain!=null?s.band2Plain:!!c.band2Plain;if(!o.length){const f=FORMATS.find(x=>x[0]===o.format);if(f&&f[1]){o.length=f[1];o.ring=o.ring||f[2]}}return o}
 // Preis einer Rauchnotiz: eigener Preis, sonst Preis der Zigarre im Humidor
 function smokePrice(s){if(s.price!=null&&s.price!=="")return +s.price||0;const c=S.cigars.find(x=>x.id===s.cigarId);return c&&c.price?+c.price:0}
 function smokeCountry(s){const c=smokeCigar(s).country;if(c)return c;const b=BRANDS.find(x=>norm(x[0])===norm(s.brand));return b?b[1]:""}
@@ -723,7 +732,11 @@ async function drawMap(){
 function fillSelects(){
   const fo=FORMATS.map(f=>`<option value="${esc(f[0])}">${esc(f[0])}${f[1]?` (${f[1]} × ${f[2]})`:""}</option>`).join("");
   $("c-format").innerHTML='<option value="">–</option>'+fo;$("s-format").innerHTML='<option value="">–</option>'+fo;
-  buildSwatches("c-wrapperSw","c-wrapper",WRAPPERS);buildSwatches("c-bandSw","c-band",BANDS);buildSwatches("s-wrapperSw","s-wrapper",WRAPPERS,prevSmoke);buildSwatches("s-bandSw","s-band",BANDS,prevSmoke);buildSwatches("c-accSw","c-bandAccent",ACCENTS);buildSwatches("s-accSw","s-bandAccent",ACCENTS,prevSmoke);$("c-band2").addEventListener("change",prevCigar);$("s-band2").addEventListener("change",prevSmoke);
+  buildSwatches("c-wrapperSw","c-wrapper",WRAPPERS);buildSwatches("c-bandSw","c-band",BANDS);buildSwatches("s-wrapperSw","s-wrapper",WRAPPERS,prevSmoke);buildSwatches("s-bandSw","s-band",BANDS,prevSmoke);buildSwatches("c-accSw","c-bandAccent",ACCENTS);buildSwatches("s-accSw","s-bandAccent",ACCENTS,prevSmoke);["c","s"].forEach(p=>{const pv=p==="c"?prevCigar:prevSmoke;buildSwatches(p+"-b2Sw",p+"-band2Color",BANDS,pv);[p+"-band2",p+"-band2Plain"].forEach(id=>$(id).addEventListener("change",pv));
+    [p+"-bandPos",p+"-band2Pos"].forEach(id=>$(id).addEventListener("input",()=>{$(id).dataset.set="1";pv()}));
+    $(p+"-look").addEventListener("click",e=>{const b=e.target.closest("[data-reset]");if(b){$(b.dataset.reset).dataset.set="";pv()}});
+    $(p+"-lookBtn").onclick=()=>{$(p+"-look").showModal();$(p+"-look").scrollTop=0;pv()};
+    $(p+"-look").addEventListener("close",pv)});
   $("s-scores").innerHTML=SCORES.map(([k,l])=>`<div class="srow"><span class="slab">${esc(l)}</span><div class="stars" data-k="${k}" tabindex="0" role="slider" aria-label="${esc(l)}" aria-valuemin="0" aria-valuemax="5">${[1,2,3,4,5].map(i=>`<button type="button" class="star" data-r="${i}" tabindex="-1" aria-hidden="true">★</button>`).join("")}</div><span class="sval" data-v="${k}"></span></div>`).join("");
 }
 /* Bewertung: sechs Einzelwertungen (0–5, halbe Sterne); Gesamtwertung = Durchschnitt der vergebenen */
@@ -770,7 +783,7 @@ function openCigar(c,opt){
   const v=c||(cigarWish?{qty:0}:{qty:1,bought:today()});
   $("c-age").value=v.ageMonths??"";
   ["brand","line","format","shape","country","length","ring","strength","qty","price","bought","shop","notes"].forEach(k=>$("c-"+k).value=v[k]??"");
-  setSwatch("c-wrapperSw","c-wrapper",v.wrapper||"");setSwatch("c-bandSw","c-band",v.band||"");setSwatch("c-accSw","c-bandAccent",v.bandAccent||"");$("c-band2").checked=!!v.band2;closeBrandCombo();
+  setSwatch("c-wrapperSw","c-wrapper",v.wrapper||"");setSwatch("c-bandSw","c-band",v.band||"");setSwatch("c-accSw","c-bandAccent",v.bandAccent||"");$("c-band2").checked=!!v.band2;setLook("c",v);closeBrandCombo();
   photoFile=null;photoRemoved=false;$("c-photoFile").value="";
   showPhotoPreview(c&&c.photo?S.photoUrls[c.photo]:null);
   prevCigar();$("dCigar").showModal();
@@ -782,9 +795,14 @@ function showPhotoPreview(src){
   $("c-photoPick").firstChild.textContent=src?"Foto ändern":"Foto hinzufügen";
 }
 const SMOKE_CIGAR=["shape","country","length","ring","wrapper","band","strength"];
-function prevSmoke(){$("s-prev").innerHTML=cigarHTML({length:num($("s-length").value),ring:num($("s-ring").value),wrapper:$("s-wrapper").value,band:$("s-band").value,bandAccent:$("s-bandAccent").value,band2:$("s-band2").checked,shape:$("s-shape").value,format:$("s-format").value},220)}
-function setSmokeCigar(v){["shape","country","length","ring","strength","price"].forEach(k=>$("s-"+k).value=v[k]??"");setSwatch("s-wrapperSw","s-wrapper",v.wrapper||"");setSwatch("s-bandSw","s-band",v.band||"");setSwatch("s-accSw","s-bandAccent",v.bandAccent||"");$("s-band2").checked=!!v.band2;prevSmoke()}
-function prevCigar(){$("c-prev").innerHTML=cigarHTML({length:num($("c-length").value),ring:num($("c-ring").value),wrapper:$("c-wrapper").value,band:$("c-band").value,bandAccent:$("c-bandAccent").value,band2:$("c-band2").checked,shape:$("c-shape").value,format:$("c-format").value},220)}
+/* Aussehen-Fenster: gemeinsame Logik für Humidor ("c") und Tagebuch ("s") */
+function lookOf(p){const g=id=>$(p+"-"+id),pos=id=>g(id).dataset.set?+g(id).value:"";return{length:num(g("length").value),ring:num(g("ring").value),wrapper:g("wrapper").value,band:g("band").value,bandAccent:g("bandAccent").value,band2:g("band2").checked,band2Plain:g("band2Plain").checked,band2Color:g("band2Color").value,bandPos:pos("bandPos"),band2Pos:pos("band2Pos"),shape:g("shape").value,format:g("format").value}}
+function lookSave(p){const c=lookOf(p);return{band2Plain:c.band2Plain,band2Color:c.band2Color,bandPos:c.bandPos,band2Pos:c.band2Pos}}
+function renderLook(p){const c=lookOf(p),d=bandGeom(c);["bandPos","band2Pos"].forEach(k=>{const el=$(p+"-"+k);if(!el.dataset.set)el.value=Math.round(d[k])});$(p+"-b2opts").hidden=!c.band2;$(p+"-prev").innerHTML=cigarHTML(c,220);if($(p+"-look").open)$(p+"-prevBig").innerHTML=cigarHTML(c,Math.max(150,c.length||140))}
+function setLook(p,v){setSwatch(p+"-b2Sw",p+"-band2Color",v.band2Color||"");$(p+"-band2Plain").checked=!!v.band2Plain;["bandPos","band2Pos"].forEach(k=>{const el=$(p+"-"+k),x=v[k];if(x!==""&&x!=null&&isFinite(x)){el.value=x;el.dataset.set="1"}else el.dataset.set=""})}
+function prevSmoke(){renderLook("s")}
+function setSmokeCigar(v){["shape","country","length","ring","strength","price"].forEach(k=>$("s-"+k).value=v[k]??"");setSwatch("s-wrapperSw","s-wrapper",v.wrapper||"");setSwatch("s-bandSw","s-band",v.band||"");setSwatch("s-accSw","s-bandAccent",v.bandAccent||"");$("s-band2").checked=!!v.band2;setLook("s",v);prevSmoke()}
+function prevCigar(){renderLook("c")}
 
 /* Farbauswahl (Deckblatt, Banderole) */
 function buildSwatches(box,input,items,onChange){
@@ -865,7 +883,7 @@ function wireUi(){
 
   $("fCigar").onsubmit=async e=>{
     e.preventDefault();
-    const d={brand:$("c-brand").value.trim(),line:$("c-line").value.trim(),format:$("c-format").value,shape:$("c-shape").value,country:$("c-country").value.trim(),length:num($("c-length").value),ring:num($("c-ring").value),wrapper:$("c-wrapper").value,band:$("c-band").value,bandAccent:$("c-bandAccent").value,band2:$("c-band2").checked,strength:$("c-strength").value,qty:cigarWish?0:Math.max(0,Math.round(num($("c-qty").value)||0)),price:num($("c-price").value),bought:cigarWish?"":$("c-bought").value,ageMonths:cigarWish?null:num($("c-age").value),wish:cigarWish,shop:$("c-shop").value.trim(),notes:$("c-notes").value.trim(),createdAt:editC?.createdAt||Date.now(),updatedAt:Date.now()};
+    const d={brand:$("c-brand").value.trim(),line:$("c-line").value.trim(),format:$("c-format").value,shape:$("c-shape").value,country:$("c-country").value.trim(),length:num($("c-length").value),ring:num($("c-ring").value),wrapper:$("c-wrapper").value,band:$("c-band").value,bandAccent:$("c-bandAccent").value,band2:$("c-band2").checked,...lookSave("c"),strength:$("c-strength").value,qty:cigarWish?0:Math.max(0,Math.round(num($("c-qty").value)||0)),price:num($("c-price").value),bought:cigarWish?"":$("c-bought").value,ageMonths:cigarWish?null:num($("c-age").value),wish:cigarWish,shop:$("c-shop").value.trim(),notes:$("c-notes").value.trim(),createdAt:editC?.createdAt||Date.now(),updatedAt:Date.now()};
     const oldPhoto=editC?.photo||null;d.photo=oldPhoto;
     const file=photoFile,removed=photoRemoved;
     $("dCigar").close();
@@ -890,7 +908,7 @@ function wireUi(){
     const hasScores=Object.keys(scores).length>0;
     const d={...(editS||{}),cigarId:cid||null,brand:$("s-brand").value.trim(),line:$("s-line").value.trim(),format:$("s-format").value,date:$("s-date").disabled?"":$("s-date").value,
       scores:hasScores?{...scores}:null,rating:hasScores?totalOf(scores):(legacyRating||null),
-      shape:$("s-shape").value,country:$("s-country").value.trim(),length:num($("s-length").value),ring:num($("s-ring").value),wrapper:$("s-wrapper").value,band:$("s-band").value,bandAccent:$("s-bandAccent").value,band2:$("s-band2").checked,strength:$("s-strength").value,
+      shape:$("s-shape").value,country:$("s-country").value.trim(),length:num($("s-length").value),ring:num($("s-ring").value),wrapper:$("s-wrapper").value,band:$("s-band").value,bandAccent:$("s-bandAccent").value,band2:$("s-band2").checked,...lookSave("s"),strength:$("s-strength").value,
       duration:num($("s-dur").value),price:num($("s-price").value),cut:$("s-cut").value,notes:$("s-notes").value.trim(),flavors:Object.keys(flav).length?{...flav}:null,
       createdAt:editS?.createdAt||Date.now(),updatedAt:Date.now()};delete d.id;
     const take=!editS&&cid&&$("s-take").checked;$("dSmoke").close();
