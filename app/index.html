@@ -9,25 +9,25 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Humidor">
-<link rel="manifest" href="manifest.webmanifest?v=30">
-<link rel="icon" href="icons/icon-192.png?v=30">
-<link rel="apple-touch-icon" href="icons/icon-180.png?v=30">
+<link rel="manifest" href="manifest.webmanifest?v=31">
+<link rel="icon" href="icons/icon-192.png?v=31">
+<link rel="apple-touch-icon" href="icons/icon-180.png?v=31">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link id="fontLink" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <script>
 // Farbschema sofort setzen (vor dem Zeichnen), damit nichts aufblitzt
-(function(){try{var t=localStorage.getItem("hum-theme");if(t&&/^[ABCD]$/.test(t))document.documentElement.setAttribute("data-theme",t)}catch(e){}})();
+(function(){try{var t=localStorage.getItem("hum-theme");if(t&&/^[A-H]$/.test(t))document.documentElement.setAttribute("data-theme",t)}catch(e){}})();
 </script>
 <!-- ?v=… bei jeder Veröffentlichung hochzählen (gleiche Zahl wie APP_V in app.js und version.json) -->
-<link rel="stylesheet" href="style.css?v=30">
+<link rel="stylesheet" href="style.css?v=31">
 </head>
 <body>
-<div class="splash" id="splash" aria-hidden="true"><div class="splash-in"><div class="sp-icon"><img src="icons/icon-192.png?v=30" alt=""><span class="sp-glow"></span><svg class="sp-wisp" viewBox="0 0 100 160" aria-hidden="true"><path d="M19 107 C 15 95, 25 88, 20 76 S 13 58, 21 46 S 27 26, 19 12 S 18 -8, 23 -22"/><path class="w2" d="M20 107 C 24 96, 15 86, 21 74 S 27 57, 18 44 S 13 25, 22 10"/><path class="w3" d="M21 107 C 17 98, 26 90, 22 80 S 15 64, 23 52 S 29 34, 21 20"/></svg></div><div class="sp-title">Mein Humidor</div></div></div>
+<div class="splash" id="splash" aria-hidden="true"><div class="splash-in"><div class="sp-icon"><img src="icons/icon-192.png?v=31" alt=""><span class="sp-glow"></span><svg class="sp-wisp" viewBox="0 0 100 160" aria-hidden="true"><path d="M19 107 C 15 95, 25 88, 20 76 S 13 58, 21 46 S 27 26, 19 12 S 18 -8, 23 -22"/><path class="w2" d="M20 107 C 24 96, 15 86, 21 74 S 27 57, 18 44 S 13 25, 22 10"/><path class="w3" d="M21 107 C 17 98, 26 90, 22 80 S 15 64, 23 52 S 29 34, 21 20"/></svg></div><div class="sp-title">Mein Humidor</div></div></div>
 
 <!-- Anmeldung -->
 <section id="login" class="login" hidden>
   <form id="fLogin" class="login-card">
-    <img src="icons/icon-192.png?v=30" alt="" width="72" height="72" class="login-logo">
+    <img src="icons/icon-192.png?v=31" alt="" width="72" height="72" class="login-logo">
     <h1>Mein Humidor</h1>
     <label>E-Mail<input id="l-mail" type="email" autocomplete="username" required></label>
     <label>Passwort<input id="l-pass" type="password" autocomplete="current-password" minlength="6" required></label>
@@ -85,7 +85,7 @@
   </div>
   <div class="grid">
     <div class="combo" id="c-brandCombo">
-      <label>Marke *<input id="c-brand" required autocomplete="off" role="combobox" aria-expanded="false" aria-controls="c-brandList" aria-autocomplete="list"></label>
+      <label>Marke<input id="c-brand" required autocomplete="off" role="combobox" aria-expanded="false" aria-controls="c-brandList" aria-autocomplete="list"></label>
       <ul class="combo-list" id="c-brandList" role="listbox" hidden></ul>
     </div>
     <label>Serie / Name<input id="c-line"></label>
@@ -109,7 +109,7 @@
   <div class="grid">
     <label class="full">Zigarre aus dem Humidor<select id="s-cigar"></select></label>
     <div class="combo" id="s-brandCombo">
-      <label>Marke *<input id="s-brand" required autocomplete="off" role="combobox" aria-expanded="false" aria-controls="s-brandList" aria-autocomplete="list"></label>
+      <label>Marke<input id="s-brand" required autocomplete="off" role="combobox" aria-expanded="false" aria-controls="s-brandList" aria-autocomplete="list"></label>
       <ul class="combo-list" id="s-brandList" role="listbox" hidden></ul>
     </div>
     <label>Serie / Name<input id="s-line"></label>
@@ -123,7 +123,7 @@
       <div class="flavor"><div class="wheel" id="s-wheel"></div><div class="flavrows" id="s-flavRows"></div></div>
     </div>
     <label>Dauer (Min.)<input id="s-dur" type="number" min="0" max="600" inputmode="numeric"></label>
-    <label>Preis pro Stück (€)<input id="s-price" type="number" min="0" step="0.01" inputmode="decimal"></label>
+    <label>Preis (€)<input id="s-price" type="number" min="0" step="0.01" inputmode="decimal"></label>
     <label>Schnitt<select id="s-cut">
       <option value="">–</option>
       <option>Gerader Schnitt (Guillotine)</option>
@@ -160,13 +160,13 @@
     <div class="full"><span class="lbl" id="c-bandL">Banderole</span><div class="swatches" id="c-bandSw" role="radiogroup" aria-labelledby="c-bandL"></div><input type="hidden" id="c-band"></div>
     <div class="full"><span class="lbl" id="c-accL">Medaillon und Zierkanten</span><div class="swatches" id="c-accSw" role="radiogroup" aria-labelledby="c-accL"></div><input type="hidden" id="c-bandAccent"></div>
     <label class="full">Text auf der Banderole<input id="c-bandText" maxlength="14" autocomplete="off" placeholder="z. B. COHIBA"></label>
-    <div class="full"><span class="lbl">Position der Banderole <small class="hint">Fuß ← → Kopf</small></span><div class="posrow"><input type="range" id="c-bandPos" min="4" max="96" step="1" aria-label="Position der Banderole"><button type="button" class="btn sm" data-reset="c-bandPos">Standard</button></div></div>
+    <div class="full"><span class="lbl">Position der Banderole</span><div class="posrow"><small class="hint">Fuß</small><input type="range" id="c-bandPos" min="4" max="96" step="1" aria-label="Position der Banderole"><small class="hint">Kopf</small><button type="button" class="btn sm" data-reset="c-bandPos">Standard</button></div></div>
     <label class="full check"><input type="checkbox" id="c-band2"> Zweite Banderole am Fuß</label>
     <div class="full b2opts" id="c-b2opts" hidden>
-      <span class="lbl" id="c-b2L">Farbe der zweiten Banderole <small class="hint">(nichts gewählt = wie oben)</small></span><div class="swatches" id="c-b2Sw" role="radiogroup" aria-labelledby="c-b2L"></div><input type="hidden" id="c-band2Color">
+      <span class="lbl" id="c-b2L">Farbe der zweiten Banderole</span><div class="swatches" id="c-b2Sw" role="radiogroup" aria-labelledby="c-b2L"></div><input type="hidden" id="c-band2Color">
       <label class="check"><input type="checkbox" id="c-band2Plain"> Einfarbig (ohne Zierkanten)</label>
       <label>Text auf der zweiten Banderole<input id="c-band2Text" maxlength="14" autocomplete="off" placeholder="z. B. BEHIKE"></label>
-      <span class="lbl">Position <small class="hint">Fuß ← → Kopf</small></span><div class="posrow"><input type="range" id="c-band2Pos" min="4" max="96" step="1" aria-label="Position der zweiten Banderole"><button type="button" class="btn sm" data-reset="c-band2Pos">Standard</button></div>
+      <span class="lbl">Position</span><div class="posrow"><small class="hint">Fuß</small><input type="range" id="c-band2Pos" min="4" max="96" step="1" aria-label="Position der zweiten Banderole"><small class="hint">Kopf</small><button type="button" class="btn sm" data-reset="c-band2Pos">Standard</button></div>
     </div>
   </div>
   <div class="acts"><span></span><div><button class="btn pri" value="ok">Fertig</button></div></div>
@@ -189,13 +189,13 @@
     <div class="full"><span class="lbl" id="s-bandL">Banderole</span><div class="swatches" id="s-bandSw" role="radiogroup" aria-labelledby="s-bandL"></div><input type="hidden" id="s-band"></div>
     <div class="full"><span class="lbl" id="s-accL">Medaillon und Zierkanten</span><div class="swatches" id="s-accSw" role="radiogroup" aria-labelledby="s-accL"></div><input type="hidden" id="s-bandAccent"></div>
     <label class="full">Text auf der Banderole<input id="s-bandText" maxlength="14" autocomplete="off" placeholder="z. B. COHIBA"></label>
-    <div class="full"><span class="lbl">Position der Banderole <small class="hint">Fuß ← → Kopf</small></span><div class="posrow"><input type="range" id="s-bandPos" min="4" max="96" step="1" aria-label="Position der Banderole"><button type="button" class="btn sm" data-reset="s-bandPos">Standard</button></div></div>
+    <div class="full"><span class="lbl">Position der Banderole</span><div class="posrow"><small class="hint">Fuß</small><input type="range" id="s-bandPos" min="4" max="96" step="1" aria-label="Position der Banderole"><small class="hint">Kopf</small><button type="button" class="btn sm" data-reset="s-bandPos">Standard</button></div></div>
     <label class="full check"><input type="checkbox" id="s-band2"> Zweite Banderole am Fuß</label>
     <div class="full b2opts" id="s-b2opts" hidden>
-      <span class="lbl" id="s-b2L">Farbe der zweiten Banderole <small class="hint">(nichts gewählt = wie oben)</small></span><div class="swatches" id="s-b2Sw" role="radiogroup" aria-labelledby="s-b2L"></div><input type="hidden" id="s-band2Color">
+      <span class="lbl" id="s-b2L">Farbe der zweiten Banderole</span><div class="swatches" id="s-b2Sw" role="radiogroup" aria-labelledby="s-b2L"></div><input type="hidden" id="s-band2Color">
       <label class="check"><input type="checkbox" id="s-band2Plain"> Einfarbig (ohne Zierkanten)</label>
       <label>Text auf der zweiten Banderole<input id="s-band2Text" maxlength="14" autocomplete="off" placeholder="z. B. BEHIKE"></label>
-      <span class="lbl">Position <small class="hint">Fuß ← → Kopf</small></span><div class="posrow"><input type="range" id="s-band2Pos" min="4" max="96" step="1" aria-label="Position der zweiten Banderole"><button type="button" class="btn sm" data-reset="s-band2Pos">Standard</button></div>
+      <span class="lbl">Position</span><div class="posrow"><small class="hint">Fuß</small><input type="range" id="s-band2Pos" min="4" max="96" step="1" aria-label="Position der zweiten Banderole"><small class="hint">Kopf</small><button type="button" class="btn sm" data-reset="s-band2Pos">Standard</button></div>
     </div>
   </div>
   <div class="acts"><span></span><div><button class="btn pri" value="ok">Fertig</button></div></div>
@@ -261,7 +261,7 @@
 <datalist id="countries"><option>Kuba</option><option>Dominikanische Republik</option><option>Nicaragua</option><option>Honduras</option><option>Mexiko</option><option>Ecuador</option><option>Brasilien</option><option>Costa Rica</option><option>Kanaren</option><option>USA</option><option>Schweiz</option><option>Niederlande</option><option>Großbritannien</option><option>Deutschland</option></datalist>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=30"></script>
-<script src="app.js?v=30"></script>
+<script src="config.js?v=31"></script>
+<script src="app.js?v=31"></script>
 </body>
 </html>

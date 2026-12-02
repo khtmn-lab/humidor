@@ -1,7 +1,7 @@
 "use strict";
 /* Versionsnummer: bei jeder Veröffentlichung hier, in version.json und bei ?v= in index.html gleich hochzählen.
    Die App prüft beim Öffnen version.json und lädt sich selbst neu, wenn es eine neuere Version gibt. */
-const APP_V=30;
+const APP_V=31;
 async function checkUpdate(){
   try{
     if(!location.protocol.startsWith("http"))return;
@@ -469,7 +469,7 @@ function openSmokeDetail(id){
   const inHum=s.cigarId&&S.cigars.some(x=>x.id===s.cigarId);
   const sc=s.scores||{};
   const scoreRows=SCORES.filter(([k])=>sc[k]).map(([k,l])=>`<div class="hb"><span>${esc(l)}</span><div class="tr"><span style="width:${(sc[k]/5*100).toFixed(0)}%"></span></div><em>${fmtR(sc[k])}</em></div>`).join("");
-  const facts=[["Datum",fmtD(s.date)],["Format",s.format||c.format],["Maße",c.length&&c.ring?c.length+" mm × "+c.ring:""],["Herkunft",smokeCountry(s)],["Stärke",s.strength],["Deckblatt",c.wrapper],["Banderole",c.band],["Dauer",s.duration?s.duration+" Min.":""],["Schnitt",s.cut],["Preis",p?eur(p):""],["Getränk",s.drink]].filter(x=>x[1]);
+  const facts=[["Format",s.format||c.format],["Maße",c.length&&c.ring?c.length+" mm × "+c.ring:""],["Herkunft",smokeCountry(s)],["Stärke",s.strength],["Deckblatt",c.wrapper],["Banderole",c.band],["Dauer",s.duration?s.duration+" Min.":""],["Schnitt",s.cut],["Preis",p?eur(p):""],["Getränk",s.drink]].filter(x=>x[1]);
   const fl=s.flavors&&Object.keys(s.flavors).length;
   $("detailBody").innerHTML=`
     <div class="dhero"><div class="dcig">${cigarHTML(c,Math.max(170,c.length||0))}</div></div>
@@ -534,7 +534,7 @@ function cardsHTML(list,ro,wish){
     const ag=!wish&&!ro?ageInfo(c):null;
     const sub=[c.country,ag?ag.txt:""].filter(Boolean).join(" · ");
     return`<article class="ccard ${ro?"ro":""}" ${ro?"":`tabindex="0" data-act="editCigar" data-id="${esc(c.id)}"`}>
-      <div class="ctop">${purl?`<img class="cthumb" src="${esc(purl)}" alt="" loading="lazy">`:""}<div class="cname"><b title="${esc(name)}">${esc(name)}</b><small>${esc(sub)||"&nbsp;"}</small></div>${wish?`<div class="qty wq">${c.price?esc(eur(c.price)):"–"}<small>Preis</small></div>`:`<div class="qty">${c.qty||0}<small>${ag&&ag.ready?`<span class="ripe">reif</span>`:"Stück"}</small></div>`}</div>
+      <div class="ctop">${purl?`<img class="cthumb" src="${esc(purl)}" alt="" loading="lazy">`:""}<div class="cname"><b title="${esc(name)}">${esc(name)}</b><small>${esc(sub)||"&nbsp;"}</small></div>${wish?`<div class="qty wq">${c.price?esc(eur(c.price)):"–"}</div>`:`<div class="qty">${c.qty||0}<small>${ag&&ag.ready?`<span class="ripe">reif</span>`:"&nbsp;"}</small></div>`}</div>
       <div class="tray">${cigarHTML(c,maxL)}</div>
       <div class="cfoot"><div class="cmeta"><div class="dim">${esc(dims)||"&nbsp;"}</div><div class="rate">${c._r?stars(c._r):"&nbsp;"}</div></div>${ro?"":wish?`<button class="btn sm pri" data-act="bought" data-id="${esc(c.id)}">Gekauft</button>`:`<button class="btn sm" data-act="smoke" data-id="${esc(c.id)}" ${c.qty>0?"":"disabled"}>Geraucht</button>`}</div>
     </article>`}).join("")+`</div>`;
@@ -581,7 +581,7 @@ function renderStats(){
   const m=mapHTML();
   const smk={};S.smokes.forEach(s=>{if(s.brand)smk[s.brand]=(smk[s.brand]||0)+1});
   const brandCard=mapMode==="smoked"?donutCard("Geraucht nach Marke",smk,"geraucht"):donutCard("Bestand nach Marke",stock,"im Humidor");
-  return`<div class="stats-top ${m.map?"":"nomap"}">${m.map}${brandCard}</div>${m.country}`+(mapMode==="smoked"?podiumHTML():"")+`<div class="stats">`+spentCard()+(mapMode==="smoked"?"":ripeCard())+reorderCard()+(mapMode==="smoked"?flavorStatsHTML()+countryRatingCard()+valueCard():"")+storageCard()+(mapMode==="smoked"&&S.smokes.length&&mrows.some(r=>r[1])?bars("Geraucht pro Monat",mrows,null):"")+`</div><p class="note">${inStock().length} Sorten · ${sy} geraucht in ${y} · ${S.smokes.length} Rauchnotizen${avg.length?` · Ø Bewertung ${(avg.reduce((a,s)=>a+s.rating,0)/avg.length).toFixed(1).replace(".",",")} von 5`:""}${dur.length?` · Ø Rauchdauer ${Math.round(dur.reduce((a,s)=>a+s.duration,0)/dur.length)} Min.`:""}</p>`;
+  return`<div class="stats-top ${m.map?"":"nomap"}">${m.map}${brandCard}</div>${m.country}`+(mapMode==="smoked"?podiumHTML():"")+`<div class="stats">`+spentCard()+(mapMode==="smoked"?"":ripeCard())+reorderCard()+(mapMode==="smoked"?flavorStatsHTML()+countryRatingCard()+valueCard():"")+storageCard()+(mapMode==="smoked"&&S.smokes.length&&mrows.some(r=>r[1])?bars("Geraucht pro Monat",mrows,null):"")+`</div>`;
 }
 /* Top 3 als Podest: Durchschnitt je Zigarre (Marke + Serie), Bild aus der best bewerteten Notiz */
 function podiumHTML(){
@@ -617,13 +617,13 @@ function storageCard(){
   const d=S.smokes.map(s=>{const c=S.cigars.find(x=>x.id===s.cigarId);if(!c||!c.bought||!s.date)return null;const days=(new Date(s.date)-new Date(c.bought))/DAY;return days>=0?{days,name:(c.brand||"")+(c.line?" "+c.line:"")}:null}).filter(Boolean);
   if(!d.length)return"";
   const avg=d.reduce((a,x)=>a+x.days,0)/d.length,max=d.slice().sort((a,b)=>b.days-a.days)[0];
-  return`<div class="card kpi"><h3>Lagerdauer</h3><div class="kbig">Ø ${fmtDays(avg)}</div><p class="ksub">vom Kauf bis zum Rauchen · ${d.length} Zigarre${d.length>1?"n":""}</p><p class="ksub">Am längsten: <b>${esc(max.name)}</b> · ${fmtDays(max.days)}</p></div>`;
+  return`<div class="card kpi"><h3>Lagerdauer</h3><div class="kbig">Ø ${fmtDays(avg)}</div><p class="ksub">Am längsten: <b>${esc(max.name)}</b> · ${fmtDays(max.days)}</p></div>`;
 }
 function valueCard(){
   const g={};S.smokes.forEach(s=>{const p=smokePrice(s);if(!s.rating||!p)return;const k=norm((s.brand||"")+" "+(s.line||""));const e=g[k]=g[k]||{name:(s.brand||"")+(s.line?" "+s.line:""),r:[],p:[]};e.r.push(s.rating);e.p.push(p)});
   const rows=Object.values(g).map(e=>{const r=e.r.reduce((a,b)=>a+b,0)/e.r.length,p=e.p.reduce((a,b)=>a+b,0)/e.p.length;return{...e,r,p,v:r/p}}).sort((a,b)=>b.v-a.v).slice(0,5);
   if(!rows.length)return"";
-  return`<div class="card"><h3>Preis-Leistung</h3><ol class="rank">`+rows.map(e=>`<li><span class="rn" title="${esc(e.name)}">${esc(e.name)}</span><span class="rv">${fmt1(e.r)} ★ · ${esc(eur(e.p))}</span></li>`).join("")+`</ol><p class="ksub">Sortiert nach Bewertung pro Euro</p></div>`;
+  return`<div class="card"><h3>Preis-Leistung</h3><ol class="rank">`+rows.map(e=>`<li><span class="rn" title="${esc(e.name)}">${esc(e.name)}</span><span class="rv">${fmt1(e.r)} ★ · ${esc(eur(e.p))}</span></li>`).join("")+`</ol></div>`;
 }
 function spentCard(){
   if(mapMode!=="smoked")return"";
@@ -1026,7 +1026,15 @@ const THEMES={
   C:{name:"Tabak & Papier",desc:"modern, weiß, Tabakbraun",bg:"#f6f5f2",card:"#1d1d1b",accent:"#a0522d",ink:"#f6f5f2",meta:"#1d1d1b",font:"Newsreader",
      fonts:"family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Public+Sans:wght@400;500;600"},
   D:{name:"Mitternacht",desc:"Nachtblau, mattes Gold",bg:"#0f1626",card:"#172033",accent:"#c9a45c",ink:"#e9e2d0",meta:"#0b111e",font:"Marcellus",
-     fonts:"family=Marcellus&family=Karla:wght@400;500;600;700"}
+     fonts:"family=Marcellus&family=Karla:wght@400;500;600;700"},
+  E:{name:"Cognac",desc:"warmes Braun, Kupfer",bg:"#211510",card:"#2c1d16",accent:"#c8834f",ink:"#f1e4d3",meta:"#1a100c",font:"Cormorant Garamond",
+     fonts:"family=Cormorant+Garamond:wght@500;600;700&family=Lato:wght@400;700"},
+  F:{name:"Bordeaux",desc:"tiefes Weinrot, Champagner",bg:"#2a1218",card:"#361a21",accent:"#d9bf8c",ink:"#f3e6dc",meta:"#210d12",font:"Playfair Display",
+     fonts:"family=Playfair+Display:wght@500;600&family=Work+Sans:wght@400;500;600"},
+  G:{name:"Havanna",desc:"hell, Sand, Kolonialgrün",bg:"#f1e9da",card:"#fbf6ec",accent:"#2f6b5b",ink:"#2b2620",meta:"#f1e9da",font:"Fraunces",
+     fonts:"family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito+Sans:wght@400;600;700"},
+  H:{name:"Graphit",desc:"schlicht, Anthrazit, Bernstein",bg:"#161718",card:"#1f2123",accent:"#e0a33a",ink:"#ecebe8",meta:"#111213",font:"DM Serif Display",
+     fonts:"family=DM+Serif+Display&family=DM+Sans:wght@400;500;600"}
 };
 let currentTheme="B";
 function applyTheme(t){
@@ -1060,7 +1068,13 @@ async function renderAvatar(el,path,name,fallbackIcon){
 const PRESET_AVATARS={
   1:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a06a40"/><stop offset=".5" stop-color="#7a4a2a"/><stop offset="1" stop-color="#4a2c18"/></linearGradient><radialGradient id="e" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffb066"/><stop offset="1" stop-color="#ff7a2a" stop-opacity="0"/></radialGradient></defs><rect width="100" height="100" fill="#1a2f26"/><circle cx="50" cy="50" r="40" fill="none" stroke="#b8925a" stroke-width="1.5" opacity=".6"/><g transform="rotate(-25 50 52)"><rect x="18" y="45" width="66" height="13" rx="6.5" fill="url(#a)"/><rect x="18" y="45" width="9" height="13" rx="2" fill="#9a9690"/><rect x="26" y="45" width="2" height="13" fill="#ff8a3a"/><rect x="62" y="45" width="7" height="13" fill="#c9a24a"/><circle cx="27" cy="51.5" r="7" fill="url(#e)" opacity=".7"/></g><path d="M30 36 C26 28 34 24 30 16" fill="none" stroke="#ece4d4" stroke-opacity=".45" stroke-width="1.4" stroke-linecap="round"/></svg>',
   2:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5634"/><stop offset="1" stop-color="#5a341c"/></linearGradient></defs><rect width="100" height="100" fill="#3a2416"/><path d="M22 44 L50 32 L78 44 Z" fill="#6e4426" stroke="#c9a24a" stroke-width="1.2"/><rect x="22" y="44" width="56" height="30" rx="2" fill="url(#w)" stroke="#c9a24a" stroke-width="1.2"/><rect x="45" y="52" width="10" height="7" rx="1.5" fill="#c9a24a"/><path d="M26 50 H74 M26 68 H74" stroke="#c9a24a" stroke-opacity=".5" stroke-width=".8"/></svg>',
-  3:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#0f1626"/><ellipse cx="50" cy="40" rx="20" ry="11" fill="none" stroke="#ece4d4" stroke-opacity=".5" stroke-width="3.5"/><ellipse cx="58" cy="26" rx="11" ry="6" fill="none" stroke="#ece4d4" stroke-opacity=".3" stroke-width="2.5"/><path d="M38 64 h28 l-2 18 h-24 z" fill="#c9a45c" opacity=".9"/><path d="M40 70 h24" stroke="#0f1626" stroke-opacity=".35" stroke-width="1.5"/><rect x="20" y="78" width="42" height="7" rx="3.5" fill="#7a4a2a"/><rect x="50" y="78" width="5" height="7" fill="#c9a45c"/></svg>'
+  3:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#0f1626"/><ellipse cx="50" cy="40" rx="20" ry="11" fill="none" stroke="#ece4d4" stroke-opacity=".5" stroke-width="3.5"/><ellipse cx="58" cy="26" rx="11" ry="6" fill="none" stroke="#ece4d4" stroke-opacity=".3" stroke-width="2.5"/><path d="M38 64 h28 l-2 18 h-24 z" fill="#c9a45c" opacity=".9"/><path d="M40 70 h24" stroke="#0f1626" stroke-opacity=".35" stroke-width="1.5"/><rect x="20" y="78" width="42" height="7" rx="3.5" fill="#7a4a2a"/><rect x="50" y="78" width="5" height="7" fill="#c9a45c"/></svg>',
+  4:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#4a1b1e"/><circle cx="50" cy="30" r="22" fill="#f2a541" opacity=".12"/><rect x="47" y="42" width="6" height="44" rx="2" fill="#e6cfa3"/><ellipse cx="50" cy="40" rx="5.5" ry="7" fill="#9a3a2e"/><path d="M50 10 C61 22 59 31 50 34 C41 31 39 22 50 10 Z" fill="#f2a541"/><path d="M50 19 C55 26 54 30 50 31.5 C46 30 45 26 50 19 Z" fill="#ffe3a3"/></svg>',
+  5:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#22262a"/><rect x="14" y="37" width="72" height="26" rx="13" fill="#b9bec4"/><rect x="14" y="37" width="72" height="9" rx="4.5" fill="#dfe3e7" opacity=".6"/><circle cx="27" cy="50" r="6.5" fill="#22262a"/><circle cx="73" cy="50" r="6.5" fill="#22262a"/><circle cx="50" cy="50" r="10" fill="#22262a"/><circle cx="50" cy="50" r="8" fill="#7a4a2a"/><circle cx="50" cy="50" r="5" fill="none" stroke="#a06a40" stroke-width="1"/></svg>',
+  6:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#17262e"/><path d="M33 62 h34 l-2.4 20 h-29.2 z" fill="#c7832f" opacity=".85"/><rect x="42" y="56" width="11" height="11" rx="2" fill="#ffffff" opacity=".3" transform="rotate(12 47 61)"/><path d="M30 42 h40 l-4.5 42 h-31 z" fill="none" stroke="#dbe4e8" stroke-opacity=".75" stroke-width="2.2" stroke-linejoin="round"/><g transform="rotate(-14 62 40)"><rect x="44" y="36" width="44" height="9" rx="4.5" fill="#7a4a2a"/><rect x="74" y="36" width="5" height="9" fill="#c9a24a"/><rect x="44" y="36" width="5" height="9" rx="2" fill="#9a9690"/></g></svg>',
+  7:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#2a1c15"/><circle cx="56" cy="52" r="32" fill="#6b4a35"/><circle cx="56" cy="52" r="22" fill="#33241b"/><circle cx="56" cy="52" r="22" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="3"/><rect x="6" y="46" width="44" height="10" rx="5" fill="#8b5a33"/><rect x="16" y="46" width="5" height="10" fill="#c9a24a"/><rect x="44" y="46" width="11" height="10" rx="3" fill="#a7a49d"/><rect x="43" y="46" width="2" height="10" fill="#e07a3a"/></svg>',
+  8:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#1d3529"/><path d="M50 12 C78 30 79 66 50 89 C21 66 22 30 50 12 Z" fill="#8a6a2f"/><path d="M50 12 C78 30 79 66 50 89 Z" fill="#000" opacity=".12"/><path d="M50 16 V87" stroke="#d8b46a" stroke-opacity=".55" stroke-width="1.4"/><path d="M50 34 L36 26 M50 46 L31 38 M50 58 L32 52 M50 70 L37 66 M50 34 L64 26 M50 46 L69 38 M50 58 L68 52 M50 70 L63 66" stroke="#d8b46a" stroke-opacity=".35" stroke-width="1"/></svg>',
+  9:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#141414"/><rect x="0" y="39" width="100" height="22" fill="#7a4a2a"/><rect x="0" y="39" width="100" height="6" fill="#ffffff" opacity=".08"/><rect x="34" y="39" width="32" height="22" fill="#8c2f2a"/><rect x="34" y="39" width="3" height="22" fill="#c9a24a"/><rect x="63" y="39" width="3" height="22" fill="#c9a24a"/><circle cx="50" cy="50" r="13" fill="#c9a24a"/><circle cx="50" cy="50" r="10" fill="#8c2f2a"/><circle cx="50" cy="50" r="6.5" fill="none" stroke="#e8cd8a" stroke-width="1.2"/></svg>'
 };
 Object.entries(PRESET_AVATARS).forEach(([k,v])=>{S.photoUrls["preset:"+k]="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(v)});
 const PERSON_ICON=`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`;
