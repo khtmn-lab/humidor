@@ -9,9 +9,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Humidor">
-<link rel="manifest" href="manifest.webmanifest?v=14">
-<link rel="icon" href="icons/icon-192.png?v=14">
-<link rel="apple-touch-icon" href="icons/icon-180.png?v=14">
+<link rel="manifest" href="manifest.webmanifest?v=15">
+<link rel="icon" href="icons/icon-192.png?v=15">
+<link rel="apple-touch-icon" href="icons/icon-180.png?v=15">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link id="fontLink" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <script>
@@ -19,7 +19,7 @@
 (function(){try{var t=localStorage.getItem("hum-theme");if(t&&/^[ABCD]$/.test(t))document.documentElement.setAttribute("data-theme",t)}catch(e){}})();
 </script>
 <!-- ?v=… bei jeder Veröffentlichung hochzählen (gleiche Zahl wie APP_V in app.js und version.json) -->
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
 
@@ -124,6 +124,20 @@
     <label>Serie / Name<input id="s-line"></label>
     <label>Format<select id="s-format"></select></label>
     <label>Datum<input id="s-date" type="date" required></label>
+    <label>Form<select id="s-shape">
+      <option value="">Automatisch (nach Format)</option>
+      <option value="parejo">Gerade (Parejo)</option>
+      <option value="torpedo">Torpedo</option>
+      <option value="belicoso">Belicoso</option>
+      <option value="perfecto">Perfecto</option>
+    </select></label>
+    <label>Herkunft<input id="s-country" list="countries"></label>
+    <label>Länge (mm)<input id="s-length" type="number" min="50" max="300" inputmode="numeric"></label>
+    <label>Ringmaß<input id="s-ring" type="number" min="20" max="80" inputmode="numeric"></label>
+    <div class="preview" id="s-prev"></div>
+    <div class="full"><span class="lbl" id="s-wrapperL">Deckblatt-Farbe</span><div class="swatches" id="s-wrapperSw" role="radiogroup" aria-labelledby="s-wrapperL"></div><input type="hidden" id="s-wrapper"></div>
+    <div class="full"><span class="lbl" id="s-bandL">Banderole</span><div class="swatches" id="s-bandSw" role="radiogroup" aria-labelledby="s-bandL"></div><input type="hidden" id="s-band"></div>
+    <label class="full">Stärke<select id="s-strength"><option value="">–</option><option>Mild</option><option>Mild bis mittel</option><option>Mittel</option><option>Mittel bis kräftig</option><option>Kräftig</option></select></label>
     <div class="full"><span class="lbl">Bewertung</span><div class="scores" id="s-scores"></div></div>
     <div class="full"><span class="lbl">Geschmacksprofil</span>
       <div class="flavor"><div class="wheel" id="s-wheel"></div><div class="flavrows" id="s-flavRows"></div></div>
@@ -187,10 +201,10 @@
 </form></dialog>
 
 <datalist id="brands"></datalist>
-<datalist id="countries"><option>Kuba</option><option>Dominikanische Republik</option><option>Nicaragua</option><option>Honduras</option><option>Mexiko</option><option>Ecuador</option><option>Brasilien</option><option>Costa Rica</option><option>Kanaren</option></datalist>
+<datalist id="countries"><option>Kuba</option><option>Dominikanische Republik</option><option>Nicaragua</option><option>Honduras</option><option>Mexiko</option><option>Ecuador</option><option>Brasilien</option><option>Costa Rica</option><option>Kanaren</option><option>USA</option><option>Schweiz</option><option>Niederlande</option><option>Großbritannien</option><option>Deutschland</option></datalist>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=14"></script>
-<script src="app.js?v=14"></script>
+<script src="config.js?v=15"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>
