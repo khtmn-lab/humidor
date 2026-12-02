@@ -9,9 +9,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Humidor">
-<link rel="manifest" href="manifest.webmanifest?v=11">
-<link rel="icon" href="icons/icon-192.png?v=11">
-<link rel="apple-touch-icon" href="icons/icon-180.png?v=11">
+<link rel="manifest" href="manifest.webmanifest?v=12">
+<link rel="icon" href="icons/icon-192.png?v=12">
+<link rel="apple-touch-icon" href="icons/icon-180.png?v=12">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link id="fontLink" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <script>
@@ -19,7 +19,7 @@
 (function(){try{var t=localStorage.getItem("hum-theme");if(t&&/^[ABCD]$/.test(t))document.documentElement.setAttribute("data-theme",t)}catch(e){}})();
 </script>
 <!-- ?v=… bei jeder Veröffentlichung hochzählen (gleiche Zahl wie APP_V in app.js und version.json) -->
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
 
@@ -62,14 +62,7 @@
     <div id="msg"></div>
     <div class="bar" id="bar">
       <input id="q" type="search" placeholder="Suchen" aria-label="Suchen">
-      <select id="sort" aria-label="Sortieren">
-        <option value="brand">Nach Marke</option>
-        <option value="qty">Nach Bestand</option>
-        <option value="len">Nach Länge</option>
-        <option value="rating">Nach Bewertung</option>
-        <option value="new">Zuletzt hinzugefügt</option>
-      </select>
-      <button class="btn" id="hideZero" aria-pressed="false">Leere ausblenden</button>
+      <button class="btn filterbtn" id="filterBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Filter<span class="fbadge" id="filterBadge" hidden></span></button>
     </div>
     <div id="view"><div class="empty">Lade deine Zigarren …</div></div>
   </main>
@@ -91,10 +84,10 @@
   </div>
   <div class="grid">
     <div class="combo" id="c-brandCombo">
-      <label>Marke *<input id="c-brand" required autocomplete="off" placeholder="Tippen zum Suchen" role="combobox" aria-expanded="false" aria-controls="c-brandList" aria-autocomplete="list"></label>
+      <label>Marke *<input id="c-brand" required autocomplete="off" role="combobox" aria-expanded="false" aria-controls="c-brandList" aria-autocomplete="list"></label>
       <ul class="combo-list" id="c-brandList" role="listbox" hidden></ul>
     </div>
-    <label>Serie / Name<input id="c-line" placeholder="z. B. Siglo VI"></label>
+    <label>Serie / Name<input id="c-line"></label>
     <label>Format<select id="c-format"></select></label>
     <label>Form<select id="c-shape">
       <option value="">Automatisch (nach Format)</option>
@@ -108,7 +101,7 @@
     <div class="preview" id="c-prev"></div>
     <div class="full"><span class="lbl" id="c-wrapperL">Deckblatt-Farbe</span><div class="swatches" id="c-wrapperSw" role="radiogroup" aria-labelledby="c-wrapperL"></div><input type="hidden" id="c-wrapper"></div>
     <div class="full"><span class="lbl" id="c-bandL">Banderole</span><div class="swatches" id="c-bandSw" role="radiogroup" aria-labelledby="c-bandL"></div><input type="hidden" id="c-band"></div>
-    <label>Herkunft<input id="c-country" list="countries" placeholder="z. B. Kuba"></label>
+    <label>Herkunft<input id="c-country" list="countries"></label>
     <label>Stärke<select id="c-strength"><option value="">–</option><option>Mild</option><option>Mild bis mittel</option><option>Mittel</option><option>Mittel bis kräftig</option><option>Kräftig</option></select></label>
     <label>Anzahl im Humidor<input id="c-qty" type="number" min="0" max="999" value="1" inputmode="numeric"></label>
     <label>Preis pro Stück (€)<input id="c-price" type="number" min="0" step="0.01" inputmode="decimal"></label>
@@ -128,15 +121,15 @@
     <label>Serie / Name<input id="s-line"></label>
     <label>Format<select id="s-format"></select></label>
     <label>Datum<input id="s-date" type="date" required></label>
-    <div class="full"><span class="lbl" id="s-rl">Bewertung</span><div class="stars" id="s-stars" role="slider" aria-valuemin="0" aria-valuemax="5" aria-labelledby="s-rl"></div><small class="hint">Linke Sternhälfte antippen = halber Stern</small></div>
-    <div class="full"><span class="lbl">Geschmacksprofil <small class="hint">im Kreis antippen oder Punkte setzen</small></span>
+    <div class="full"><span class="lbl" id="s-rl">Bewertung</span><div class="stars" id="s-stars" role="slider" aria-valuemin="0" aria-valuemax="5" aria-labelledby="s-rl"></div></div>
+    <div class="full"><span class="lbl">Geschmacksprofil</span>
       <div class="flavor"><div class="wheel" id="s-wheel"></div><div class="flavrows" id="s-flavRows"></div></div>
     </div>
     <label>Rauchdauer (Min.)<input id="s-dur" type="number" min="0" max="600" inputmode="numeric"></label>
-    <label>Getränk dazu<input id="s-drink" placeholder="z. B. Rum, Espresso"></label>
+    <label>Getränk dazu<input id="s-drink"></label>
     <label>Anlass / Ort<input id="s-place"></label>
     <label>Zug und Brand<select id="s-draw"><option value="">–</option><option>Perfekt</option><option>Gut</option><option>Etwas fest</option><option>Zu locker</option><option>Musste nachkorrigieren</option></select></label>
-    <label class="full">Aromen und Eindruck<textarea id="s-notes" placeholder="z. B. Zeder, Kakao, Pfeffer im letzten Drittel"></textarea></label>
+    <label class="full">Aromen und Eindruck<textarea id="s-notes"></textarea></label>
     <label class="full check" id="s-takeL"><input type="checkbox" id="s-take" checked> Ein Stück aus dem Humidor-Bestand abziehen</label>
   </div>
   <div class="acts"><button type="button" class="btn del" id="s-del" hidden>Löschen</button><div><button type="button" class="btn" data-close>Abbrechen</button><button class="btn pri">Speichern</button></div></div>
@@ -157,8 +150,8 @@
     </div>
   </div>
   <div class="grid">
-    <label>Name<input id="a-name" maxlength="40" autocomplete="nickname" placeholder="z. B. Knut"></label>
-    <label class="tagfield">Usertag<span>@</span><input id="a-tag" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="humidorfreund"></label>
+    <label>Name<input id="a-name" maxlength="40" autocomplete="nickname"></label>
+    <label class="tagfield">Usertag<span>@</span><input id="a-tag" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
   </div>
   <p class="l-msg err" id="a-msg" role="status"></p>
 
@@ -166,15 +159,27 @@
   <div class="themes" id="a-themes" role="radiogroup" aria-label="Farbschema"></div>
 
   <h3 class="sect">Konto</h3>
-  <p class="muted" style="margin:0 0 4px">Angemeldet als <b id="a-mail"></b>. Deine Daten erscheinen auf allen Geräten, auf denen du dich mit diesem Konto anmeldest.</p>
+  <p class="muted" style="margin:0 0 4px">Angemeldet als <b id="a-mail"></b></p>
   <div class="acts"><div><button type="button" class="btn" id="a-export">Sicherung herunterladen</button><button type="button" class="btn del" id="a-out">Abmelden</button></div><div><button type="button" class="btn" data-close>Abbrechen</button><button class="btn pri">Speichern</button></div></div>
+</form></dialog>
+
+<!-- Filter und Sortierung -->
+<dialog id="dFilter"><form id="fFilter">
+  <h2>Filter</h2>
+  <div class="fsect"><span class="lbl">Sortieren</span><div class="fchips" id="f-sort"></div></div>
+  <div class="fsect"><span class="lbl">Bewertung</span><div class="fchips" id="f-rate"></div></div>
+  <div class="fsect"><span class="lbl">Preis pro Stück (€)</span><div class="frange"><input id="f-pmin" type="number" min="0" step="0.5" inputmode="decimal" placeholder="von" aria-label="Preis von"><span>–</span><input id="f-pmax" type="number" min="0" step="0.5" inputmode="decimal" placeholder="bis" aria-label="Preis bis"></div></div>
+  <div class="fsect" id="f-countryS"><span class="lbl">Herkunft</span><div class="fchips" id="f-country"></div></div>
+  <div class="fsect" id="f-strengthS"><span class="lbl">Stärke</span><div class="fchips" id="f-strength"></div></div>
+  <div class="fsect" id="f-formatS"><span class="lbl">Format</span><div class="fchips" id="f-format"></div></div>
+  <div class="acts"><button type="button" class="btn" id="f-reset">Zurücksetzen</button><button class="btn pri" id="f-done">Fertig</button></div>
 </form></dialog>
 
 <datalist id="brands"></datalist>
 <datalist id="countries"><option>Kuba</option><option>Dominikanische Republik</option><option>Nicaragua</option><option>Honduras</option><option>Mexiko</option><option>Ecuador</option><option>Brasilien</option><option>Costa Rica</option><option>Kanaren</option></datalist>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=11"></script>
-<script src="app.js?v=11"></script>
+<script src="config.js?v=12"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>
