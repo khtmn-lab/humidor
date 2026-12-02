@@ -383,3 +383,17 @@ svg.cigsvg{display:block;height:auto;overflow:visible;filter:drop-shadow(0 2px 2
 .lcard{position:relative}
 .lcard .lwheel{position:absolute;top:8px;right:8px;width:58px;height:58px;margin:0}
 .lcard.hasw .ctop,.lcard.hasw .rate{padding-right:58px}
+
+/* Rauchnotiz: Gesamtwertung oben, Einzelwertungen */
+.shead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.shead h2{margin:0}
+.total{display:flex;align-items:center;gap:10px;font-size:22px}
+.total .starbar{font-size:22px}
+.total b{font:600 26px var(--serif);color:var(--brass)}
+.scores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 20px;margin-top:6px}
+.srow{display:flex;align-items:center;gap:8px}
+.slab{flex:1;min-width:0;font-size:14px;color:var(--ink)}
+.srow .stars{display:flex;gap:0;border-radius:8px}
+.srow .star{font-size:24px;min-width:30px;min-height:38px;padding:2px}
+.sval{width:2em;text-align:right;font:600 13px var(--sans);color:var(--mute)}
+@media(max-width:560px){.scores{grid-template-columns:minmax(0,1fr)}}
