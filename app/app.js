@@ -1,7 +1,7 @@
 "use strict";
 /* Versionsnummer: bei jeder Veröffentlichung hier, in version.json und bei ?v= in index.html gleich hochzählen.
    Die App prüft beim Öffnen version.json und lädt sich selbst neu, wenn es eine neuere Version gibt. */
-const APP_V=17;
+const APP_V=18;
 async function checkUpdate(){
   try{
     if(!location.protocol.startsWith("http"))return;
@@ -252,7 +252,8 @@ function match(o){const q=S.q.trim().toLowerCase();if(!q)return true;return[o.br
 function renderFigs(){
   const stock=S.cigars.reduce((a,c)=>a+(c.qty||0),0);
   const val=S.cigars.reduce((a,c)=>a+(c.qty||0)*(c.price||0),0);
-  $("figs").innerHTML=`<div class="fig1"><b>${stock}</b><span>im Humidor</span></div><div class="fig1 val"><b>${esc(eur(val))}</b><span>Wert</span></div>`;
+  if(S.tab==="stats"&&mapMode==="smoked"){const spent=S.smokes.reduce((a,s)=>a+smokePrice(s),0);$("figs").innerHTML=`<div class="fig1"><b>${S.smokes.length}</b><span>geraucht</span></div><div class="fig1 val"><b>${esc(eur(spent))}</b><span>verraucht</span></div>`}
+  else $("figs").innerHTML=`<div class="fig1"><b>${stock}</b><span>im Humidor</span></div><div class="fig1 val"><b>${esc(eur(val))}</b><span>Wert</span></div>`;
   $("brands").innerHTML=[...new Set(S.cigars.map(c=>c.brand).concat(S.smokes.map(s=>s.brand)).filter(Boolean))].sort().map(b=>`<option value="${esc(b)}">`).join("");
 }
 /* ---------- Bestand, Filter und Sortierung ----------
@@ -358,7 +359,7 @@ function smokeCardsHTML(list){
   const maxL=Math.max(180,...list.map(s=>smokeCigar(s).length||0));
   return `<div class="cards">`+list.map(s=>{
     const name=(s.brand||"")+(s.line?" "+s.line:"");
-    const meta=[s.format,s.duration?s.duration+" Min.":"",s.cut,s.drink?"mit "+s.drink:""].filter(Boolean).join(" · ");
+    const sp=smokePrice(s);const meta=[s.format,s.duration?s.duration+" Min.":"",sp?eur(sp):"",s.cut,s.drink?"mit "+s.drink:""].filter(Boolean).join(" · ");
     const fl=s.flavors&&Object.keys(s.flavors).length;
     return `<article class="ccard lcard ${fl?"hasw":""}" tabindex="0" data-act="editSmoke" data-id="${esc(s.id)}">
       <div class="ctop"><div class="cname"><b title="${esc(name)}">${esc(name)}</b><small>${esc(fmtD(s.date))}</small></div>${fl?`<div class="lwheel">${radarSVG(s.flavors,{labels:false})}</div>`:""}</div>
@@ -370,6 +371,8 @@ function smokeCardsHTML(list){
 }
 // Zigarrendaten einer Notiz (eigene Angaben, sonst aus dem Humidor, sonst aus dem Format)
 function smokeCigar(s){const c=S.cigars.find(x=>x.id===s.cigarId)||{};const o={};["format","shape","length","ring","wrapper","band","country"].forEach(k=>o[k]=s[k]||c[k]||"");if(!o.length){const f=FORMATS.find(x=>x[0]===o.format);if(f&&f[1]){o.length=f[1];o.ring=o.ring||f[2]}}return o}
+// Preis einer Rauchnotiz: eigener Preis, sonst Preis der Zigarre im Humidor
+function smokePrice(s){if(s.price!=null&&s.price!=="")return +s.price||0;const c=S.cigars.find(x=>x.id===s.cigarId);return c&&c.price?+c.price:0}
 function smokeCountry(s){const c=smokeCigar(s).country;if(c)return c;const b=BRANDS.find(x=>norm(x[0])===norm(s.brand));return b?b[1]:""}
 function bars(title,rows,fmt,cls){
   if(!rows.length)return"";const m=Math.max(...rows.map(r=>r[1]));
@@ -387,7 +390,7 @@ function renderStats(){
   const m=mapHTML();
   const smk={};S.smokes.forEach(s=>{if(s.brand)smk[s.brand]=(smk[s.brand]||0)+1});
   const brandCard=mapMode==="smoked"?donutCard("Geraucht nach Marke",smk,"geraucht"):donutCard("Bestand nach Marke",stock,"im Humidor");
-  return`<div class="stats-top ${m.map?"":"nomap"}">${m.map}${brandCard}</div>${m.country}`+podiumHTML()+`<div class="stats">`+flavorStatsHTML()+(S.smokes.length&&mrows.some(r=>r[1])?bars("Geraucht pro Monat",mrows,null):"")+`</div><p class="note">${inStock().length} Sorten · ${sy} geraucht in ${y} · ${S.smokes.length} Rauchnotizen${avg.length?` · Ø Bewertung ${(avg.reduce((a,s)=>a+s.rating,0)/avg.length).toFixed(1).replace(".",",")} von 5`:""}${dur.length?` · Ø Rauchdauer ${Math.round(dur.reduce((a,s)=>a+s.duration,0)/dur.length)} Min.`:""}</p>`;
+  return`<div class="stats-top ${m.map?"":"nomap"}">${m.map}${brandCard}</div>${m.country}`+podiumHTML()+`<div class="stats">`+spentCard()+reorderCard()+flavorStatsHTML()+countryRatingCard()+valueCard()+storageCard()+(S.smokes.length&&mrows.some(r=>r[1])?bars("Geraucht pro Monat",mrows,null):"")+`</div><p class="note">${inStock().length} Sorten · ${sy} geraucht in ${y} · ${S.smokes.length} Rauchnotizen${avg.length?` · Ø Bewertung ${(avg.reduce((a,s)=>a+s.rating,0)/avg.length).toFixed(1).replace(".",",")} von 5`:""}${dur.length?` · Ø Rauchdauer ${Math.round(dur.reduce((a,s)=>a+s.duration,0)/dur.length)} Min.`:""}</p>`;
 }
 /* Top 3 als Podest: Durchschnitt je Zigarre (Marke + Serie), Bild aus der best bewerteten Notiz */
 function podiumHTML(){
@@ -410,6 +413,38 @@ function donutCard(title,obj,unit){
   const arcs=rows.map((r,i)=>{const len=r[1]/total*C;const gap=rows.length>1?Math.min(2,len/3):0;const el=`<circle r="${R}" cx="70" cy="70" fill="none" stroke="${DONUT_COLORS[i%DONUT_COLORS.length]}" stroke-width="18" stroke-dasharray="${(len-gap).toFixed(2)} ${(C-len+gap).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 70 70)"><title>${esc(r[0])}: ${r[1]}</title></circle>`;off+=len;return el}).join("");
   const legend=rows.map((r,i)=>`<li><i style="background:${DONUT_COLORS[i%DONUT_COLORS.length]}"></i><span class="ln" title="${esc(r[0])}">${esc(r[0])}</span><b>${r[1]}</b><small>${Math.round(r[1]/total*100)} %</small></li>`).join("");
   return`<div class="card brandcard donutcard"><h3>${title}</h3><div class="donutwrap"><svg viewBox="0 0 140 140" class="donut" role="img" aria-label="${esc(title)}"><circle r="${R}" cx="70" cy="70" fill="none" stroke="var(--line)" stroke-width="18"/>${arcs}<text x="70" y="68" text-anchor="middle" class="dn">${total}</text><text x="70" y="86" text-anchor="middle" class="du">${esc(unit)}</text></svg><ul class="legend">${legend}</ul></div></div>`;
+}
+/* Weitere Statistiken */
+const DAY=864e5;
+const fmtDays=d=>d<60?Math.round(d)+" Tage":(d/30.4).toFixed(1).replace(".",",")+" Monate";
+function countryRatingCard(){
+  const g={};S.smokes.filter(s=>s.rating).forEach(s=>{const c=smokeCountry(s);if(c)(g[c]=g[c]||[]).push(s.rating)});
+  const rows=Object.entries(g).map(([k,v])=>[k,v.reduce((a,b)=>a+b,0)/v.length]).sort((a,b)=>b[1]-a[1]);
+  return bars("Ø Bewertung je Land",rows,v=>fmt1(v)+" ★");
+}
+function storageCard(){
+  const d=S.smokes.map(s=>{const c=S.cigars.find(x=>x.id===s.cigarId);if(!c||!c.bought||!s.date)return null;const days=(new Date(s.date)-new Date(c.bought))/DAY;return days>=0?{days,name:(c.brand||"")+(c.line?" "+c.line:"")}:null}).filter(Boolean);
+  if(!d.length)return"";
+  const avg=d.reduce((a,x)=>a+x.days,0)/d.length,max=d.slice().sort((a,b)=>b.days-a.days)[0];
+  return`<div class="card kpi"><h3>Lagerdauer</h3><div class="kbig">Ø ${fmtDays(avg)}</div><p class="ksub">vom Kauf bis zum Rauchen · ${d.length} Zigarre${d.length>1?"n":""}</p><p class="ksub">Am längsten: <b>${esc(max.name)}</b> · ${fmtDays(max.days)}</p></div>`;
+}
+function valueCard(){
+  const g={};S.smokes.forEach(s=>{const p=smokePrice(s);if(!s.rating||!p)return;const k=norm((s.brand||"")+" "+(s.line||""));const e=g[k]=g[k]||{name:(s.brand||"")+(s.line?" "+s.line:""),r:[],p:[]};e.r.push(s.rating);e.p.push(p)});
+  const rows=Object.values(g).map(e=>{const r=e.r.reduce((a,b)=>a+b,0)/e.r.length,p=e.p.reduce((a,b)=>a+b,0)/e.p.length;return{...e,r,p,v:r/p}}).sort((a,b)=>b.v-a.v).slice(0,5);
+  if(!rows.length)return"";
+  return`<div class="card"><h3>Preis-Leistung</h3><ol class="rank">`+rows.map(e=>`<li><span class="rn" title="${esc(e.name)}">${esc(e.name)}</span><span class="rv">${fmt1(e.r)} ★ · ${esc(eur(e.p))}</span></li>`).join("")+`</ol><p class="ksub">Sortiert nach Bewertung pro Euro</p></div>`;
+}
+function spentCard(){
+  if(mapMode!=="smoked")return"";
+  const p=S.smokes.map(smokePrice).filter(x=>x>0);if(!p.length)return"";
+  const sum=p.reduce((a,b)=>a+b,0),y=String(new Date().getFullYear());
+  const sy=S.smokes.filter(s=>(s.date||"").startsWith(y)).reduce((a,s)=>a+smokePrice(s),0);
+  return`<div class="card kpi"><h3>Verraucht</h3><div class="kbig">${esc(eur(sum))}</div><p class="ksub">davon ${y}: <b>${esc(eur(sy))}</b></p><p class="ksub">Ø ${esc(eur(sum/p.length))} pro Zigarre</p></div>`;
+}
+function reorderCard(){
+  const rows=S.cigars.map(c=>({...c,_r:ratingOf(c.id)})).filter(c=>(c.qty||0)<=2&&c._r>=4).sort((a,b)=>b._r-a._r).slice(0,6);
+  if(!rows.length)return"";
+  return`<div class="card"><h3>Nachkaufen?</h3><ul class="rank">`+rows.map(c=>`<li><span class="rn" title="${esc(c.brand+(c.line?" "+c.line:""))}">${esc(c.brand+(c.line?" "+c.line:""))}</span><span class="rv">${stars(c._r)} · ${(c.qty||0)?"noch "+c.qty:"aufgebraucht"}</span></li>`).join("")+`</ul></div>`;
 }
 function flavorStatsHTML(){
   const w=S.smokes.filter(s=>s.flavors&&Object.keys(s.flavors).length);if(!w.length)return"";
@@ -571,7 +606,7 @@ function showPhotoPreview(src){
 }
 const SMOKE_CIGAR=["shape","country","length","ring","wrapper","band","strength"];
 function prevSmoke(){$("s-prev").innerHTML=cigarHTML({length:num($("s-length").value),ring:num($("s-ring").value),wrapper:$("s-wrapper").value,band:$("s-band").value,shape:$("s-shape").value,format:$("s-format").value},220)}
-function setSmokeCigar(v){["shape","country","length","ring","strength"].forEach(k=>$("s-"+k).value=v[k]??"");setSwatch("s-wrapperSw","s-wrapper",v.wrapper||"");setSwatch("s-bandSw","s-band",v.band||"");prevSmoke()}
+function setSmokeCigar(v){["shape","country","length","ring","strength","price"].forEach(k=>$("s-"+k).value=v[k]??"");setSwatch("s-wrapperSw","s-wrapper",v.wrapper||"");setSwatch("s-bandSw","s-band",v.band||"");prevSmoke()}
 function prevCigar(){$("c-prev").innerHTML=cigarHTML({length:num($("c-length").value),ring:num($("c-ring").value),wrapper:$("c-wrapper").value,band:$("c-band").value,shape:$("c-shape").value,format:$("c-format").value},220)}
 
 /* Farbauswahl (Deckblatt, Banderole) */
@@ -679,7 +714,7 @@ function wireUi(){
     const d={...(editS||{}),cigarId:cid||null,brand:$("s-brand").value.trim(),line:$("s-line").value.trim(),format:$("s-format").value,date:$("s-date").disabled?"":$("s-date").value,
       scores:hasScores?{...scores}:null,rating:hasScores?totalOf(scores):(legacyRating||null),
       shape:$("s-shape").value,country:$("s-country").value.trim(),length:num($("s-length").value),ring:num($("s-ring").value),wrapper:$("s-wrapper").value,band:$("s-band").value,strength:$("s-strength").value,
-      duration:num($("s-dur").value),cut:$("s-cut").value,notes:$("s-notes").value.trim(),flavors:Object.keys(flav).length?{...flav}:null,
+      duration:num($("s-dur").value),price:num($("s-price").value),cut:$("s-cut").value,notes:$("s-notes").value.trim(),flavors:Object.keys(flav).length?{...flav}:null,
       createdAt:editS?.createdAt||Date.now(),updatedAt:Date.now()};delete d.id;
     const take=!editS&&cid&&$("s-take").checked;$("dSmoke").close();
     try{
