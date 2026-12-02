@@ -446,3 +446,14 @@ svg.cigsvg{display:block;height:auto;overflow:visible;filter:drop-shadow(0 2px 2
 .legend b{font-weight:600}
 .legend small{color:var(--mute);text-align:right}
 @media(max-width:420px){.donutwrap{grid-template-columns:minmax(0,1fr)}.donut{margin:0 auto}}
+
+/* Kennzahl-Karten und Ranglisten */
+.kpi .kbig{font:600 34px/1.1 var(--serif);color:var(--brass);margin:4px 0 6px}
+.ksub{margin:4px 0 0;color:var(--mute);font-size:13px}
+.ksub b{color:var(--ink);font-weight:600}
+.rank{list-style:none;margin:0;padding:0;display:grid;gap:8px;counter-reset:r}
+ol.rank li{counter-increment:r}
+.rank li{display:flex;align-items:baseline;gap:10px;font-size:14px}
+ol.rank li::before{content:counter(r);color:var(--brass);font:600 15px var(--serif);width:1em}
+.rank .rn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank .rv{color:var(--mute);white-space:nowrap;font-size:13px}
