@@ -9,9 +9,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Humidor">
-<link rel="manifest" href="manifest.webmanifest?v=20">
-<link rel="icon" href="icons/icon-192.png?v=20">
-<link rel="apple-touch-icon" href="icons/icon-180.png?v=20">
+<link rel="manifest" href="manifest.webmanifest?v=22">
+<link rel="icon" href="icons/icon-192.png?v=22">
+<link rel="apple-touch-icon" href="icons/icon-180.png?v=22">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link id="fontLink" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <script>
@@ -19,9 +19,10 @@
 (function(){try{var t=localStorage.getItem("hum-theme");if(t&&/^[ABCD]$/.test(t))document.documentElement.setAttribute("data-theme",t)}catch(e){}})();
 </script>
 <!-- ?v=… bei jeder Veröffentlichung hochzählen (gleiche Zahl wie APP_V in app.js und version.json) -->
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
+<div class="splash" id="splash" aria-hidden="true"><div class="splash-in"><div class="sp-icon"><img src="icons/icon-192.png" alt=""><span class="sp-smoke"><i></i><i></i><i></i></span></div><div class="sp-title">Mein Humidor</div></div></div>
 
 <!-- Anmeldung -->
 <section id="login" class="login" hidden>
@@ -103,9 +104,10 @@
     <div class="full"><span class="lbl" id="c-bandL">Banderole</span><div class="swatches" id="c-bandSw" role="radiogroup" aria-labelledby="c-bandL"></div><input type="hidden" id="c-band"></div>
     <label>Herkunft<input id="c-country" list="countries"></label>
     <label>Stärke<select id="c-strength"><option value="">–</option><option>Mild</option><option>Mild bis mittel</option><option>Mittel</option><option>Mittel bis kräftig</option><option>Kräftig</option></select></label>
-    <label>Anzahl im Humidor<input id="c-qty" type="number" min="0" max="999" value="1" inputmode="numeric"></label>
+    <label id="c-qtyL">Anzahl im Humidor<input id="c-qty" type="number" min="0" max="999" value="1" inputmode="numeric"></label>
     <label>Preis pro Stück (€)<input id="c-price" type="number" min="0" step="0.01" inputmode="decimal"></label>
-    <label>Gekauft am<input id="c-bought" type="date"></label>
+    <label id="c-boughtL">Gekauft am<input id="c-bought" type="date"></label>
+    <label id="c-ageL">Reifen lassen (Monate)<input id="c-age" type="number" min="0" max="240" inputmode="numeric"></label>
     <label>Gekauft bei<input id="c-shop"></label>
     <label class="full">Notizen<textarea id="c-notes"></textarea></label>
   </div>
@@ -189,6 +191,21 @@
   <div class="acts"><div><button type="button" class="btn" id="a-export">Sicherung herunterladen</button><button type="button" class="btn del" id="a-out">Abmelden</button></div><div><button type="button" class="btn" data-close>Abbrechen</button><button class="btn pri">Speichern</button></div></div>
 </form></dialog>
 
+<!-- Detailansicht einer Zigarre -->
+<dialog id="dDetail" class="detail"><div id="detailBody"></div></dialog>
+
+<!-- Empfehlen -->
+<dialog id="dRec"><form id="fRec">
+  <h2>Empfehlen</h2>
+  <p class="muted" id="r-what"></p>
+  <div class="grid">
+    <label class="full">An<select id="r-to" required></select></label>
+    <label class="full">Nachricht<textarea id="r-msg" maxlength="300"></textarea></label>
+  </div>
+  <p class="l-msg err" id="r-err"></p>
+  <div class="acts"><span></span><div><button type="button" class="btn" data-close>Abbrechen</button><button class="btn pri">Senden</button></div></div>
+</form></dialog>
+
 <!-- Filter und Sortierung -->
 <dialog id="dFilter"><form id="fFilter">
   <h2>Filter</h2>
@@ -205,7 +222,7 @@
 <datalist id="countries"><option>Kuba</option><option>Dominikanische Republik</option><option>Nicaragua</option><option>Honduras</option><option>Mexiko</option><option>Ecuador</option><option>Brasilien</option><option>Costa Rica</option><option>Kanaren</option><option>USA</option><option>Schweiz</option><option>Niederlande</option><option>Großbritannien</option><option>Deutschland</option></datalist>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=20"></script>
-<script src="app.js?v=20"></script>
+<script src="config.js?v=22"></script>
+<script src="app.js?v=22"></script>
 </body>
 </html>
