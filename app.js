@@ -1,7 +1,7 @@
 "use strict";
 /* Versionsnummer: bei jeder Veröffentlichung hier, in version.json und bei ?v= in index.html gleich hochzählen.
    Die App prüft beim Öffnen version.json und lädt sich selbst neu, wenn es eine neuere Version gibt. */
-const APP_V=15;
+const APP_V=16;
 async function checkUpdate(){
   try{
     if(!location.protocol.startsWith("http"))return;
@@ -24,8 +24,8 @@ const WCOL=Object.fromEntries(WRAPPERS.map(w=>[w[0],w[1]]));
 const BANDS=[["Gold","#c9a24a"],["Rot","#a3242a"],["Weiß","#ece6d8"],["Schwarz","#1f1c1a"],["Grün","#2f6b4f"],["Blau","#26426f"],["Silber","#b9bcc0"],["Braun","#6b4426"]];
 const BCOL=Object.fromEntries(BANDS);
 const SHAPE_BY_FORMAT={Torpedo:"torpedo",Belicoso:"belicoso",Perfecto:"perfecto"};
-// Bekannte Marken: [Name, Land des Hauptsitzes]
-const BRANDS=[["AJ Fernandez","Nicaragua"],["Aganorsa Leaf","Nicaragua"],["Alec Bradley","USA"],["Arturo Fuente","USA"],["Ashton","USA"],["Balmoral","Niederlande"],["Bolívar","Kuba"],["Camacho","Honduras"],["CAO","USA"],["Cohiba","Kuba"],["Cuaba","Kuba"],["Davidoff","Schweiz"],["Diamond Crown","USA"],["Diplomáticos","Kuba"],["Don Tomás","Honduras"],["Drew Estate","USA"],["Dunhill","Großbritannien"],["E.P. Carrillo","USA"],["El Rey del Mundo","Kuba"],["Flor de Copán","Honduras"],["Fonseca","Kuba"],["Gurkha","USA"],["H. Upmann","Kuba"],["Hoyo de Monterrey","Kuba"],["Joya de Nicaragua","Nicaragua"],["José L. Piedra","Kuba"],["Juan López","Kuba"],["La Aroma de Cuba","USA"],["La Flor Dominicana","Dominikanische Republik"],["La Gloria Cubana","Kuba"],["Macanudo","USA"],["Montecristo","Kuba"],["My Father","Nicaragua"],["Oliva","Nicaragua"],["Padrón","USA"],["Partagás","Kuba"],["Perdomo","USA"],["Plasencia","Nicaragua"],["Por Larrañaga","Kuba"],["Punch","Kuba"],["Quai d'Orsay","Kuba"],["Quintero","Kuba"],["Rafael González","Kuba"],["Ramón Allones","Kuba"],["Rocky Patel","USA"],["Romeo y Julieta","Kuba"],["Saint Luis Rey","Kuba"],["San Cristóbal de la Habana","Kuba"],["Sancho Panza","Kuba"],["Tatuaje","USA"],["Trinidad","Kuba"],["Vegas Robaina","Kuba"],["Vegueros","Kuba"],["Villiger","Schweiz"],["Zino","Schweiz"]];
+// Bekannte Marken: [Name, Herstellungsland]. Leer = in mehreren Ländern gefertigt (z. B. Villiger).
+const BRANDS=[["AJ Fernandez","Nicaragua"],["Aganorsa Leaf","Nicaragua"],["Alec Bradley","Honduras"],["Arturo Fuente","Dominikanische Republik"],["Ashton","Dominikanische Republik"],["Balmoral","Dominikanische Republik"],["Bolívar","Kuba"],["Camacho","Honduras"],["CAO","Nicaragua"],["Cohiba","Kuba"],["Cuaba","Kuba"],["Davidoff","Dominikanische Republik"],["Diamond Crown","Dominikanische Republik"],["Diplomáticos","Kuba"],["Don Tomás","Honduras"],["Drew Estate","Nicaragua"],["Dunhill","Dominikanische Republik"],["E.P. Carrillo","Dominikanische Republik"],["El Rey del Mundo","Kuba"],["Flor de Copán","Honduras"],["Fonseca","Kuba"],["Gurkha","Dominikanische Republik"],["H. Upmann","Kuba"],["Hoyo de Monterrey","Kuba"],["Joya de Nicaragua","Nicaragua"],["José L. Piedra","Kuba"],["Juan López","Kuba"],["La Aroma de Cuba","Nicaragua"],["La Flor Dominicana","Dominikanische Republik"],["La Gloria Cubana","Kuba"],["Macanudo","Dominikanische Republik"],["Montecristo","Kuba"],["My Father","Nicaragua"],["Oliva","Nicaragua"],["Padrón","Nicaragua"],["Partagás","Kuba"],["Perdomo","Nicaragua"],["Plasencia","Nicaragua"],["Por Larrañaga","Kuba"],["Punch","Kuba"],["Quai d'Orsay","Kuba"],["Quintero","Kuba"],["Rafael González","Kuba"],["Ramón Allones","Kuba"],["Rocky Patel","Honduras"],["Romeo y Julieta","Kuba"],["Saint Luis Rey","Kuba"],["San Cristóbal de la Habana","Kuba"],["Sancho Panza","Kuba"],["Tatuaje","Nicaragua"],["Trinidad","Kuba"],["Vegas Robaina","Kuba"],["Vegueros","Kuba"],["Villiger",""],["Zino","Dominikanische Republik"]];
 
 const S={cigars:[],smokes:[],tab:"humidor",q:"",sort:"brand",filter:{},loaded:false,err:null,user:null,photoUrls:{}};
 let sb=null,editC=null,editS=null,photoFile=null,photoRemoved=false;
@@ -34,7 +34,7 @@ const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num=v=>{const n=parseFloat(v);return isFinite(n)?n:null};
 const today=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
-const fmtD=d=>{if(!d)return"";const [y,m,t]=d.split("-");return t+"."+m+"."+y};
+const fmtD=d=>{if(!d)return"Datum unbekannt";const [y,m,t]=d.split("-");return t+"."+m+"."+y};
 const eur=n=>n.toLocaleString("de-DE",{style:"currency",currency:"EUR"});
 // Sterne-Anzeige mit halben Sternen (z. B. 3,5)
 const fmtR=r=>String(Math.round(r*2)/2).replace(".",",");
@@ -339,19 +339,27 @@ function cardsHTML(list,ro){
 }
 function renderLog(){
   if(!S.smokes.length)return`<div class="empty"><h2>Noch keine Rauchnotizen</h2><button class="btn pri" data-act="addSmoke">+ Rauchnotiz</button></div>`;
-  const list=S.smokes.filter(match).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||0)-(a.createdAt||0));
+  const list=S.smokes.filter(match).sort((a,b)=>(!a.date)-(!b.date)||(b.date||"").localeCompare(a.date||"")||(b.createdAt||0)-(a.createdAt||0));
   if(!list.length)return`<div class="empty">Keine Treffer.</div>`;
-  return`<div class="cards">`+list.map(s=>{
+  return smokeCardsHTML(list);
+}
+function smokeCardsHTML(list){
+  const maxL=Math.max(180,...list.map(s=>smokeCigar(s).length||0));
+  return `<div class="cards">`+list.map(s=>{
     const name=(s.brand||"")+(s.line?" "+s.line:"");
     const meta=[s.format,s.duration?s.duration+" Min.":"",s.cut,s.drink?"mit "+s.drink:""].filter(Boolean).join(" · ");
     const fl=s.flavors&&Object.keys(s.flavors).length;
-    return`<article class="ccard lcard ${fl?"hasw":""}" tabindex="0" data-act="editSmoke" data-id="${esc(s.id)}">
+    return `<article class="ccard lcard ${fl?"hasw":""}" tabindex="0" data-act="editSmoke" data-id="${esc(s.id)}">
       <div class="ctop"><div class="cname"><b title="${esc(name)}">${esc(name)}</b><small>${esc(fmtD(s.date))}</small></div>${fl?`<div class="lwheel">${radarSVG(s.flavors,{labels:false})}</div>`:""}</div>
       <div class="rate">${s.rating?stars(s.rating)+` <small>${fmt1(s.rating)}</small>`:"&nbsp;"}</div>
       <div class="dim">${esc(meta)||"&nbsp;"}</div>
       <p class="lnotes">${esc(s.notes||"")}</p>
+      <div class="tray ltray">${cigarHTML(smokeCigar(s),maxL)}</div>
     </article>`}).join("")+`</div>`;
 }
+// Zigarrendaten einer Notiz (eigene Angaben, sonst aus dem Humidor, sonst aus dem Format)
+function smokeCigar(s){const c=S.cigars.find(x=>x.id===s.cigarId)||{};const o={};["format","shape","length","ring","wrapper","band","country"].forEach(k=>o[k]=s[k]||c[k]||"");if(!o.length){const f=FORMATS.find(x=>x[0]===o.format);if(f&&f[1]){o.length=f[1];o.ring=o.ring||f[2]}}return o}
+function smokeCountry(s){const c=smokeCigar(s).country;if(c)return c;const b=BRANDS.find(x=>norm(x[0])===norm(s.brand));return b?b[1]:""}
 function bars(title,rows,fmt,cls){
   if(!rows.length)return"";const m=Math.max(...rows.map(r=>r[1]));
   return`<div class="card ${cls||""}"><h3>${title}</h3>`+rows.map(r=>`<div class="hb"><span>${esc(r[0])}</span><div class="tr"><span style="width:${(r[1]/m*100).toFixed(1)}%"></span></div><em>${esc(fmt?fmt(r[1]):r[1])}</em></div>`).join("")+`</div>`;
@@ -369,7 +377,8 @@ function renderStats(){
   const y=String(now.getFullYear());const sy=S.smokes.filter(s=>(s.date||"").startsWith(y)).length;
   const avg=S.smokes.filter(s=>s.rating);const dur=S.smokes.filter(s=>s.duration);
   const m=mapHTML();
-  const brandCard=bars("Bestand nach Marke",Object.entries(stock).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"de")),v=>v+"×","brandcard");
+  const smk={};S.smokes.forEach(s=>{if(s.brand)smk[s.brand]=(smk[s.brand]||0)+1});
+  const brandCard=mapMode==="smoked"?bars("Geraucht nach Marke",Object.entries(smk).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"de")),v=>v+"×","brandcard"):bars("Bestand nach Marke",Object.entries(stock).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"de")),v=>v+"×","brandcard");
   return`<div class="stats-top ${m.map?"":"nomap"}">${m.map}${brandCard}</div>${m.country}`+`<div class="stats">`+flavorStatsHTML()+bars("Am besten bewertet",best,v=>v.toFixed(1).replace(".",",")+" ★")+(S.smokes.length&&mrows.some(r=>r[1])?bars("Geraucht pro Monat",mrows,null):"")+bars("Lieblingsformate",cnt(S.smokes,s=>s.format),null)+`</div><p class="note">${inStock().length} Sorten · ${sy} geraucht in ${y} · ${S.smokes.length} Rauchnotizen${avg.length?` · Ø Bewertung ${(avg.reduce((a,s)=>a+s.rating,0)/avg.length).toFixed(1).replace(".",",")} von 5`:""}${dur.length?` · Ø Rauchdauer ${Math.round(dur.reduce((a,s)=>a+s.duration,0)/dur.length)} Min.`:""}</p>`;
 }
 function flavorStatsHTML(){
@@ -407,21 +416,25 @@ const MAP_LIBS=["https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js","https://
 const MAP_DATA="https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json";
 let WORLD=null,mapLoading=null,mapView="world";
 const isoOf=name=>COUNTRY_ISO[norm(String(name||"").trim())]||null;
+let mapMode="stock";
 function countryStock(){
   const m=new Map();
-  inStock().forEach(c=>{const n=(c.country||"").trim();if(!n)return;const k=norm(n);const e=m.get(k)||{name:n,qty:0,sorts:0,iso:isoOf(n)};e.qty+=c.qty||0;e.sorts++;m.set(k,e)});
+  const add=(n,q)=>{n=(n||"").trim();if(!n)return;const k=norm(n);const e=m.get(k)||{name:n,qty:0,sorts:0,iso:isoOf(n)};e.qty+=q;e.sorts++;m.set(k,e)};
+  if(mapMode==="smoked")S.smokes.forEach(s=>add(smokeCountry(s),1));
+  else inStock().forEach(c=>add(c.country,c.qty||0));
   return[...m.values()].sort((a,b)=>b.qty-a.qty||b.sorts-a.sorts);
 }
 function mapHTML(){
-  if(!inStock().length)return{map:"",country:""};
+  if(!inStock().length&&!S.smokes.length)return{map:"",country:""};
+  const sm=mapMode==="smoked";
   const list=countryStock();
   const chips=list.map(e=>`<button class="chip ${S.mapCountry&&norm(S.mapCountry)===norm(e.name)?"on":""}" data-country="${esc(e.name)}">${esc(e.name)} <b>${e.qty}</b></button>`).join("");
-  const sel=S.mapCountry?inStock().filter(c=>norm(c.country)===norm(S.mapCountry)):[];
-  return{map:`<section class="card mapcard"><div class="maphead"><h3>Herkunft deiner Zigarren</h3><div class="mapbtns"><button class="btn sm ${mapView==="mine"?"on":""}" data-mapview="mine">Meine Länder</button><button class="btn sm ${mapView==="world"?"on":""}" data-mapview="world">Welt</button></div></div>
+  const sel=!S.mapCountry?[]:sm?S.smokes.filter(s=>norm(smokeCountry(s))===norm(S.mapCountry)).sort((a,b)=>(b.date||"").localeCompare(a.date||"")):inStock().filter(c=>norm(c.country)===norm(S.mapCountry));
+  return{map:`<section class="card mapcard"><div class="maphead"><div class="seg" role="group" aria-label="Karte zeigt"><button class="segb ${sm?"":"on"}" data-mapmode="stock">Bestand</button><button class="segb ${sm?"on":""}" data-mapmode="smoked">Geraucht</button></div><div class="mapbtns"><button class="btn sm ${mapView==="mine"?"on":""}" data-mapview="mine">Meine Länder</button><button class="btn sm ${mapView==="world"?"on":""}" data-mapview="world">Welt</button></div></div>
   <div class="worldmap" id="worldmap"><div class="maploading">Karte wird geladen …</div></div>
   ${list.length?`<div class="chips">${chips}</div>`:""}
   </section>`,
-  country:S.mapCountry?`<section class="countryview"><div class="cvhead"><h3>${esc(S.mapCountry)}</h3><button class="btn sm" data-country="">Schließen</button></div>${sel.length?cardsHTML(sel):`<div class="empty">Keine Zigarren aus ${esc(S.mapCountry)}.</div>`}</section>`:""};
+  country:S.mapCountry?`<section class="countryview"><div class="cvhead"><h3>${esc(S.mapCountry)}</h3><button class="btn sm" data-country="">Schließen</button></div>${sel.length?(sm?smokeCardsHTML(sel):cardsHTML(sel)):`<div class="empty">Keine Zigarren aus ${esc(S.mapCountry)}.</div>`}</section>`:""};
 }
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=()=>rej(new Error("Laden fehlgeschlagen"));document.head.appendChild(s)})}
 async function ensureMap(){
@@ -579,11 +592,12 @@ function openSmoke(s,cigarId){
   const opts=S.cigars.filter(c=>(c.qty||0)>0||(s&&c.id===s.cigarId)).sort((a,b)=>((a.brand||"")+(a.line||"")).localeCompare((b.brand||"")+(b.line||""),"de")).map(c=>`<option value="${esc(c.id)}">${esc(c.brand+(c.line?" "+c.line:"")+(c.format?" · "+c.format:""))} (${c.qty||0}×)</option>`).join("");
   $("s-cigar").innerHTML=`<option value="">Nicht aus dem Humidor</option>`+opts;
   const v=s||{date:today(),cigarId:cigarId||""};
-  ["brand","line","format","date","cut","notes"].forEach(k=>$("s-"+k).value=v[k]??"");setSmokeCigar(v);$("s-dur").value=v.duration??"";closeSmokeCombo();
+  ["brand","line","format","date","cut","notes"].forEach(k=>$("s-"+k).value=v[k]??"");setDateUnknown(!!(s&&!s.date));setSmokeCigar(v);$("s-dur").value=v.duration??"";closeSmokeCombo();
   $("s-cigar").value=v.cigarId||"";if(!s&&cigarId)fromCigar();
   $("s-take").checked=!s;$("s-takeL").hidden=!!s||!$("s-cigar").value;
   scores={...(v.scores||{})};legacyRating=v.scores?0:(v.rating||0);drawScores();flav={...(v.flavors||{})};drawFlavor();$("dSmoke").showModal();
 }
+function setDateUnknown(on){const d=$("s-date"),b=$("s-dateUnk");d.disabled=on;d.required=!on;if(on)d.value="";else if(!d.value)d.value=today();b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)}
 function fromCigar(){const c=S.cigars.find(x=>x.id===$("s-cigar").value);if(c){$("s-brand").value=c.brand||"";$("s-line").value=c.line||"";$("s-format").value=c.format||"";setSmokeCigar(c)}$("s-takeL").hidden=!!editS||!c}
 function confirmBtn(b,go){
   if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Wirklich löschen?";setTimeout(()=>{b.dataset.sure="";b.textContent="Löschen"},4000);return}
@@ -597,6 +611,7 @@ function wireUi(){
   $("c-shape").addEventListener("change",prevCigar);
   closeBrandCombo=setupBrandCombo("c-brand","c-brandList","c-country");
   $("s-cigar").onchange=fromCigar;
+  $("s-dateUnk").onclick=()=>setDateUnknown(!$("s-date").disabled);
   ["s-length","s-ring"].forEach(id=>$(id).addEventListener("input",prevSmoke));$("s-shape").addEventListener("change",prevSmoke);
   $("s-format").addEventListener("change",()=>{const f=FORMATS.find(x=>x[0]===$("s-format").value);if(f&&f[1]){$("s-length").value=f[1];$("s-ring").value=f[2]}prevSmoke()});
   // Klick auf linke Sternhälfte = halber Stern, rechte = ganzer; nochmal derselbe Wert = keine Bewertung
@@ -631,7 +646,7 @@ function wireUi(){
     e.preventDefault();
     const cid=$("s-cigar").value;
     const hasScores=Object.keys(scores).length>0;
-    const d={...(editS||{}),cigarId:cid||null,brand:$("s-brand").value.trim(),line:$("s-line").value.trim(),format:$("s-format").value,date:$("s-date").value,
+    const d={...(editS||{}),cigarId:cid||null,brand:$("s-brand").value.trim(),line:$("s-line").value.trim(),format:$("s-format").value,date:$("s-date").disabled?"":$("s-date").value,
       scores:hasScores?{...scores}:null,rating:hasScores?totalOf(scores):(legacyRating||null),
       shape:$("s-shape").value,country:$("s-country").value.trim(),length:num($("s-length").value),ring:num($("s-ring").value),wrapper:$("s-wrapper").value,band:$("s-band").value,strength:$("s-strength").value,
       duration:num($("s-dur").value),cut:$("s-cut").value,notes:$("s-notes").value.trim(),flavors:Object.keys(flav).length?{...flav}:null,
@@ -663,6 +678,8 @@ function wireUi(){
     }
     const ch=e.target.closest("[data-country]");
     if(ch){S.mapCountry=ch.dataset.country||null;render();if(S.mapCountry){const cv=document.querySelector(".countryview");if(cv)cv.scrollIntoView({behavior:"smooth",block:"start"})}return}
+    const mm=e.target.closest("[data-mapmode]");
+    if(mm){if(mapMode!==mm.dataset.mapmode){mapMode=mm.dataset.mapmode;S.mapCountry=null;render()}return}
     const mv=e.target.closest("[data-mapview]");
     if(mv){mapView=mv.dataset.mapview;render();return}
     const b=e.target.closest("[data-act]");if(!b)return;
