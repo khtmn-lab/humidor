@@ -1,7 +1,7 @@
 "use strict";
 /* Versionsnummer: bei jeder Veröffentlichung hier, in version.json und bei ?v= in index.html gleich hochzählen.
    Die App prüft beim Öffnen version.json und lädt sich selbst neu, wenn es eine neuere Version gibt. */
-const APP_V=12;
+const APP_V=13;
 async function checkUpdate(){
   try{
     if(!location.protocol.startsWith("http"))return;
@@ -323,26 +323,34 @@ function renderHumidor(){
   if(!list.length)return`<div class="empty">Keine Treffer.</div>`;
   return cardsHTML(list);
 }
+/* Einheitliche Kästen: jede Karte hat feste Höhe und feste Zeilen; zu lange Texte enden mit „…“ */
 function cardsHTML(list,ro){
   const maxL=Math.max(180,...list.map(c=>c.length||0));
   return`<div class="cards">`+list.map(c=>{
     if(c._r===undefined)c={...c,_r:ratingOf(c.id)};
+    const name=(c.brand||"")+(c.line?" "+c.line:"");
     const dims=[c.format,c.strength].filter(Boolean).join(" · ");
     const purl=c.photo&&S.photoUrls[c.photo];
-    return`<article class="ccard ${c.qty>0?"":"out"} ${purl?"has-photo":""} ${ro?"ro":""}" ${ro?"":`tabindex="0" data-act="editCigar" data-id="${esc(c.id)}"`}>
-      ${purl?`<img class="cphoto" src="${esc(purl)}" alt="" loading="lazy">`:""}
-      <div class="ctop"><div class="cname"><b>${esc(c.brand)}${c.line?" "+esc(c.line):""}</b>${c.country?`<small>${esc(c.country)}</small>`:""}</div><div class="qty">${c.qty||0}<small>Stück</small></div></div>
+    return`<article class="ccard ${ro?"ro":""}" ${ro?"":`tabindex="0" data-act="editCigar" data-id="${esc(c.id)}"`}>
+      <div class="ctop">${purl?`<img class="cthumb" src="${esc(purl)}" alt="" loading="lazy">`:""}<div class="cname"><b title="${esc(name)}">${esc(name)}</b><small>${esc(c.country||"")||"&nbsp;"}</small></div><div class="qty">${c.qty||0}<small>Stück</small></div></div>
       <div class="tray">${cigarHTML(c,maxL)}</div>
-      <div class="cfoot"><div><div class="dim">${esc(dims)}</div>${c._r?`<span class="rate" title="Ø aus deinen Notizen">${stars(c._r)}</span>`:""}</div>${ro?"":`<button class="btn sm" data-act="smoke" data-id="${esc(c.id)}" ${c.qty>0?"":"disabled"}>Geraucht</button>`}</div>
+      <div class="cfoot"><div class="cmeta"><div class="dim">${esc(dims)||"&nbsp;"}</div><div class="rate">${c._r?stars(c._r):"&nbsp;"}</div></div>${ro?"":`<button class="btn sm" data-act="smoke" data-id="${esc(c.id)}" ${c.qty>0?"":"disabled"}>Geraucht</button>`}</div>
     </article>`}).join("")+`</div>`;
 }
 function renderLog(){
   if(!S.smokes.length)return`<div class="empty"><h2>Noch keine Rauchnotizen</h2><button class="btn pri" data-act="addSmoke">+ Rauchnotiz</button></div>`;
   const list=S.smokes.filter(match).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||0)-(a.createdAt||0));
   if(!list.length)return`<div class="empty">Keine Treffer.</div>`;
-  return`<div class="log">`+list.map(s=>{
+  return`<div class="cards">`+list.map(s=>{
+    const name=(s.brand||"")+(s.line?" "+s.line:"");
     const meta=[s.format,s.duration?s.duration+" Min.":"",s.drink?"mit "+s.drink:"",s.place,s.draw?"Zug: "+s.draw:""].filter(Boolean).join(" · ");
-    return`<article class="entry" tabindex="0" data-act="editSmoke" data-id="${esc(s.id)}"><div class="date">${esc(fmtD(s.date))}</div><div><h3>${esc(s.brand)}${s.line?" "+esc(s.line):""}</h3>${s.rating?`<div class="rate">${stars(s.rating)} <small>${fmtR(s.rating)}</small></div>`:""}${meta?`<div class="meta">${esc(meta)}</div>`:""}${s.notes?`<p>${esc(s.notes)}</p>`:""}</div>${s.flavors&&Object.keys(s.flavors).length?`<div class="entry-wheel">${radarSVG(s.flavors)}</div>`:""}</article>`}).join("")+`</div>`;
+    const fl=s.flavors&&Object.keys(s.flavors).length;
+    return`<article class="ccard lcard ${fl?"hasw":""}" tabindex="0" data-act="editSmoke" data-id="${esc(s.id)}">
+      <div class="ctop"><div class="cname"><b title="${esc(name)}">${esc(name)}</b><small>${esc(fmtD(s.date))}</small></div>${fl?`<div class="lwheel">${radarSVG(s.flavors,{labels:false})}</div>`:""}</div>
+      <div class="rate">${s.rating?stars(s.rating)+` <small>${fmtR(s.rating)}</small>`:"&nbsp;"}</div>
+      <div class="dim">${esc(meta)||"&nbsp;"}</div>
+      <p class="lnotes">${esc(s.notes||"")}</p>
+    </article>`}).join("")+`</div>`;
 }
 function bars(title,rows,fmt,cls){
   if(!rows.length)return"";const m=Math.max(...rows.map(r=>r[1]));
