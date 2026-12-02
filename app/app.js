@@ -1,7 +1,7 @@
 "use strict";
 /* Versionsnummer: bei jeder Veröffentlichung hier, in version.json und bei ?v= in index.html gleich hochzählen.
    Die App prüft beim Öffnen version.json und lädt sich selbst neu, wenn es eine neuere Version gibt. */
-const APP_V=23;
+const APP_V=24;
 async function checkUpdate(){
   try{
     if(!location.protocol.startsWith("http"))return;
@@ -239,16 +239,16 @@ function hashStr(t){let h=2166136261;for(let i=0;i<t.length;i++)h=Math.imul(h^t.
 function rng(seed){let t=seed>>>0;return()=>{t+=0x6D2B79F5;let r=Math.imul(t^t>>>15,1|t);r^=r+Math.imul(r^r>>>7,61|r);return((r^r>>>14)>>>0)/4294967296}}
 function leafTexture(id,L,D,col,seed){
   const r=rng(seed),f=n=>n.toFixed(2),light=mix(col,"#ffffff",.42),dark=mix(col,"#000000",.5);
-  const fx=(.09+r()*.06).toFixed(3),fy=(.42+r()*.3).toFixed(3);
+  const fx=(.06+r()*.04).toFixed(3),fy=(.3+r()*.2).toFixed(3);
   let defs=`<filter id="${id}g" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="${fx} ${fy}" numOctaves="2" seed="${seed%997}"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 -.4"/></filter>`;
   defs+=`<filter id="${id}m" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="${f(D*.22)}"/></filter>`;
-  let body=`<rect x="0" y="0" width="${f(L)}" height="${f(D)}" filter="url(#${id}g)" opacity=".3"/>`;
+  let body=`<rect x="0" y="0" width="${f(L)}" height="${f(D)}" filter="url(#${id}g)" opacity=".15"/>`;
   // Farbflecken
   const nm=3+Math.floor(r()*4);
-  for(let i=0;i<nm;i++){const cx=L*(.05+r()*.9),cy=D*(.2+r()*.6),rx=L*(.04+r()*.09),ry=D*(.25+r()*.35);body+=`<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(rx)}" ry="${f(ry)}" fill="${r()<.5?light:dark}" opacity="${(.06+r()*.08).toFixed(2)}" filter="url(#${id}m)"/>`}
+  for(let i=0;i<nm;i++){const cx=L*(.05+r()*.9),cy=D*(.2+r()*.6),rx=L*(.04+r()*.09),ry=D*(.25+r()*.35);body+=`<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(rx)}" ry="${f(ry)}" fill="${r()<.5?light:dark}" opacity="${(.04+r()*.05).toFixed(2)}" filter="url(#${id}m)"/>`}
   // Wickelnaht (schräg, 1–2 Stück)
   const slope=D*(1.1+r()*.9),ns=1+Math.floor(r()*2);
-  for(let i=0;i<ns;i++){const x=L*(.15+r()*.55);body+=`<path d="M${f(x+slope)} 0 C${f(x+slope*.6)} ${f(D*.35)} ${f(x+slope*.35)} ${f(D*.7)} ${f(x)} ${f(D)}" fill="none" stroke="${dark}" stroke-opacity="${(.16+r()*.1).toFixed(2)}" stroke-width="${(.25+r()*.15).toFixed(2)}"/>`}
+  for(let i=0;i<ns;i++){const x=L*(.15+r()*.55);body+=`<path d="M${f(x+slope)} 0 C${f(x+slope*.6)} ${f(D*.35)} ${f(x+slope*.35)} ${f(D*.7)} ${f(x)} ${f(D)}" fill="none" stroke="${dark}" stroke-opacity="${(.1+r()*.07).toFixed(2)}" stroke-width="${(.22+r()*.12).toFixed(2)}"/>`}
   // Blattadern
   const nv=2+Math.floor(r()*4);
   for(let i=0;i<nv;i++){
@@ -261,11 +261,20 @@ function leafTexture(id,L,D,col,seed){
   return{defs,body};
 }
 // Banderole mit Zierlinien und Medaillon
-function bandDeco(bx,bw,D,band){
-  const f=n=>n.toFixed(2),light=parseInt(band.slice(1,3),16)+parseInt(band.slice(3,5),16)+parseInt(band.slice(5,7),16)>540;
-  const line=light?mix(band,"#000000",.35):mix(band,"#ffffff",.55),med=light?mix(band,"#000000",.25):mix(band,"#ffffff",.4);
-  const cx=bx+bw/2,cy=D/2;
-  return`<rect x="${f(bx)}" y="${f(D*.16)}" width="${f(bw)}" height="${f(D*.035)}" fill="${line}" opacity=".8"/><rect x="${f(bx)}" y="${f(D*.805)}" width="${f(bw)}" height="${f(D*.035)}" fill="${line}" opacity=".8"/><ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(bw*.3)}" ry="${f(D*.2)}" fill="${med}" opacity=".9"/><ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(bw*.16)}" ry="${f(D*.1)}" fill="none" stroke="${line}" stroke-width=".35" opacity=".9"/>`;
+function bandDeco(bx,bw,D,band,id){
+  // Banderole: Goldkanten links/rechts, feine Zierlinie, Goldmedaillon mit farbigem Kern, leichter Glanz
+  const f=n=>n.toFixed(2);
+  const isGold=band.toLowerCase()==="#c9a24a";
+  const g1=isGold?"#fff1c2":"#f6dd93",g2=isGold?"#a8822f":"#c9a24a",g3=isGold?"#6e5218":"#8a6a22";
+  const ew=Math.max(.6,bw*.09),cx=bx+bw/2,cy=D/2;
+  return`<defs><linearGradient id="${id}gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${g1}"/><stop offset=".45" stop-color="${g2}"/><stop offset="1" stop-color="${g3}"/></linearGradient>
+<radialGradient id="${id}md" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="${g1}"/><stop offset=".6" stop-color="${g2}"/><stop offset="1" stop-color="${g3}"/></radialGradient></defs>
+<rect x="${f(bx)}" y="0" width="${f(ew)}" height="${f(D)}" fill="url(#${id}gd)"/><rect x="${f(bx+bw-ew)}" y="0" width="${f(ew)}" height="${f(D)}" fill="url(#${id}gd)"/>
+<rect x="${f(bx+ew*1.8)}" y="0" width="${f(Math.max(.18,bw*.025))}" height="${f(D)}" fill="url(#${id}gd)" opacity=".75"/><rect x="${f(bx+bw-ew*1.8-Math.max(.18,bw*.025))}" y="0" width="${f(Math.max(.18,bw*.025))}" height="${f(D)}" fill="url(#${id}gd)" opacity=".75"/>
+<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(bw*.27)}" ry="${f(D*.25)}" fill="url(#${id}md)"/>
+<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(bw*.19)}" ry="${f(D*.175)}" fill="${isGold?mix(band,"#000000",.25):band}"/>
+<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(bw*.12)}" ry="${f(D*.11)}" fill="none" stroke="${g1}" stroke-width="${f(Math.max(.15,D*.012))}" opacity=".85"/>
+<rect x="${f(bx)}" y="${f(D*.14)}" width="${f(bw)}" height="${f(D*.13)}" fill="#ffffff" opacity=".13"/>`;
 }
 function cigarPath(shape,L,D){
   const f=n=>n.toFixed(2);
@@ -298,7 +307,7 @@ function cigarHTML(c,scale){
 <path d="${path}" fill="url(#${id}w)"/>
 <g clip-path="url(#${id}c)">${tex.body}<rect x="0" y="0" width="1.3" height="${D.toFixed(2)}" fill="${mix(col,"#000000",.35)}" opacity=".7"/>
 <rect x="${bx.toFixed(2)}" y="0" width="${bw.toFixed(2)}" height="${D.toFixed(2)}" fill="url(#${id}b)"/>
-<rect x="${bx.toFixed(2)}" y="0" width="${bw.toFixed(2)}" height="${(D*.1).toFixed(2)}" fill="#000" opacity=".18"/><rect x="${bx.toFixed(2)}" y="${(D*.9).toFixed(2)}" width="${bw.toFixed(2)}" height="${(D*.1).toFixed(2)}" fill="#000" opacity=".18"/>${bandDeco(bx,bw,D,band)}</g>
+<rect x="${bx.toFixed(2)}" y="0" width="${bw.toFixed(2)}" height="${(D*.1).toFixed(2)}" fill="#000" opacity=".18"/><rect x="${bx.toFixed(2)}" y="${(D*.9).toFixed(2)}" width="${bw.toFixed(2)}" height="${(D*.1).toFixed(2)}" fill="#000" opacity=".18"/>${bandDeco(bx,bw,D,band,id)}</g>
 </svg>`;
 }
 /* Reifung: seit wann im Humidor, Wunschalter */
@@ -967,12 +976,19 @@ async function renderAvatar(el,path,name,fallbackIcon){
   else if(name)el.textContent=initials(name);
   else el.innerHTML=fallbackIcon||"";
 }
+/* Standard-Profilbilder (als SVG eingebaut, gespeichert als "preset:1" … "preset:3") */
+const PRESET_AVATARS={
+  1:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a06a40"/><stop offset=".5" stop-color="#7a4a2a"/><stop offset="1" stop-color="#4a2c18"/></linearGradient><radialGradient id="e" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffb066"/><stop offset="1" stop-color="#ff7a2a" stop-opacity="0"/></radialGradient></defs><rect width="100" height="100" fill="#1a2f26"/><circle cx="50" cy="50" r="40" fill="none" stroke="#b8925a" stroke-width="1.5" opacity=".6"/><g transform="rotate(-25 50 52)"><rect x="18" y="45" width="66" height="13" rx="6.5" fill="url(#a)"/><rect x="18" y="45" width="9" height="13" rx="2" fill="#9a9690"/><rect x="26" y="45" width="2" height="13" fill="#ff8a3a"/><rect x="62" y="45" width="7" height="13" fill="#c9a24a"/><circle cx="27" cy="51.5" r="7" fill="url(#e)" opacity=".7"/></g><path d="M30 36 C26 28 34 24 30 16" fill="none" stroke="#ece4d4" stroke-opacity=".45" stroke-width="1.4" stroke-linecap="round"/></svg>',
+  2:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5634"/><stop offset="1" stop-color="#5a341c"/></linearGradient></defs><rect width="100" height="100" fill="#3a2416"/><path d="M22 44 L50 32 L78 44 Z" fill="#6e4426" stroke="#c9a24a" stroke-width="1.2"/><rect x="22" y="44" width="56" height="30" rx="2" fill="url(#w)" stroke="#c9a24a" stroke-width="1.2"/><rect x="45" y="52" width="10" height="7" rx="1.5" fill="#c9a24a"/><path d="M26 50 H74 M26 68 H74" stroke="#c9a24a" stroke-opacity=".5" stroke-width=".8"/></svg>',
+  3:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#0f1626"/><ellipse cx="50" cy="40" rx="20" ry="11" fill="none" stroke="#ece4d4" stroke-opacity=".5" stroke-width="3.5"/><ellipse cx="58" cy="26" rx="11" ry="6" fill="none" stroke="#ece4d4" stroke-opacity=".3" stroke-width="2.5"/><path d="M38 64 h28 l-2 18 h-24 z" fill="#c9a45c" opacity=".9"/><path d="M40 70 h24" stroke="#0f1626" stroke-opacity=".35" stroke-width="1.5"/><rect x="20" y="78" width="42" height="7" rx="3.5" fill="#7a4a2a"/><rect x="50" y="78" width="5" height="7" fill="#c9a45c"/></svg>'
+};
+Object.entries(PRESET_AVATARS).forEach(([k,v])=>{S.photoUrls["preset:"+k]="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(v)});
 const PERSON_ICON=`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`;
 function refreshHeaderAvatar(){const p=profile();renderAvatar($("acctBtn"),p.avatar,p.name,PERSON_ICON)}
 const cleanTag=t=>String(t||"").trim().replace(/^@+/,"").toLowerCase().replace(/[^a-z0-9_.]/g,"").slice(0,24);
 
 function setupAccount(){
-  let pic=null,picRemoved=false,saved=false,startTheme="B",picUrl=null;
+  let pic=null,picPreset=null,picRemoved=false,saved=false,startTheme="B",picUrl=null;
   $("a-themes").innerHTML=Object.entries(THEMES).map(([k,t])=>`<button type="button" class="theme" role="radio" aria-checked="false" data-theme="${k}">
     <div class="mini" style="background:${t.bg}"><b style="font-family:'${t.font}',Georgia,serif;color:${k==="A"?t.ink:k==="C"?"#1d1d1b":t.ink}">Aa</b><i style="background:${t.card};border:1px solid rgba(128,128,128,.4)"></i><i style="background:${t.accent}"></i></div>
     <span>${esc(t.name)}<small>${esc(t.desc)}</small></span></button>`).join("");
@@ -989,16 +1005,20 @@ function setupAccount(){
   $("a-tag").addEventListener("blur",()=>{$("a-tag").value=cleanTag($("a-tag").value)});
   const showPic=async()=>{
     const p=profile(),av=$("a-avatar");
-    if(pic){if(picUrl)URL.revokeObjectURL(picUrl);picUrl=URL.createObjectURL(pic);av.innerHTML=`<img src="${picUrl}" alt="">`}
+    $("a-presets").querySelectorAll(".preset").forEach(b=>b.setAttribute("aria-pressed",String(picPreset?b.dataset.p===String(picPreset):(!pic&&!picRemoved&&p.avatar==="preset:"+b.dataset.p))));
+    if(picPreset)av.innerHTML=`<img src="${S.photoUrls["preset:"+picPreset]}" alt="">`;
+    else if(pic){if(picUrl)URL.revokeObjectURL(picUrl);picUrl=URL.createObjectURL(pic);av.innerHTML=`<img src="${picUrl}" alt="">`}
     else if(picRemoved||!p.avatar)av.textContent=initials($("a-name").value)||"?";
     else await renderAvatar(av,p.avatar,$("a-name").value,"?");
-    $("a-picDel").hidden=!(pic||(!picRemoved&&p.avatar));
+    $("a-picDel").hidden=!(pic||picPreset||(!picRemoved&&p.avatar));
   };
-  $("a-picFile").onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;pic=f;picRemoved=false;showPic()};
-  $("a-picDel").onclick=()=>{pic=null;picRemoved=true;$("a-picFile").value="";showPic()};
+  $("a-picFile").onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;pic=f;picPreset=null;picRemoved=false;showPic()};
+  $("a-presets").innerHTML=Object.keys(PRESET_AVATARS).map(k=>`<button type="button" class="preset" data-p="${k}" aria-pressed="false" aria-label="Standardbild ${k}"><img src="${S.photoUrls["preset:"+k]}" alt=""></button>`).join("");
+  $("a-presets").onclick=e=>{const b=e.target.closest(".preset");if(!b)return;picPreset=+b.dataset.p;pic=null;picRemoved=false;$("a-picFile").value="";showPic()};
+  $("a-picDel").onclick=()=>{pic=null;picPreset=null;picRemoved=true;$("a-picFile").value="";showPic()};
   $("acctBtn").onclick=()=>{
     $("a-msg").textContent="";
-    const p=profile();saved=false;pic=null;picRemoved=false;$("a-picFile").value="";startTheme=currentTheme;
+    const p=profile();saved=false;pic=null;picPreset=null;picRemoved=false;$("a-picFile").value="";startTheme=currentTheme;
     $("a-mail").textContent=S.user?.email||"";
     $("a-name").value=p.name||"";$("a-tag").value=p.tag||"";
     showPreview();showPic();markTheme();$("dAcct").showModal();
@@ -1009,7 +1029,7 @@ function setupAccount(){
     const p=profile();let avatar=p.avatar||null;const old=avatar;
     const btn=$("fAcct").querySelector(".btn.pri");btn.disabled=true;btn.textContent="Speichere …";
     try{
-      if(pic)avatar=await Photos.upload(pic);else if(picRemoved)avatar=null;
+      if(picPreset)avatar="preset:"+picPreset;else if(pic)avatar=await Photos.upload(pic);else if(picRemoved)avatar=null;
       const tag=cleanTag($("a-tag").value),name=$("a-name").value.trim();
       if(tag&&tag.length<2)throw new Error("Der Usertag braucht mindestens 2 Zeichen");
       // Usertag im öffentlichen Profil reservieren (muss eindeutig sein)
@@ -1017,7 +1037,7 @@ function setupAccount(){
       if(pe.error&&pe.error.code==="23505")throw new Error(`@${tag} ist schon vergeben, bitte einen anderen wählen`);
       const {data,error}=await sb.auth.updateUser({data:{name,tag,avatar,theme:currentTheme}});
       if(error)throw error;
-      if(old&&old!==avatar)Photos.remove(old);
+      if(old&&old!==avatar&&!old.startsWith("preset:"))Photos.remove(old);
       S.user=data.user;saved=true;$("dAcct").close();refreshHeaderAvatar();if(S.tab==="friends")render();
     }catch(err){$("a-msg").textContent=(err&&err.message)||"Speichern hat nicht geklappt."}
     finally{btn.disabled=false;btn.textContent="Speichern"}
