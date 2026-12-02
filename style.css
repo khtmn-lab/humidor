@@ -366,3 +366,20 @@ svg.cigsvg{display:block;height:auto;overflow:visible;filter:drop-shadow(0 2px 2
 @container (max-width:601px){.worldmap{aspect-ratio:1/.62}}
 .worldmap .maploading{position:absolute;inset:0;display:grid;place-items:center;padding:0}
 .worldmap svg{position:absolute;inset:0;width:100%;height:100%}
+
+/* Einheitliche Kästen (Humidor, Tagebuch, Statistik, Freunde) */
+.cards{align-items:stretch}
+.ccard{display:flex;flex-direction:column;gap:10px;height:188px;padding:16px;overflow:hidden}
+.ccard .ctop{display:flex;align-items:flex-start;gap:12px;min-width:0}
+.ccard .cname{flex:1;min-width:0;margin:0}
+.ccard .cname b,.ccard .cname small,.ccard .dim{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cthumb{width:46px;height:46px;border-radius:8px;object-fit:cover;flex:none;border:1px solid var(--line)}
+.ccard .cfoot{margin-top:auto;min-height:38px}
+.ccard .cmeta{flex:1;min-width:0}
+.ccard .rate{min-height:1.3em;line-height:1.3}
+.lcard .lnotes{margin:0;font-size:14px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.lwheel{width:64px;height:64px;flex:none;margin:-6px -6px 0 0}
+.lwheel svg{width:100%;height:100%;max-width:none}
+.lcard{position:relative}
+.lcard .lwheel{position:absolute;top:8px;right:8px;width:58px;height:58px;margin:0}
+.lcard.hasw .ctop,.lcard.hasw .rate{padding-right:58px}
