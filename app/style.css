@@ -457,3 +457,80 @@ ol.rank li{counter-increment:r}
 ol.rank li::before{content:counter(r);color:var(--brass);font:600 15px var(--serif);width:1em}
 .rank .rn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rank .rv{color:var(--mute);white-space:nowrap;font-size:13px}
+
+/* Humidor / Wunschliste */
+.subseg{margin-bottom:14px}
+.segb small{font-size:11px;opacity:.75;margin-left:2px}
+.qty.wq{font-size:20px}
+.ripe{display:inline-block;padding:0 7px;border-radius:999px;background:var(--brass);color:var(--brassink);font:700 10px/16px var(--sans);letter-spacing:.06em;text-transform:uppercase;vertical-align:1px}
+
+/* Detailansicht */
+dialog.detail{width:min(760px,calc(100vw - 20px))}
+#detailBody{padding:22px}
+.dhero{display:grid;gap:12px;margin-bottom:16px}
+.dphoto{width:100%;max-height:300px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.dcig{height:64px;display:flex;align-items:center;justify-content:center;padding:0 6px}
+.dcig svg.cigsvg{max-height:100%;width:100%!important}
+.dhead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.dhead h2{margin:0;font:500 30px/1.15 var(--serif)}
+.dhead .muted{margin:4px 0 0}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 16px;margin:18px 0}
+.facts div{border-top:1px solid var(--line);padding-top:8px}
+.facts dt{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.facts dd{margin:2px 0 0;font-size:15px}
+.dnotes{white-space:pre-wrap;color:var(--ink);background:var(--soft);border-radius:8px;padding:12px 14px}
+.dacts{position:sticky;bottom:-22px;background:var(--bg);padding:12px 0 2px;margin-top:18px;border-top:1px solid var(--line)}
+
+/* Freunde: Empfehlungen und Feed */
+.recmsg{margin:6px 0 0;font-size:14px;color:var(--ink);font-style:italic}
+.frate{font-size:13px;color:var(--brass);white-space:nowrap}
+.frate small{color:var(--mute)}
+
+/* Toast */
+.toast{position:fixed;left:50%;bottom:calc(96px + var(--safe-b));transform:translateX(-50%);background:var(--card);color:var(--ink);border:1px solid var(--brass);padding:10px 18px;border-radius:999px;font:600 14px var(--sans);z-index:60;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:opacity .5s,transform .5s}
+.toast.out{opacity:0;transform:translate(-50%,10px)}
+
+/* Rauch-Effekt beim Speichern */
+.puff{position:fixed;left:50%;bottom:calc(70px + var(--safe-b));width:120px;height:220px;margin-left:-60px;pointer-events:none;z-index:70}
+.puff svg{width:100%;height:100%;overflow:visible}
+.puff path{fill:none;stroke:color-mix(in srgb,var(--ink) 55%,transparent);stroke-width:5;stroke-linecap:round;filter:blur(3px);stroke-dasharray:260;stroke-dashoffset:260;opacity:0;animation:puff 2.4s ease-out forwards}
+.puff path:nth-child(2){animation-delay:.18s;stroke-width:4}
+.puff path:nth-child(3){animation-delay:.34s;stroke-width:3.5}
+@keyframes puff{0%{stroke-dashoffset:260;opacity:0;transform:translateY(0)}15%{opacity:.7}70%{opacity:.35}100%{stroke-dashoffset:0;opacity:0;transform:translateY(-60px)}}
+
+/* Startbildschirm */
+.splash{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:var(--bg);transition:opacity .6s ease}
+.splash.out{opacity:0;pointer-events:none}
+.splash-in{display:grid;justify-items:center;gap:16px}
+.sp-icon{position:relative;width:104px;height:104px;animation:spIn .7s cubic-bezier(.2,.8,.2,1) both}
+.sp-icon img{width:100%;height:100%;border-radius:24px;box-shadow:0 14px 40px rgba(0,0,0,.35)}
+.sp-smoke{position:absolute;left:20%;bottom:58%;width:26px;height:70px}
+.sp-smoke i{position:absolute;left:8px;bottom:0;width:9px;height:9px;border-radius:50%;background:color-mix(in srgb,var(--ink) 60%,transparent);filter:blur(3px);opacity:0;animation:spSmoke 1.6s ease-out infinite}
+.sp-smoke i:nth-child(2){animation-delay:.5s;left:3px}
+.sp-smoke i:nth-child(3){animation-delay:1s;left:12px}
+.sp-title{font:500 26px var(--title);color:var(--ink);letter-spacing:.02em;animation:spFade .8s .25s ease both}
+@keyframes spIn{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+@keyframes spFade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes spSmoke{0%{opacity:0;transform:translate(0,0) scale(.6)}20%{opacity:.8}100%{opacity:0;transform:translate(10px,-64px) scale(2.2)}}
+
+/* Sanfte Animationen (nur beim Wechseln der Ansicht) */
+@media (prefers-reduced-motion:no-preference){
+  .enter .ccard,.enter .card,.enter .plist>li,.enter .empty{animation:fadeUp .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*40ms)}
+  .enter .pblock{animation:grow .7s cubic-bezier(.2,.8,.2,1) .15s both;transform-origin:bottom}
+  .enter .p1 .pblock{animation-delay:.3s}
+  dialog[open]{animation:pop .22s cubic-bezier(.2,.8,.2,1)}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  @keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+  @keyframes pop{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+}
+@media (prefers-reduced-motion:reduce){.sp-icon,.sp-title,.sp-smoke i{animation:none;opacity:1}}
+.facts{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+@media(max-width:560px){
+  #detailBody{padding:16px}
+  .dacts{bottom:-16px;flex-wrap:nowrap;gap:6px}
+  .dacts>div{gap:6px;flex-wrap:nowrap}
+  .dacts .btn{padding:8px 10px;font-size:13px;min-height:40px}
+  .dhead h2{font-size:26px}
+}
+@media(max-width:560px){.dacts{flex-wrap:wrap}.dacts>div:last-child{flex:1;justify-content:flex-end}}
+@media(max-width:560px){.dacts>div{flex-wrap:wrap!important}.dacts>div:first-child:empty{display:none}}
