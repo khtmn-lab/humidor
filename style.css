@@ -757,3 +757,17 @@ dialog.acct form{padding:0}
 .jnotes div{padding:10px 12px;border:1px solid var(--line);border-radius:10px}
 .jnotes p{margin:4px 0 0;white-space:pre-wrap}
 @media (max-width:520px){.jnotes{grid-template-columns:1fr}}
+
+/* Farbkreis */
+.cpick{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.cw{position:relative;width:150px;height:150px;flex:none;touch-action:none}
+.cw canvas{width:100%;height:100%;border-radius:50%;cursor:crosshair;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.cw-dot{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.6),0 2px 4px rgba(0,0,0,.4);pointer-events:none}
+.cw-side{flex:1;min-width:140px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.cw-now{width:44px;height:28px;border-radius:6px;border:1px solid var(--line)}
+.cw-now.none{background:repeating-linear-gradient(45deg,transparent 0 5px,rgba(128,128,128,.35) 5px 6px)!important}
+.cw-l{display:flex;flex-direction:column;gap:4px;width:100%;font-size:13px}
+.cw-l input{width:100%;accent-color:var(--brass)}
+.cw-l input[type=range]{-webkit-appearance:none;appearance:none;height:12px;border-radius:6px;border:1px solid var(--line)}
+.cw-l input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid #333;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.cw-l input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid #333}

@@ -1,7 +1,7 @@
 "use strict";
 /* Versionsnummer: bei jeder Veröffentlichung hier, in version.json und bei ?v= in index.html gleich hochzählen.
    Die App prüft beim Öffnen version.json und lädt sich selbst neu, wenn es eine neuere Version gibt. */
-const APP_V=39;
+const APP_V=40;
 async function checkUpdate(){
   try{
     if(!location.protocol.startsWith("http"))return;
@@ -333,7 +333,7 @@ function cigarHTML(c,scale){
   c=c||{};
   const L=c.length||140,D=(c.ring||46)*.397;
   const shape=c.shape||SHAPE_BY_FORMAT[c.format]||"parejo";
-  const col=WCOL[c.wrapper]||"#8b5a33",band=BCOL[c.band]||BCOL.Gold,acc=ACOL[c.bandAccent]||ACOL.Gold;
+  const col=WCOL[c.wrapper]||"#8b5a33",band=colorOf(c.band,BCOL,BCOL.Gold),acc=colorOf(c.bandAccent,ACOL,ACOL.Gold);
   const id="cg"+(++svgN),w=Math.min(100,L/(scale||200)*100);
   const tex=leafTexture(id,L,D,col,hashStr(String(c.id||"")+(c.brand||"")+(c.line||"")+(c.format||"")+(c.wrapper||"")));
   const path=cigarPath(shape,L,D);
@@ -344,7 +344,7 @@ function cigarHTML(c,scale){
 <clipPath id="${id}c"><path d="${path}"/></clipPath>${tex.defs}</defs>
 <path d="${path}" fill="url(#${id}w)"/>
 <g clip-path="url(#${id}c)">${tex.body}<rect x="0" y="0" width="1.3" height="${D.toFixed(2)}" fill="${mix(col,"#000000",.35)}" opacity=".7"/>
-${c.band2?bandAt(G.x2,G.w2,D,BCOL[c.band2Color]||band,ACOL[c.band2Accent]||acc,id+"n2",c.band2Plain,c.band2Text,false):""}${c.band3?bandAt(G.x3,G.w3,D,BCOL[c.band3Color]||band,ACOL[c.band3Accent]||acc,id+"n3",c.band3Plain,c.band3Text,false):""}${bandAt(bx,bw,D,band,acc,id+"n1",c.bandPlain,c.bandText,true)}</g>
+${c.band2?bandAt(G.x2,G.w2,D,colorOf(c.band2Color,BCOL,band),colorOf(c.band2Accent,ACOL,acc),id+"n2",c.band2Plain,c.band2Text,false):""}${c.band3?bandAt(G.x3,G.w3,D,colorOf(c.band3Color,BCOL,band),colorOf(c.band3Accent,ACOL,acc),id+"n3",c.band3Plain,c.band3Text,false):""}${bandAt(bx,bw,D,band,acc,id+"n1",c.bandPlain,c.bandText,true)}</g>
 </svg>`;
 }
 /* Reifung: seit wann im Humidor, Wunschalter */
@@ -447,7 +447,7 @@ function openDetail(id){
   const r=ratingOf(id),ag=ageInfo(c),purl=c.photo&&S.photoUrls[c.photo];
   const fl=notes.filter(s=>s.flavors&&Object.keys(s.flavors).length);
   const avgF={};if(fl.length)FLAVORS.forEach(([k])=>{avgF[k]=fl.reduce((a,s)=>a+(s.flavors[k]||0),0)/fl.length});
-  const facts=[["Bestand",c.wish?"Wunschliste · "+(c.wantQty||1)+" gewünscht":(c.qty||0)+" Stück"],["Format",c.format],["Maße",c.length&&c.ring?c.length+" mm × "+c.ring:""],["Stärke",c.strength],["Deckblatt",c.wrapper],["Banderole",c.band],["Preis",c.price?eur(c.price):""],["Gekauft",c.bought?fmtD(c.bought)+(c.shop?" · "+c.shop:""):c.shop],["Reifung",ag?ag.txt.replace("seit","liegt seit")+(ag.target?(ag.ready?" · reif":" · noch "+ag.left+" Mon."):""):""]].filter(x=>x[1]);
+  const facts=[["Bestand",c.wish?"Wunschliste · "+(c.wantQty||1)+" gewünscht":(c.qty||0)+" Stück"],["Format",c.format],["Maße",c.length&&c.ring?c.length+" mm × "+c.ring:""],["Stärke",c.strength],["Deckblatt",c.wrapper],["Banderole",isHex(c.band)?"":c.band],["Preis",c.price?eur(c.price):""],["Gekauft",c.bought?fmtD(c.bought)+(c.shop?" · "+c.shop:""):c.shop],["Reifung",ag?ag.txt.replace("seit","liegt seit")+(ag.target?(ag.ready?" · reif":" · noch "+ag.left+" Mon."):""):""]].filter(x=>x[1]);
   $("detailBody").innerHTML=`
     <div class="dhero">${purl?`<img class="dphoto" src="${esc(purl)}" alt="">`:""}<div class="dcig">${cigarHTML(c,Math.max(170,c.length||0))}</div></div>
     <div class="dhead"><div><h2>${esc(name)}</h2><p class="muted">${esc(c.country||"")}</p></div>${r?`<div class="total">${stars(r)}<b>${fmt1(r)}</b></div>`:""}</div>
@@ -674,7 +674,7 @@ function openSmokeDetail(id){
   const inHum=s.cigarId&&S.cigars.some(x=>x.id===s.cigarId);
   const sc=s.scores||{};
   const scoreRows=SCORES.filter(([k])=>sc[k]).map(([k,l])=>`<div class="hb"><span>${esc(l)}</span><div class="tr"><span style="width:${(sc[k]/5*100).toFixed(0)}%"></span></div><em>${fmtR(sc[k])}</em></div>`).join("");
-  const facts=[["Format",s.format||c.format],["Maße",c.length&&c.ring?c.length+" mm × "+c.ring:""],["Herkunft",smokeCountry(s)],["Stärke",s.strength],["Deckblatt",c.wrapper],["Banderole",c.band],["Dauer",s.duration?s.duration+" Min.":""],["Schnitt",s.cut],["Preis",p?eur(p):""],["Getränk",s.drink]].filter(x=>x[1]);
+  const facts=[["Format",s.format||c.format],["Maße",c.length&&c.ring?c.length+" mm × "+c.ring:""],["Herkunft",smokeCountry(s)],["Stärke",s.strength],["Deckblatt",c.wrapper],["Banderole",isHex(c.band)?"":c.band],["Dauer",s.duration?s.duration+" Min.":""],["Schnitt",s.cut],["Preis",p?eur(p):""],["Getränk",s.drink]].filter(x=>x[1]);
   const fl=s.flavors&&Object.keys(s.flavors).length;
   $("detailBody").innerHTML=`
     <div class="dhero"><div class="dcig">${cigarHTML(c,Math.max(170,c.length||0))}</div></div>
@@ -701,7 +701,7 @@ function openFriendCigar(id){
   const r=fRatingOf(id),ag=c.wish?null:ageInfo(c),purl=c.photo&&S.photoUrls[c.photo];
   const fl=notes.filter(s=>s.flavors&&Object.keys(s.flavors).length);
   const avgF={};if(fl.length)FLAVORS.forEach(([k])=>{avgF[k]=fl.reduce((a,s)=>a+(s.flavors[k]||0),0)/fl.length});
-  const facts=[["Bestand",c.wish?"Wunschliste · "+(c.wantQty||1)+" gewünscht":(c.qty||0)+" Stück"],["Format",c.format],["Maße",c.length&&c.ring?c.length+" mm × "+c.ring:""],["Herkunft",c.country],["Stärke",c.strength],["Deckblatt",c.wrapper],["Banderole",c.band],["Preis",c.price?eur(c.price):""],["Gekauft",c.bought?fmtD(c.bought)+(c.shop?" · "+c.shop:""):c.shop],["Reifung",ag?ag.txt.replace("seit","liegt seit"):""]].filter(x=>x[1]);
+  const facts=[["Bestand",c.wish?"Wunschliste · "+(c.wantQty||1)+" gewünscht":(c.qty||0)+" Stück"],["Format",c.format],["Maße",c.length&&c.ring?c.length+" mm × "+c.ring:""],["Herkunft",c.country],["Stärke",c.strength],["Deckblatt",c.wrapper],["Banderole",isHex(c.band)?"":c.band],["Preis",c.price?eur(c.price):""],["Gekauft",c.bought?fmtD(c.bought)+(c.shop?" · "+c.shop:""):c.shop],["Reifung",ag?ag.txt.replace("seit","liegt seit"):""]].filter(x=>x[1]);
   $("detailBody").innerHTML=`
     <div class="dhero">${purl?`<img class="dphoto" src="${esc(purl)}" alt="">`:""}<div class="dcig">${cigarHTML(c,Math.max(170,c.length||0))}</div></div>
     <div class="dhead"><div><h2>${esc(name)}</h2><p class="muted">${c.wish?"Auf der Wunschliste":"Im Humidor"} von ${esc(who)}</p></div>${r?`<div class="total">${stars(r)}<b>${fmt1(r)}</b></div>`:""}</div>
@@ -721,7 +721,7 @@ function openFriendSmoke(id){
   fDetail={...c,brand:s.brand,line:s.line,strength:s.strength,price:p||null,country:smokeCountry(s)};
   const sc=s.scores||{};
   const scoreRows=SCORES.filter(([k])=>sc[k]).map(([k,l])=>`<div class="hb"><span>${esc(l)}</span><div class="tr"><span style="width:${(sc[k]/5*100).toFixed(0)}%"></span></div><em>${fmtR(sc[k])}</em></div>`).join("");
-  const facts=[["Format",s.format||c.format],["Maße",c.length&&c.ring?c.length+" mm × "+c.ring:""],["Herkunft",smokeCountry(s)],["Stärke",s.strength],["Deckblatt",c.wrapper],["Banderole",c.band],["Dauer",s.duration?s.duration+" Min.":""],["Schnitt",s.cut],["Preis",p?eur(p):""],["Getränk",s.drink]].filter(x=>x[1]);
+  const facts=[["Format",s.format||c.format],["Maße",c.length&&c.ring?c.length+" mm × "+c.ring:""],["Herkunft",smokeCountry(s)],["Stärke",s.strength],["Deckblatt",c.wrapper],["Banderole",isHex(c.band)?"":c.band],["Dauer",s.duration?s.duration+" Min.":""],["Schnitt",s.cut],["Preis",p?eur(p):""],["Getränk",s.drink]].filter(x=>x[1]);
   const fl=s.flavors&&Object.keys(s.flavors).length;
   const me=S.user&&S.user.id,withMe=(s.with||[]).includes(me);
   $("detailBody").innerHTML=`
@@ -1057,7 +1057,7 @@ async function drawMap(){
 function fillSelects(){
   const fo=FORMATS.map(f=>`<option value="${esc(f[0])}">${esc(f[0])}${f[1]?` (${f[1]} × ${f[2]})`:""}</option>`).join("");
   $("c-format").innerHTML='<option value="">–</option>'+fo;$("s-format").innerHTML='<option value="">–</option>'+fo;
-  buildSwatches("c-wrapperSw","c-wrapper",WRAPPERS);buildSwatches("c-bandSw","c-band",BANDS);buildSwatches("s-wrapperSw","s-wrapper",WRAPPERS,prevSmoke);buildSwatches("s-bandSw","s-band",BANDS,prevSmoke);buildSwatches("c-accSw","c-bandAccent",ACCENTS);buildSwatches("s-accSw","s-bandAccent",ACCENTS,prevSmoke);["c","s"].forEach(p=>{const pv=p==="c"?prevCigar:prevSmoke;buildSwatches(p+"-b2Sw",p+"-band2Color",BANDS,pv);buildSwatches(p+"-b2AccSw",p+"-band2Accent",ACCENTS,pv);buildSwatches(p+"-b3Sw",p+"-band3Color",BANDS,pv);buildSwatches(p+"-b3AccSw",p+"-band3Accent",ACCENTS,pv);[p+"-bandPlain",p+"-band2",p+"-band2Plain",p+"-band3",p+"-band3Plain"].forEach(id=>$(id).addEventListener("change",pv));
+  buildSwatches("c-wrapperSw","c-wrapper",WRAPPERS);buildPicker("c-bandSw","c-band",BCOL,prevCigar);buildSwatches("s-wrapperSw","s-wrapper",WRAPPERS,prevSmoke);buildPicker("s-bandSw","s-band",BCOL,prevSmoke);buildPicker("c-accSw","c-bandAccent",ACOL,prevCigar);buildPicker("s-accSw","s-bandAccent",ACOL,prevSmoke);["c","s"].forEach(p=>{const pv=p==="c"?prevCigar:prevSmoke;buildPicker(p+"-b2Sw",p+"-band2Color",BCOL,pv);buildPicker(p+"-b2AccSw",p+"-band2Accent",ACOL,pv);buildPicker(p+"-b3Sw",p+"-band3Color",BCOL,pv);buildPicker(p+"-b3AccSw",p+"-band3Accent",ACOL,pv);[p+"-bandPlain",p+"-band2",p+"-band2Plain",p+"-band3",p+"-band3Plain"].forEach(id=>$(id).addEventListener("change",pv));
     BAND_SLIDERS.map(k=>p+"-"+k).forEach(id=>$(id).addEventListener("input",()=>{$(id).dataset.set="1";pv()}));
     $(p+"-look").addEventListener("click",e=>{const b=e.target.closest("[data-reset]");if(b){$(b.dataset.reset).dataset.set="";pv()}});
     $(p+"-copyFrom").onchange=()=>copyLook(p);[p+"-bandText",p+"-band2Text",p+"-band3Text"].forEach(id=>$(id).addEventListener("input",pv));
@@ -1152,11 +1152,44 @@ function setSmokeCigar(v){["shape","country","length","ring","strength","price"]
 function prevCigar(){renderLook("c")}
 
 /* Farbauswahl (Deckblatt, Banderole) */
+/* Farbkreis für Banderolen: Winkel = Farbton, Abstand zur Mitte = Sättigung, Regler = Helligkeit.
+   Gespeichert wird die Farbe als #rrggbb im bisherigen Feld; alte Namen (z. B. "Gold") gelten weiter. */
+const isHex=v=>/^#[0-9a-f]{6}$/i.test(String(v||""));
+const colorOf=(v,map,def)=>map[v]||(isHex(v)?v:def);
+function hsvHex(h,s,v){const f=n=>{const k=(n+h/60)%6;return v-v*s*Math.max(0,Math.min(k,4-k,1))};return"#"+[5,3,1].map(n=>Math.round(f(n)*255).toString(16).padStart(2,"0")).join("")}
+function hexHsv(hex){const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255),mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;
+  let h=0;if(d){h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360}return{h,s:mx?d/mx:0,v:mx}}
+let wheelImg=null;
+function wheelData(N){
+  if(wheelImg)return wheelImg;const c=document.createElement("canvas");c.width=c.height=N;const x=c.getContext("2d"),im=x.createImageData(N,N),R=N/2;
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const dx=i+.5-R,dy=j+.5-R,r=Math.hypot(dx,dy)/R,k=(j*N+i)*4;if(r>1){im.data[k+3]=0;continue}
+    const h=(Math.atan2(dy,dx)*180/Math.PI+360)%360,hex=hsvHex(h,Math.min(1,r),1);im.data[k]=parseInt(hex.slice(1,3),16);im.data[k+1]=parseInt(hex.slice(3,5),16);im.data[k+2]=parseInt(hex.slice(5,7),16);im.data[k+3]=r>.985?Math.round(255*(1-r)/.015):255}
+  return wheelImg=im;
+}
+function buildPicker(box,input,map,onChange){
+  const el=$(box),N=220;el.className="cpick";el.removeAttribute("role");
+  el.innerHTML=`<div class="cw"><canvas width="${N}" height="${N}" aria-label="Farbkreis"></canvas><span class="cw-dot" hidden></span></div>
+    <div class="cw-side"><span class="cw-now"></span><label class="cw-l">Helligkeit<input type="range" min="8" max="100" value="100"></label><button type="button" class="btn sm cw-reset">Zurücksetzen</button></div>`;
+  const cv=el.querySelector("canvas"),dot=el.querySelector(".cw-dot"),now=el.querySelector(".cw-now"),rg=el.querySelector("input");
+  cv.getContext("2d").putImageData(wheelData(N),0,0);
+  let h=0,s=0,v=1;
+  const show=()=>{const val=$(input).value,hex=val?colorOf(val,map,""):"";dot.hidden=!hex;now.style.background=hex||"transparent";now.classList.toggle("none",!hex);
+    if(hex){const a=h*Math.PI/180;dot.style.left=(50+Math.cos(a)*s*50)+"%";dot.style.top=(50+Math.sin(a)*s*50)+"%";dot.style.background=hex}
+    rg.value=Math.round(v*100);rg.style.background=`linear-gradient(90deg,#000,${hsvHex(h,s,1)})`};
+  const apply=()=>{$(input).value=hsvHex(h,s,v);show();onChange()};
+  const pick=e=>{const r=cv.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;h=(Math.atan2(dy,dx)*180/Math.PI+360)%360;s=Math.min(1,Math.hypot(dx,dy)/(r.width/2));apply()};
+  cv.addEventListener("pointerdown",e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);pick(e)});
+  cv.addEventListener("pointermove",e=>{if(cv.hasPointerCapture(e.pointerId))pick(e)});
+  rg.addEventListener("input",()=>{v=+rg.value/100;if($(input).value)apply();else show()});
+  el.querySelector(".cw-reset").onclick=()=>{$(input).value="";v=1;show();onChange()};
+  el._set=val=>{const hex=val?colorOf(val,map,""):"";if(hex){({h,s,v}=hexHsv(hex))}else{h=0;s=0;v=1}show()};
+  el._set("");
+}
 function buildSwatches(box,input,items,onChange){
   $(box).innerHTML=items.map(([name,col,desc])=>`<button type="button" class="sw" role="radio" aria-checked="false" data-v="${esc(name)}"><i style="background:${col}"></i>${esc(desc?desc+" ("+name+")":name)}</button>`).join("");
   $(box).onclick=e=>{const b=e.target.closest(".sw");if(!b)return;const v=$(input).value===b.dataset.v?"":b.dataset.v;setSwatch(box,input,v);(onChange||prevCigar)()};
 }
-function setSwatch(box,input,v){$(input).value=v||"";$(box).querySelectorAll(".sw").forEach(b=>b.setAttribute("aria-checked",b.dataset.v===v))}
+function setSwatch(box,input,v){if($(box)._set){$(input).value=v||"";$(box)._set(v||"");return}$(input).value=v||"";$(box).querySelectorAll(".sw").forEach(b=>b.setAttribute("aria-checked",b.dataset.v===v))}
 
 /* Marken-Auswahl mit Suche */
 const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
