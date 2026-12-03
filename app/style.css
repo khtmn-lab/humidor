@@ -714,3 +714,39 @@ dialog.acct form{padding:0}
 .lcard.ro{cursor:pointer}
 
 .plist.feed li[data-fr]{cursor:pointer}
+
+/* Banderolen-Kästen */
+.bandbox{gap:8px}
+.bbh{font:600 15px var(--title);color:var(--ink)}
+.bandtoggle{margin-top:4px;font-weight:600}
+
+/* Humidor-Ansicht */
+.hum3d{margin-top:10px;padding:0 2px 14px}
+.hum{--wood:repeating-linear-gradient(93deg,rgba(0,0,0,.09) 0 3px,transparent 3px 13px),repeating-linear-gradient(88deg,rgba(255,255,255,.035) 0 1px,transparent 1px 7px),linear-gradient(180deg,#5e3822,#3b2113);
+  --cedar:repeating-linear-gradient(90deg,rgba(120,60,20,.11) 0 2px,transparent 2px 11px),repeating-linear-gradient(91deg,rgba(255,240,220,.06) 0 1px,transparent 1px 5px),linear-gradient(180deg,#cf9360,#ad6f40);
+  transform:perspective(1700px) rotateX(9deg);transform-origin:50% 100%}
+.hum-lid{height:104px;margin:-16px 26px 0;padding:12px;border-radius:14px 14px 4px 4px;background:var(--wood);transform:perspective(650px) rotateX(30deg);transform-origin:50% 100%;box-shadow:inset 0 2px 0 rgba(255,255,255,.12),inset 0 0 0 2px #24130a}
+.hum-lid-in{height:100%;border-radius:6px;background:var(--cedar);display:flex;align-items:center;justify-content:center;gap:20px;box-shadow:inset 0 3px 10px rgba(0,0,0,.4)}
+.hygro{position:relative;width:48px;height:48px;flex:none;border-radius:50%;background:radial-gradient(circle,#f5eedc 0 56%,#d8b766 58% 66%,#8a6526 68% 100%);box-shadow:0 2px 5px rgba(0,0,0,.45)}
+.hygro::before{content:"";position:absolute;inset:9px;border-radius:50%;background:repeating-conic-gradient(from -120deg,#5b4a33 0 1.5deg,transparent 1.5deg 15deg);-webkit-mask:radial-gradient(circle,transparent 0 62%,#000 64%);mask:radial-gradient(circle,transparent 0 62%,#000 64%);clip-path:polygon(50% 50%,0 0,100% 0,100% 100%,0 100%)}
+.hygro i{position:absolute;left:50%;top:50%;width:2px;height:17px;margin:-15px 0 0 -1px;background:#8a1f12;border-radius:2px;transform-origin:50% 15px;transform:rotate(32deg)}
+.hygro::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#3b2a16}
+.plate{display:flex;flex-direction:column;align-items:center;padding:6px 16px 5px;border-radius:4px;background:linear-gradient(180deg,#f0d89a,#c49a48 55%,#9c7432);color:#3a2610;font:600 12px var(--serif);letter-spacing:.22em;text-transform:uppercase;box-shadow:0 2px 4px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.5)}
+.plate small{font:500 10px var(--sans);letter-spacing:.06em;text-transform:none;opacity:.8}
+.hum-box{padding:14px;border-radius:10px;background:var(--wood);box-shadow:inset 0 2px 0 rgba(255,255,255,.12),inset 0 -4px 0 rgba(0,0,0,.4),inset 0 0 0 2px #24130a,0 24px 40px rgba(0,0,0,.45)}
+.hum-tray{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));border-radius:4px;background:var(--cedar);box-shadow:inset 0 8px 16px rgba(0,0,0,.45),inset 0 0 0 1px rgba(0,0,0,.3);padding:8px 4px}
+.hslot{min-width:0;display:flex;flex-direction:column;gap:6px;padding:8px 10px 10px;box-shadow:inset -3px 0 0 rgba(90,45,15,.35),inset -4px 0 0 rgba(255,230,200,.12)}
+.hstack{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end;min-height:56px;padding:6px 2px 2px;border-radius:4px}
+.hstack:focus-visible{outline:2px solid #f0d89a;outline-offset:2px}
+.hc{line-height:0;margin-top:-1px;filter:drop-shadow(0 2px 1.5px rgba(0,0,0,.5));transition:transform .2s ease}
+.hstack:hover .hc:first-child,.hstack:focus-visible .hc:first-child{transform:translateY(-4px)}
+.htag{align-self:flex-start;max-width:100%;display:flex;gap:8px;align-items:baseline;padding:3px 9px;border-radius:2px;background:#f1e8d2;color:#3b2a1a;font:12px/1.3 var(--sans);box-shadow:0 1px 2px rgba(0,0,0,.35)}
+.htag b{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.htag span{flex:none;color:#7a5a32}
+.liftghost{position:fixed;z-index:90;pointer-events:none;line-height:0}
+.liftghost svg{width:100%!important}
+@media (max-width:760px){.hum-lid{height:84px;margin:0 16px}.hum-box{padding:10px}.hum-tray{grid-template-columns:repeat(2,minmax(0,1fr))}.hslot{padding:6px 6px 8px}.hygro{width:40px;height:40px}}
+/* Verknüpfen */
+.linklist li{cursor:pointer}
+.linklist li.on{box-shadow:inset 0 0 0 2px var(--brass)}
+.linked{color:var(--brass);font-weight:600}
