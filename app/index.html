@@ -9,9 +9,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Humidor">
-<link rel="manifest" href="manifest.webmanifest?v=33">
-<link rel="icon" href="icons/icon-192.png?v=33">
-<link rel="apple-touch-icon" href="icons/icon-180.png?v=33">
+<link rel="manifest" href="manifest.webmanifest?v=34">
+<link rel="icon" href="icons/icon-192.png?v=34">
+<link rel="apple-touch-icon" href="icons/icon-180.png?v=34">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link id="fontLink" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <script>
@@ -19,15 +19,15 @@
 (function(){try{var t=localStorage.getItem("hum-theme");if(t&&/^[A-H]$/.test(t))document.documentElement.setAttribute("data-theme",t)}catch(e){}})();
 </script>
 <!-- ?v=… bei jeder Veröffentlichung hochzählen (gleiche Zahl wie APP_V in app.js und version.json) -->
-<link rel="stylesheet" href="style.css?v=33">
+<link rel="stylesheet" href="style.css?v=34">
 </head>
 <body>
-<div class="splash" id="splash" aria-hidden="true"><div class="splash-in"><div class="sp-icon"><img src="icons/icon-192.png?v=33" alt=""><span class="sp-glow"></span><svg class="sp-wisp" viewBox="0 0 100 160" aria-hidden="true"><path d="M19 107 C 15 95, 25 88, 20 76 S 13 58, 21 46 S 27 26, 19 12 S 18 -8, 23 -22"/><path class="w2" d="M20 107 C 24 96, 15 86, 21 74 S 27 57, 18 44 S 13 25, 22 10"/><path class="w3" d="M21 107 C 17 98, 26 90, 22 80 S 15 64, 23 52 S 29 34, 21 20"/></svg></div><div class="sp-title">Mein Humidor</div></div></div>
+<div class="splash" id="splash" aria-hidden="true"><div class="splash-in"><div class="sp-icon"><img src="icons/icon-192.png?v=34" alt=""><span class="sp-glow"></span><svg class="sp-wisp" viewBox="0 0 100 160" aria-hidden="true"><path d="M19 107 C 15 95, 25 88, 20 76 S 13 58, 21 46 S 27 26, 19 12 S 18 -8, 23 -22"/><path class="w2" d="M20 107 C 24 96, 15 86, 21 74 S 27 57, 18 44 S 13 25, 22 10"/><path class="w3" d="M21 107 C 17 98, 26 90, 22 80 S 15 64, 23 52 S 29 34, 21 20"/></svg></div><div class="sp-title">Mein Humidor</div></div></div>
 
 <!-- Anmeldung -->
 <section id="login" class="login" hidden>
   <form id="fLogin" class="login-card">
-    <img src="icons/icon-192.png?v=33" alt="" width="72" height="72" class="login-logo">
+    <img src="icons/icon-192.png?v=34" alt="" width="72" height="72" class="login-logo">
     <h1>Mein Humidor</h1>
     <label>E-Mail<input id="l-mail" type="email" autocomplete="username" required></label>
     <label>Passwort<input id="l-pass" type="password" autocomplete="current-password" minlength="6" required></label>
@@ -203,32 +203,30 @@
 </form></dialog>
 
 <!-- Konto -->
-<dialog id="dAcct"><form id="fAcct">
-  <h2>Dein Profil</h2>
-  <div class="profile">
-    <div class="avatar" id="a-avatar"></div>
-    <div>
-      <div class="profilename" id="a-showName"></div>
-      <div class="profiletag" id="a-showTag"></div>
-      <div class="profile-btns" style="margin-top:8px">
-        <label class="btn sm" id="a-picPick">Bild ändern<input type="file" id="a-picFile" accept="image/*" hidden></label>
-        <button type="button" class="btn sm del" id="a-picDel" hidden>Entfernen</button>
-      </div>
-      <div class="presets" id="a-presets" role="group" aria-label="Standardbilder"></div>
+<dialog id="dAcct" class="acct"><form id="fAcct">
+  <div class="acct-head">
+    <button type="button" class="acct-x" data-close aria-label="Schließen">×</button>
+    <div class="acct-id">
+      <div class="acct-av"><div class="avatar" id="a-avatar"></div><label class="acct-cam" id="a-picPick" aria-label="Eigenes Bild wählen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg><input type="file" id="a-picFile" accept="image/*" hidden></label></div>
+      <div class="acct-names"><div class="profilename" id="a-showName"></div><div class="profiletag" id="a-showTag"></div></div>
     </div>
   </div>
-  <div class="grid">
-    <label>Name<input id="a-name" maxlength="40" autocomplete="nickname"></label>
-    <label class="tagfield">Usertag<span>@</span><input id="a-tag" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+  <div class="acct-body">
+    <div class="presets" id="a-presets" role="group" aria-label="Standardbilder"></div>
+    <button type="button" class="linkbtn" id="a-picDel" hidden>Bild entfernen</button>
+    <div class="grid acct-grid">
+      <label>Name<input id="a-name" maxlength="40" autocomplete="nickname"></label>
+      <label class="tagfield">Usertag<span>@</span><input id="a-tag" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    </div>
+    <p class="l-msg err" id="a-msg" role="status"></p>
+    <span class="lbl">Farbschema</span>
+    <div class="themes" id="a-themes" role="radiogroup" aria-label="Farbschema"></div>
+    <div class="acct-foot">
+      <span class="muted"><b id="a-mail"></b></span>
+      <span class="acct-links"><button type="button" class="linkbtn" id="a-export">Sicherung</button><button type="button" class="linkbtn del" id="a-out">Abmelden</button></span>
+    </div>
+    <div class="acts"><span></span><div><button type="button" class="btn" data-close>Abbrechen</button><button class="btn pri">Speichern</button></div></div>
   </div>
-  <p class="l-msg err" id="a-msg" role="status"></p>
-
-  <h3 class="sect">Farbschema</h3>
-  <div class="themes" id="a-themes" role="radiogroup" aria-label="Farbschema"></div>
-
-  <h3 class="sect">Konto</h3>
-  <p class="muted" style="margin:0 0 4px">Angemeldet als <b id="a-mail"></b></p>
-  <div class="acts"><div><button type="button" class="btn" id="a-export">Sicherung herunterladen</button><button type="button" class="btn del" id="a-out">Abmelden</button></div><div><button type="button" class="btn" data-close>Abbrechen</button><button class="btn pri">Speichern</button></div></div>
 </form></dialog>
 
 <!-- Detailansicht einer Zigarre -->
@@ -265,7 +263,7 @@
 <datalist id="countries"><option>Kuba</option><option>Dominikanische Republik</option><option>Nicaragua</option><option>Honduras</option><option>Mexiko</option><option>Ecuador</option><option>Brasilien</option><option>Costa Rica</option><option>Kanaren</option><option>USA</option><option>Schweiz</option><option>Niederlande</option><option>Großbritannien</option><option>Deutschland</option></datalist>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=33"></script>
-<script src="app.js?v=33"></script>
+<script src="config.js?v=34"></script>
+<script src="app.js?v=34"></script>
 </body>
 </html>

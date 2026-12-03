@@ -1,7 +1,7 @@
 "use strict";
 /* Versionsnummer: bei jeder Veröffentlichung hier, in version.json und bei ?v= in index.html gleich hochzählen.
    Die App prüft beim Öffnen version.json und lädt sich selbst neu, wenn es eine neuere Version gibt. */
-const APP_V=33;
+const APP_V=34;
 async function checkUpdate(){
   try{
     if(!location.protocol.startsWith("http"))return;
@@ -447,7 +447,7 @@ function openDetail(id){
     ${fl.length?`<h3 class="sect">Geschmacksprofil</h3>${radarSVG(avgF)}`:""}
     ${notes.length?`<h3 class="sect">Rauchnotizen <small class="muted">(${notes.length})</small></h3>${smokeCardsHTML(notes)}`:""}
     ${friendRatingsHTML(c)}
-    <div class="acts dacts"><div>${S.friends.length?'<button type="button" class="btn" data-d="rec">Empfehlen</button>':""}${S.cigars.length>1?'<button type="button" class="btn" data-d="compare">Vergleichen</button>':""}${c.wish?"":'<button type="button" class="btn" data-d="wish">Auf Wunschliste</button>'}</div><div><button type="button" class="btn" data-d="close">Schließen</button><button type="button" class="btn" data-d="edit">Bearbeiten</button>${c.wish?'<button type="button" class="btn pri" data-d="bought">Gekauft</button>':`<button type="button" class="btn pri" data-d="smoke" ${c.qty>0?"":"disabled"}>Geraucht</button>`}</div></div>`;
+    <div class="acts dacts"><div>${S.friends.length?'<button type="button" class="btn" data-d="rec">Empfehlen</button>':""}${cmpItems().length>1?'<button type="button" class="btn" data-d="compare">Vergleichen</button>':""}${c.wish?"":'<button type="button" class="btn" data-d="wish">Auf Wunschliste</button>'}</div><div><button type="button" class="btn" data-d="close">Schließen</button><button type="button" class="btn" data-d="edit">Bearbeiten</button>${c.wish?'<button type="button" class="btn pri" data-d="bought">Gekauft</button>':`<button type="button" class="btn pri" data-d="smoke" ${c.qty>0?"":"disabled"}>Geraucht</button>`}</div></div>`;
   if(!$("dDetail").open)$("dDetail").showModal();$("dDetail").scrollTop=0;requestAnimationFrame(()=>{$("dDetail").scrollTop=0});
 }
 function setupDetail(){
@@ -462,7 +462,8 @@ function setupDetail(){
     else if(a==="rec")openRec(c);
     else if(a==="wish"){$("dDetail").close();addToWish(c)}
     else if(a==="smokeWish"){const sm=S.smokes.find(x=>x.id===detailSmoke);if(!sm)return;$("dDetail").close();addToWish({...smokeCigar(sm),brand:sm.brand,line:sm.line,strength:sm.strength,price:smokePrice(sm)||null,country:smokeCountry(sm)})}
-    else if(a==="compare"){$("dDetail").close();openCompare(c.id)}
+    else if(a==="compare"){$("dDetail").close();openCompare("c:"+c.id)}
+    else if(a==="smokeCompare"){const sm=S.smokes.find(x=>x.id===detailSmoke);if(!sm)return;$("dDetail").close();openCompare(smokeCmpId(sm))}
     else if(a==="smokeEdit"){const sm=S.smokes.find(x=>x.id===detailSmoke);$("dDetail").close();openSmoke(sm)}
     else if(a==="toCigar"){const sm=S.smokes.find(x=>x.id===detailSmoke);if(sm&&sm.cigarId&&S.cigars.some(x=>x.id===sm.cigarId))openDetail(sm.cigarId)}
   });
@@ -487,37 +488,59 @@ function addToWish(c){
 }
 /* ---------- Zwei Zigarren vergleichen ---------- */
 let cmpA=null,cmpB=null;
-function cigarStats(c){
-  const notes=S.smokes.filter(s=>s.cigarId===c.id),fl=notes.filter(s=>s.flavors&&Object.keys(s.flavors).length);
+/* Zur Auswahl stehen alle Zigarren aus dem Humidor (auch Wünsche und aufgebrauchte) und alle,
+   die nur im Tagebuch stehen. Rauchnotizen zählen zu einer Zigarre, wenn sie mit ihr verknüpft sind
+   oder Marke, Serie und Format übereinstimmen (fehlt das Format in der Notiz, reichen Marke und Serie). */
+const cmpKey=x=>norm(x.brand)+"|"+norm(x.line)+"|"+norm(x.format);
+function smokeKeyOf(s){return cmpKey({brand:s.brand,line:s.line,format:smokeCigar(s).format})}
+function cmpItems(){
+  const items=S.cigars.map(c=>({id:"c:"+c.id,c,hum:true}));
+  const seen=new Set(S.cigars.map(cmpKey));
+  S.smokes.forEach(s=>{if(s.cigarId&&S.cigars.some(c=>c.id===s.cigarId))return;const k=smokeKeyOf(s);if(seen.has(k))return;seen.add(k);
+    items.push({id:"s:"+k,c:{...smokeCigar(s),brand:s.brand,line:s.line,strength:s.strength,country:smokeCountry(s)},hum:false})});
+  return items.sort((x,y)=>((x.c.brand||"")+(x.c.line||"")+(x.c.format||"")).localeCompare((y.c.brand||"")+(y.c.line||"")+(y.c.format||""),"de"));
+}
+function smokeCmpId(s){return s.cigarId&&S.cigars.some(c=>c.id===s.cigarId)?"c:"+s.cigarId:"s:"+smokeKeyOf(s)}
+function cigarStats(it){
+  const c=it.c,kf=cmpKey(c),kl=norm(c.brand)+"|"+norm(c.line);
+  const notes=S.smokes.filter(s=>{if(it.hum&&s.cigarId===c.id)return true;const f=smokeCigar(s).format;return f?smokeKeyOf(s)===kf:(norm(s.brand)+"|"+norm(s.line))===kl});
+  const rated=notes.filter(s=>s.rating),fl=notes.filter(s=>s.flavors&&Object.keys(s.flavors).length);
   const f={};if(fl.length)FLAVORS.forEach(([k])=>{f[k]=fl.reduce((a,s)=>a+(s.flavors[k]||0),0)/fl.length});
-  return{r:ratingOf(c.id),n:notes.length,f,hasF:fl.length>0};
+  const prices=notes.map(smokePrice).filter(Boolean);
+  const price=c.price||(prices.length?prices.reduce((a,x)=>a+x,0)/prices.length:null);
+  const last=notes.map(s=>s.date).filter(Boolean).sort().pop();
+  return{r:rated.length?rated.reduce((a,s)=>a+s.rating,0)/rated.length:null,n:notes.length,f,hasF:fl.length>0,price,last};
 }
 function openCompare(a,b){
-  const all=S.cigars.slice().sort((x,y)=>((x.brand||"")+(x.line||"")+(x.format||"")).localeCompare((y.brand||"")+(y.line||"")+(y.format||""),"de"));
-  if(all.length<2)return;
-  cmpA=a||cmpA||all[0].id;cmpB=b||(cmpB&&cmpB!==cmpA?cmpB:null)||(all.find(x=>x.id!==cmpA)||{}).id;
+  const all=cmpItems();if(all.length<2)return;
+  const has=id=>all.some(x=>x.id===id);
+  cmpA=a&&has(a)?a:(has(cmpA)?cmpA:all[0].id);
+  cmpB=b&&has(b)&&b!==cmpA?b:(has(cmpB)&&cmpB!==cmpA?cmpB:all.find(x=>x.id!==cmpA).id);
   renderCompare();if(!$("dCompare").open)$("dCompare").showModal();$("dCompare").scrollTop=0;
 }
 function renderCompare(){
-  const all=S.cigars.slice().sort((x,y)=>((x.brand||"")+(x.line||"")+(x.format||"")).localeCompare((y.brand||"")+(y.line||"")+(y.format||""),"de"));
-  const A=S.cigars.find(x=>x.id===cmpA),B=S.cigars.find(x=>x.id===cmpB);if(!A||!B)return;
-  const sa=cigarStats(A),sb=cigarStats(B),maxL=Math.max(150,A.length||0,B.length||0);
-  const opt=sel=>all.map(c=>`<option value="${esc(c.id)}" ${c.id===sel?"selected":""}>${esc(c.brand+(c.line?" "+c.line:"")+(c.format?" · "+c.format:""))}</option>`).join("");
+  const all=cmpItems(),IA=all.find(x=>x.id===cmpA),IB=all.find(x=>x.id===cmpB);if(!IA||!IB)return;
+  const A=IA.c,B=IB.c,sa=cigarStats(IA),sb=cigarStats(IB),maxL=Math.max(150,A.length||0,B.length||0);
+  const opt=sel=>`<optgroup label="Humidor">`+all.filter(x=>x.hum).map(o).join("")+`</optgroup>`+(all.some(x=>!x.hum)?`<optgroup label="Nur im Tagebuch">`+all.filter(x=>!x.hum).map(o).join("")+`</optgroup>`:"");
+  function o(x){const c=x.c;return`<option value="${esc(x.id)}" ${x.id===(o.sel)?"selected":""}>${esc((c.brand||"")+(c.line?" "+c.line:"")+(c.format?" · "+c.format:""))}</option>`}
+  const sel=v=>{o.sel=v;return opt(v)};
   const better=(x,y,hi)=>x!=null&&y!=null&&x!==""&&y!==""&&x!==y?((hi?x>y:x<y)?"win":""):"";
+  const stock=(I)=>I.hum?(I.c.wish?"Wunsch":(I.c.qty||0)+" Stück"):"–";
   const rows=[
     ["Bewertung",sa.r?fmt1(sa.r)+" ★":"–",sb.r?fmt1(sb.r)+" ★":"–",better(sa.r,sb.r,true),better(sb.r,sa.r,true)],
-    ["Geraucht",sa.n+"×",sb.n+"×","",""],
-    ["Preis",A.price?eur(A.price):"–",B.price?eur(B.price):"–",better(A.price||null,B.price||null,false),better(B.price||null,A.price||null,false)],
+    ["Geraucht",sa.n+"×",sb.n+"×",better(sa.n||null,sb.n||null,true),better(sb.n||null,sa.n||null,true)],
+    ["Zuletzt",sa.last?fmtD(sa.last):"–",sb.last?fmtD(sb.last):"–","",""],
+    ["Preis",sa.price?eur(sa.price):"–",sb.price?eur(sb.price):"–",better(sa.price,sb.price,false),better(sb.price,sa.price,false)],
     ["Format",A.format||"–",B.format||"–","",""],
     ["Maße",A.length&&A.ring?A.length+" × "+A.ring:"–",B.length&&B.ring?B.length+" × "+B.ring:"–","",""],
     ["Stärke",A.strength||"–",B.strength||"–","",""],
     ["Herkunft",A.country||"–",B.country||"–","",""],
     ["Deckblatt",A.wrapper||"–",B.wrapper||"–","",""],
-    ["Im Humidor",A.wish?"Wunsch":(A.qty||0)+" Stück",B.wish?"Wunsch":(B.qty||0)+" Stück","",""]];
+    ["Im Humidor",stock(IA),stock(IB),"",""]];
   $("cmpBody").innerHTML=`<h2>Vergleich</h2>
     <div class="cmp">
-      <div class="cmpcol a"><select id="cmpSelA" aria-label="Erste Zigarre">${opt(cmpA)}</select><div class="cmpcig">${cigarHTML(A,maxL)}</div></div>
-      <div class="cmpcol b"><select id="cmpSelB" aria-label="Zweite Zigarre">${opt(cmpB)}</select><div class="cmpcig">${cigarHTML(B,maxL)}</div></div>
+      <div class="cmpcol a"><select id="cmpSelA" aria-label="Erste Zigarre">${sel(cmpA)}</select><div class="cmpcig">${cigarHTML(A,maxL)}</div></div>
+      <div class="cmpcol b"><select id="cmpSelB" aria-label="Zweite Zigarre">${sel(cmpB)}</select><div class="cmpcig">${cigarHTML(B,maxL)}</div></div>
     </div>
     <table class="cmptab">${rows.map(r=>`<tr><td class="${r[3]}">${esc(r[1])}</td><th>${r[0]}</th><td class="${r[4]}">${esc(r[2])}</td></tr>`).join("")}</table>
     ${sa.hasF||sb.hasF?`<h3 class="sect">Geschmacksprofil</h3><div class="cmpleg"><span class="la">${esc(A.brand+(A.line?" "+A.line:""))}</span><span class="lb">${esc(B.brand+(B.line?" "+B.line:""))}</span></div>${radarSVG(sa.f,{vals2:sb.f})}`:""}
@@ -553,7 +576,7 @@ function openSmokeDetail(id){
     ${scoreRows?`<h3 class="sect">Bewertung</h3><div class="dscores">${scoreRows}</div>`:""}
     ${fl?`<h3 class="sect">Geschmacksprofil</h3>${radarSVG(s.flavors)}`:""}
     ${s.notes?`<h3 class="sect">Notizen</h3><p class="dnotes">${esc(s.notes)}</p>`:""}
-    <div class="acts dacts"><div>${inHum?'<button type="button" class="btn" data-d="toCigar">Zur Zigarre</button>':""}<button type="button" class="btn" data-d="smokeWish">Auf Wunschliste</button></div><div><button type="button" class="btn" data-d="close">Schließen</button><button type="button" class="btn pri" data-d="smokeEdit">Bearbeiten</button></div></div>`;
+    <div class="acts dacts"><div>${inHum?'<button type="button" class="btn" data-d="toCigar">Zur Zigarre</button>':""}<button type="button" class="btn" data-d="smokeWish">Auf Wunschliste</button>${cmpItems().length>1?'<button type="button" class="btn" data-d="smokeCompare">Vergleichen</button>':""}</div><div><button type="button" class="btn" data-d="close">Schließen</button><button type="button" class="btn pri" data-d="smokeEdit">Bearbeiten</button></div></div>`;
   if(!$("dDetail").open)$("dDetail").showModal();$("dDetail").scrollTop=0;requestAnimationFrame(()=>{$("dDetail").scrollTop=0});
 }
 /* ---------- Empfehlen ---------- */
@@ -1159,8 +1182,7 @@ const cleanTag=t=>String(t||"").trim().replace(/^@+/,"").toLowerCase().replace(/
 function setupAccount(){
   let pic=null,picPreset=null,picRemoved=false,saved=false,startTheme="B",picUrl=null;
   $("a-themes").innerHTML=Object.entries(THEMES).map(([k,t])=>`<button type="button" class="theme" role="radio" aria-checked="false" data-theme="${k}">
-    <div class="mini" style="background:${t.bg}"><b style="font-family:'${t.font}',Georgia,serif;color:${k==="A"?t.ink:k==="C"?"#1d1d1b":t.ink}">Aa</b><i style="background:${t.card};border:1px solid rgba(128,128,128,.4)"></i><i style="background:${t.accent}"></i></div>
-    <span>${esc(t.name)}<small>${esc(t.desc)}</small></span></button>`).join("");
+    <span class="tdot" style="background:linear-gradient(135deg,${t.bg} 0 50%,${t.accent} 50% 100%)"></span><span class="tname" title="${esc(t.desc)}">${esc(t.name)}</span></button>`).join("");
   const markTheme=()=>$("a-themes").querySelectorAll(".theme").forEach(b=>b.setAttribute("aria-checked",b.dataset.theme===currentTheme));
   // Schriften für die Vorschau einmal laden
   const pl=document.createElement("link");pl.rel="stylesheet";pl.href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Newsreader:opsz,wght@6..72,500&family=Marcellus&family=EB+Garamond:wght@500&display=swap";document.head.appendChild(pl);
