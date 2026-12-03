@@ -1,7 +1,7 @@
 "use strict";
 /* Versionsnummer: bei jeder Veröffentlichung hier, in version.json und bei ?v= in index.html gleich hochzählen.
    Die App prüft beim Öffnen version.json und lädt sich selbst neu, wenn es eine neuere Version gibt. */
-const APP_V=38;
+const APP_V=39;
 async function checkUpdate(){
   try{
     if(!location.protocol.startsWith("http"))return;
@@ -464,7 +464,7 @@ function setupDetail(){
     if(e.target===$("dDetail")){$("dDetail").close();return}
     const sc=e.target.closest("[data-act=editSmoke]");if(sc){openSmokeDetail(sc.dataset.id);return}
     const fs=e.target.closest("[data-fr=fsmoke]");if(fs){openFriendSmoke(fs.dataset.id);return}
-    const fd=e.target.closest("[data-d^=f]");if(fd&&fDetail){const a=fd.dataset.d;if(a==="fwish"){$("dDetail").close();addToWish(fDetail)}else if(a==="fcig")openFriendCigar(fd.dataset.id);return}
+    const fd=e.target.closest("[data-d^=f]");if(fd&&fDetail){const a=fd.dataset.d;if(a==="fwish"){$("dDetail").close();addToWish(fDetail)}else if(a==="fcig")openFriendCigar(fd.dataset.id);else if(a==="fjcmp"){const x=(S.friendSmokes||[]).find(y=>y.id===fd.dataset.id),m=x&&myJointOf(x);if(m){$("dDetail").close();openJointCompare(m,x)}}return}
     const b=e.target.closest("[data-d]");if(!b)return;const c=S.cigars.find(x=>x.id===detailId);const a=b.dataset.d;
     if(a==="close")$("dDetail").close();
     else if(a==="edit"){$("dDetail").close();openCigar(c)}
@@ -476,6 +476,7 @@ function setupDetail(){
     else if(a==="compare"){$("dDetail").close();openCompare("c:"+c.id)}
     else if(a==="smokeCompare"){const sm=S.smokes.find(x=>x.id===detailSmoke);if(!sm)return;$("dDetail").close();openCompare(smokeCmpId(sm))}
     else if(a==="link"){const sm=S.smokes.find(x=>x.id===detailSmoke);if(!sm)return;$("dDetail").close();openLink(sm)}
+    else if(a==="jcmp"){const sm=S.smokes.find(x=>x.id===detailSmoke);const ps=sm?jointPartners(sm):[];const x=ps.find(p=>p.id===b.dataset.id)||ps[0];if(x){$("dDetail").close();openJointCompare(sm,x)}}
     else if(a==="smokeEdit"){const sm=S.smokes.find(x=>x.id===detailSmoke);$("dDetail").close();openSmoke(sm)}
     else if(a==="toCigar"){const sm=S.smokes.find(x=>x.id===detailSmoke);if(sm&&sm.cigarId&&S.cigars.some(x=>x.id===sm.cigarId))openDetail(sm.cigarId)}
   });
@@ -509,9 +510,32 @@ function jointPartners(s){
 function jointDetailHTML(s){
   const ps=jointPartners(s),names=withNames(s);if(!ps.length&&!names)return"";
   const rows=ps.map(x=>{const f=S.friends.find(y=>y.id===x.uid)||{name:"Freund"};const u=f.avatar&&S.photoUrls[f.avatar];
-    return`<li><div class="person"><div class="pav">${u?`<img src="${esc(u)}" alt="">`:esc(initials(f.name||f.tag)||"?")}</div><div class="pname"><b>${esc(f.name||"@"+f.tag)}</b>${x.notes?`<small class="fnote">„${esc(x.notes.length>160?x.notes.slice(0,160)+"…":x.notes)}“</small>`:""}</div><div class="frate">${x.rating?stars(x.rating)+` <small>${fmt1(x.rating)}</small>`:`<small class="muted">noch keine Bewertung</small>`}</div></div></li>`}).join("");
+    return`<li><div class="person"><div class="pav">${u?`<img src="${esc(u)}" alt="">`:esc(initials(f.name||f.tag)||"?")}</div><div class="pname"><b>${esc(f.name||"@"+f.tag)}</b>${x.notes?`<small class="fnote">„${esc(x.notes.length>160?x.notes.slice(0,160)+"…":x.notes)}“</small>`:""}</div><div class="frate">${x.rating?stars(x.rating)+` <small>${fmt1(x.rating)}</small>`:`<small class="muted">noch keine Bewertung</small>`}${ps.length>1?`<button type="button" class="btn sm" data-d="jcmp" data-id="${esc(x.id)}">Vergleichen</button>`:""}</div></div></li>`}).join("");
   const mine=s.rating?`<li><div class="person"><div class="pav">${esc(initials(profile().name||"Ich")||"?")}</div><div class="pname"><b>Du</b></div><div class="frate">${stars(s.rating)} <small>${fmt1(s.rating)}</small></div></div></li>`:"";
   return`<h3 class="sect">Gemeinsam geraucht${names?` <small class="muted">${esc(names)}</small>`:""}</h3>${rows?`<ul class="plist feed">${mine}${rows}</ul>`:`<p class="muted">Sobald dein Freund bewertet, steht seine Bewertung hier.</p>`}`;
+}
+/* ---------- Bewertung mit dem Freund vergleichen (gemeinsam gerauchte Zigarre) ---------- */
+function myJointOf(x){const me=S.user&&S.user.id;return S.smokes.find(m=>(m.jointOf&&m.jointOf.id===x.id)||(x.jointOf&&x.jointOf.uid===me&&x.jointOf.id===m.id))}
+function openJointCompare(m,x){
+  if(!m||!x)return;
+  const f=friendOf(x.uid),who=f.name||"@"+f.tag,name=(m.brand||x.brand||"")+((m.line||x.line)?" "+(m.line||x.line):"");
+  const sm=m.scores||{},sx=x.scores||{},v=n=>n?fmtR(n):"–";
+  const better=(a,b)=>a&&b&&a!==b?(a>b?"win":""):"";
+  const rows=[["Gesamt",m.rating,x.rating,m.rating?fmt1(m.rating)+" ★":"–",x.rating?fmt1(x.rating)+" ★":"–"]]
+    .concat(SCORES.filter(([k])=>sm[k]||sx[k]).map(([k,l])=>[l,sm[k],sx[k],v(sm[k]),v(sx[k])]));
+  const fm=m.flavors||{},fx=x.flavors||{},hasF=Object.keys(fm).length||Object.keys(fx).length;
+  const frows=FLAVORS.filter(([k])=>fm[k]||fx[k]).map(([k,l])=>`<tr><td>${fm[k]||"–"}</td><th>${esc(l)}</th><td>${fx[k]||"–"}</td></tr>`).join("");
+  const extra=[["Dauer",m.duration?m.duration+" Min.":"–",x.duration?x.duration+" Min.":"–"],["Getränk",m.drink||"–",x.drink||"–"],["Schnitt",m.cut||"–",x.cut||"–"]].filter(r=>r[1]!=="–"||r[2]!=="–");
+  $("cmpBody").innerHTML=`<h2>Bewertung vergleichen</h2>
+    <p class="muted">${esc(name)} · ${esc(fmtD(m.date||x.date))}</p>
+    <div class="cmpleg"><span class="la">Du</span><span class="lb">${esc(who)}</span></div>
+    <table class="cmptab"><tr><td class="jh">Du</td><th></th><td class="jh">${esc(who)}</td></tr>${rows.map(r=>`<tr><td class="${better(r[1],r[2])}">${esc(r[3])}</td><th>${esc(r[0])}</th><td class="${better(r[2],r[1])}">${esc(r[4])}</td></tr>`).join("")}
+    ${extra.map(r=>`<tr><td>${esc(r[1])}</td><th>${r[0]}</th><td>${esc(r[2])}</td></tr>`).join("")}</table>
+    ${hasF?`<h3 class="sect">Geschmacksprofil</h3>${radarSVG(fm,{vals2:fx})}<table class="cmptab">${frows}</table>`:`<p class="muted">Noch keine Geschmacksangaben.</p>`}
+    ${m.notes||x.notes?`<h3 class="sect">Notizen</h3><div class="jnotes"><div><b>Du</b><p>${esc(m.notes||"–")}</p></div><div><b>${esc(who)}</b><p>${esc(x.notes||"–")}</p></div></div>`:""}
+    <div class="acts"><span></span><div><button type="button" class="btn pri" data-close>Schließen</button></div></div>`;
+  $("cmpBody").querySelector("[data-close]").onclick=()=>$("dCompare").close();
+  if(!$("dCompare").open)$("dCompare").showModal();$("dCompare").scrollTop=0;
 }
 /* ---------- Bewertungen der Freunde zu derselben Zigarre (gleiche Marke + Serie) ---------- */
 function friendRatingsHTML(c){
@@ -660,7 +684,7 @@ function openSmokeDetail(id){
     ${fl?`<h3 class="sect">Geschmacksprofil</h3>${radarSVG(s.flavors)}`:""}
     ${s.notes?`<h3 class="sect">Notizen</h3><p class="dnotes">${esc(s.notes)}</p>`:""}
     ${jointDetailHTML(s)}
-    <div class="acts dacts"><div>${inHum?'<button type="button" class="btn" data-d="toCigar">Zur Zigarre</button>':""}<button type="button" class="btn" data-d="smokeWish">Auf Wunschliste</button>${cmpItems().length>1?'<button type="button" class="btn" data-d="smokeCompare">Vergleichen</button>':""}${S.friends.length?'<button type="button" class="btn" data-d="link">Mit Freund verknüpfen</button>':""}</div><div><button type="button" class="btn" data-d="close">Schließen</button><button type="button" class="btn pri" data-d="smokeEdit">Bearbeiten</button></div></div>`;
+    <div class="acts dacts"><div>${inHum?'<button type="button" class="btn" data-d="toCigar">Zur Zigarre</button>':""}<button type="button" class="btn" data-d="smokeWish">Auf Wunschliste</button>${cmpItems().length>1?'<button type="button" class="btn" data-d="smokeCompare">Vergleichen</button>':""}${jointPartners(s).length?'<button type="button" class="btn" data-d="jcmp">Bewertung vergleichen</button>':""}${S.friends.length?'<button type="button" class="btn" data-d="link">Mit Freund verknüpfen</button>':""}</div><div><button type="button" class="btn" data-d="close">Schließen</button><button type="button" class="btn pri" data-d="smokeEdit">Bearbeiten</button></div></div>`;
   if(!$("dDetail").open)$("dDetail").showModal();$("dDetail").scrollTop=0;requestAnimationFrame(()=>{$("dDetail").scrollTop=0});
 }
 /* ---------- Zigarren und Rauchnotizen von Freunden ansehen (nur lesen) ---------- */
@@ -707,7 +731,7 @@ function openFriendSmoke(id){
     ${scoreRows?`<h3 class="sect">Bewertung</h3><div class="dscores">${scoreRows}</div>`:""}
     ${fl?`<h3 class="sect">Geschmacksprofil</h3>${radarSVG(s.flavors)}`:""}
     ${s.notes?`<h3 class="sect">Notizen</h3><p class="dnotes">${esc(s.notes)}</p>`:""}
-    <div class="acts dacts"><div>${linked?`<button type="button" class="btn" data-d="fcig" data-id="${esc(s.cigarId)}">Zur Zigarre</button>`:""}<button type="button" class="btn" data-d="fwish">Auf meine Wunschliste</button></div><div><button type="button" class="btn pri" data-d="close">Schließen</button></div></div>`;
+    <div class="acts dacts"><div>${linked?`<button type="button" class="btn" data-d="fcig" data-id="${esc(s.cigarId)}">Zur Zigarre</button>`:""}${myJointOf(s)?`<button type="button" class="btn" data-d="fjcmp" data-id="${esc(s.id)}">Bewertung vergleichen</button>`:""}<button type="button" class="btn" data-d="fwish">Auf meine Wunschliste</button></div><div><button type="button" class="btn pri" data-d="close">Schließen</button></div></div>`;
   if(!$("dDetail").open)$("dDetail").showModal();$("dDetail").scrollTop=0;requestAnimationFrame(()=>{$("dDetail").scrollTop=0});
 }
 /* ---------- Nachträglich verknüpfen: eigene Rauchnotiz gehört zu der eines Freundes ----------
