@@ -1,7 +1,7 @@
 "use strict";
 /* Versionsnummer: bei jeder Veröffentlichung hier, in version.json und bei ?v= in index.html gleich hochzählen.
    Die App prüft beim Öffnen version.json und lädt sich selbst neu, wenn es eine neuere Version gibt. */
-const APP_V=35;
+const APP_V=36;
 async function checkUpdate(){
   try{
     if(!location.protocol.startsWith("http"))return;
@@ -176,9 +176,9 @@ const Friends={
   async accept(fid){const r=await sb.from("friendships").update({status:"accepted"}).eq("id",fid);if(r.error)throw r.error;await Friends.load()},
   async remove(fid){const r=await sb.from("friendships").delete().eq("id",fid);if(r.error)throw r.error;await Friends.load()},
   async openFriend(id){
-    S.friendView=id;S.friendSub="stock";S.friendCigars=null;render();
+    S.friendView=id;S.friendSub="stock";S.friendCigars=null;S.friendAll=[];render();
     const {data,error}=await sb.from("cigars").select("id,data").eq("user_id",id);
-    S.friendCigars=error?[]:data.map(r=>({...r.data,id:r.id})).filter(c=>(c.qty||0)>0||c.wish);
+    S.friendAll=error?[]:data.map(r=>({...r.data,id:r.id,uid:id}));S.friendCigars=S.friendAll.filter(c=>(c.qty||0)>0||c.wish);
     const need=[...new Set(S.friendCigars.map(c=>c.photo).filter(p=>p&&!S.photoUrls[p]))];
     if(need.length){const {data:u}=await sb.storage.from("photos").createSignedUrls(need,60*60*24);(u||[]).forEach(d=>{if(d.signedUrl)S.photoUrls[d.path]=d.signedUrl})}
     render();
@@ -202,13 +202,14 @@ function recsHTML(){
 function feedHTML(){
   if(!S.feed.length)return"";
   return`<h3 class="sect">Neu bei Freunden</h3><ul class="plist feed">`+S.feed.map(s=>{const f=S.friends.find(x=>x.id===s.uid)||{name:"Freund"};const name=(s.brand||"")+(s.line?" "+s.line:"");const u=f.avatar&&S.photoUrls[f.avatar];
-    return`<li><div class="person"><div class="pav">${u?`<img src="${esc(u)}" alt="">`:esc(initials(f.name||f.tag)||"?")}</div><div class="pname"><b title="${esc(name)}">${esc(name)}</b><small>${esc(f.name||"@"+f.tag)} · ${esc(fmtD(s.date))}</small></div><div class="frate">${s.rating?stars(s.rating)+` <small>${fmt1(s.rating)}</small>`:""}</div></div></li>`}).join("")+`</ul>`;
+    return`<li class="friend" data-fr="fsmoke" data-id="${esc(s.id)}" tabindex="0"><div class="person"><div class="pav">${u?`<img src="${esc(u)}" alt="">`:esc(initials(f.name||f.tag)||"?")}</div><div class="pname"><b title="${esc(name)}">${esc(name)}</b><small>${esc(f.name||"@"+f.tag)} · ${esc(fmtD(s.date))}</small></div><div class="frate">${s.rating?stars(s.rating)+` <small>${fmt1(s.rating)}</small>`:""}</div></div></li>`}).join("")+`</ul>`;
 }
 function renderFriends(){
   if(S.friendView){
     const f=S.friends.find(x=>x.id===S.friendView)||{name:"Freund"};
     const all=S.friendCigars,byN=(a,b)=>((a.brand||"")+(a.line||"")).localeCompare((b.brand||"")+(b.line||""),"de");
-    const stockL=(all||[]).filter(c=>!c.wish&&(c.qty||0)>0).sort(byN),wishL=(all||[]).filter(c=>c.wish).sort(byN);
+    const withR=c=>({...c,_r:fRatingOf(c.id)});
+    const stockL=(all||[]).filter(c=>!c.wish&&(c.qty||0)>0).sort(byN).map(withR),wishL=(all||[]).filter(c=>c.wish).sort(byN).map(withR);
     const logL=(S.friendSmokes||[]).filter(x=>x.uid===S.friendView);
     const stock=stockL.reduce((a,c)=>a+(c.qty||0),0),sub=S.friendSub||"stock",who=esc(f.name||"deinem Freund");
     const seg=`<div class="seg subseg" role="group" aria-label="Ansicht"><button class="segb ${sub==="stock"?"on":""}" data-fr="fsub" data-id="stock">Humidor</button><button class="segb ${sub==="wish"?"on":""}" data-fr="fsub" data-id="wish">Wunschliste${wishL.length?` <small>${wishL.length}</small>`:""}</button><button class="segb ${sub==="log"?"on":""}" data-fr="fsub" data-id="log">Tagebuch${logL.length?` <small>${logL.length}</small>`:""}</button></div>`;
@@ -461,6 +462,8 @@ function setupDetail(){
   $("dDetail").addEventListener("click",e=>{
     if(e.target===$("dDetail")){$("dDetail").close();return}
     const sc=e.target.closest("[data-act=editSmoke]");if(sc){openSmokeDetail(sc.dataset.id);return}
+    const fs=e.target.closest("[data-fr=fsmoke]");if(fs){openFriendSmoke(fs.dataset.id);return}
+    const fd=e.target.closest("[data-d^=f]");if(fd&&fDetail){const a=fd.dataset.d;if(a==="fwish"){$("dDetail").close();addToWish(fDetail)}else if(a==="fcig")openFriendCigar(fd.dataset.id);return}
     const b=e.target.closest("[data-d]");if(!b)return;const c=S.cigars.find(x=>x.id===detailId);const a=b.dataset.d;
     if(a==="close")$("dDetail").close();
     else if(a==="edit"){$("dDetail").close();openCigar(c)}
@@ -515,7 +518,7 @@ function friendRatingsHTML(c){
   const list=S.friendSmokes.filter(s=>key(s)===k);if(!list.length)return"";
   const rated=list.filter(s=>s.rating),avg=rated.length?rated.reduce((a,s)=>a+s.rating,0)/rated.length:0;
   return`<h3 class="sect">Bei Freunden${avg?` <small class="muted">Ø ${fmt1(avg)}</small>`:""}</h3><ul class="plist feed">`+list.map(s=>{const f=S.friends.find(x=>x.id===s.uid)||{name:"Freund"};const u=f.avatar&&S.photoUrls[f.avatar];
-    return`<li><div class="person"><div class="pav">${u?`<img src="${esc(u)}" alt="">`:esc(initials(f.name||f.tag)||"?")}</div><div class="pname"><b>${esc(f.name||"@"+f.tag)}</b><small>${esc([fmtD(s.date),s.format].filter(Boolean).join(" · "))}</small>${s.notes?`<small class="fnote">„${esc(s.notes.length>140?s.notes.slice(0,140)+"…":s.notes)}“</small>`:""}</div><div class="frate">${s.rating?stars(s.rating)+` <small>${fmt1(s.rating)}</small>`:""}</div></div></li>`}).join("")+`</ul>`;
+    return`<li class="friend" data-fr="fsmoke" data-id="${esc(s.id)}" tabindex="0"><div class="person"><div class="pav">${u?`<img src="${esc(u)}" alt="">`:esc(initials(f.name||f.tag)||"?")}</div><div class="pname"><b>${esc(f.name||"@"+f.tag)}</b><small>${esc([fmtD(s.date),s.format].filter(Boolean).join(" · "))}</small>${s.notes?`<small class="fnote">„${esc(s.notes.length>140?s.notes.slice(0,140)+"…":s.notes)}“</small>`:""}</div><div class="frate">${s.rating?stars(s.rating)+` <small>${fmt1(s.rating)}</small>`:""}</div></div></li>`}).join("")+`</ul>`;
 }
 /* ---------- Auf die Wunschliste: Kopie mit Aussehen und Daten; gibt es den Wunsch schon, wird er geöffnet ---------- */
 function addToWish(c){
@@ -620,6 +623,53 @@ function openSmokeDetail(id){
     <div class="acts dacts"><div>${inHum?'<button type="button" class="btn" data-d="toCigar">Zur Zigarre</button>':""}<button type="button" class="btn" data-d="smokeWish">Auf Wunschliste</button>${cmpItems().length>1?'<button type="button" class="btn" data-d="smokeCompare">Vergleichen</button>':""}</div><div><button type="button" class="btn" data-d="close">Schließen</button><button type="button" class="btn pri" data-d="smokeEdit">Bearbeiten</button></div></div>`;
   if(!$("dDetail").open)$("dDetail").showModal();$("dDetail").scrollTop=0;requestAnimationFrame(()=>{$("dDetail").scrollTop=0});
 }
+/* ---------- Zigarren und Rauchnotizen von Freunden ansehen (nur lesen) ---------- */
+let fDetail=null;
+function fRatingOf(id){const r=(S.friendSmokes||[]).filter(s=>s.cigarId===id&&s.rating);return r.length?r.reduce((a,s)=>a+s.rating,0)/r.length:null}
+function friendOf(uid){return S.friends.find(x=>x.id===uid)||{name:"Freund"}}
+function openFriendCigar(id){
+  const c=(S.friendAll||[]).find(x=>x.id===id);if(!c)return;
+  detailId=null;detailSmoke=null;
+  const f=friendOf(c.uid||S.friendView),who=f.name||"@"+f.tag;
+  fDetail={...c};delete fDetail.id;delete fDetail.uid;delete fDetail.photo;
+  const name=(c.brand||"")+(c.line?" "+c.line:"");
+  const notes=(S.friendSmokes||[]).filter(s=>s.cigarId===id).sort(byDate);
+  const r=fRatingOf(id),ag=c.wish?null:ageInfo(c),purl=c.photo&&S.photoUrls[c.photo];
+  const fl=notes.filter(s=>s.flavors&&Object.keys(s.flavors).length);
+  const avgF={};if(fl.length)FLAVORS.forEach(([k])=>{avgF[k]=fl.reduce((a,s)=>a+(s.flavors[k]||0),0)/fl.length});
+  const facts=[["Bestand",c.wish?"Wunschliste · "+(c.wantQty||1)+" gewünscht":(c.qty||0)+" Stück"],["Format",c.format],["Maße",c.length&&c.ring?c.length+" mm × "+c.ring:""],["Herkunft",c.country],["Stärke",c.strength],["Deckblatt",c.wrapper],["Banderole",c.band],["Preis",c.price?eur(c.price):""],["Gekauft",c.bought?fmtD(c.bought)+(c.shop?" · "+c.shop:""):c.shop],["Reifung",ag?ag.txt.replace("seit","liegt seit"):""]].filter(x=>x[1]);
+  $("detailBody").innerHTML=`
+    <div class="dhero">${purl?`<img class="dphoto" src="${esc(purl)}" alt="">`:""}<div class="dcig">${cigarHTML(c,Math.max(170,c.length||0))}</div></div>
+    <div class="dhead"><div><h2>${esc(name)}</h2><p class="muted">${c.wish?"Auf der Wunschliste":"Im Humidor"} von ${esc(who)}</p></div>${r?`<div class="total">${stars(r)}<b>${fmt1(r)}</b></div>`:""}</div>
+    <dl class="facts">${facts.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
+    ${c.notes?`<p class="dnotes">${esc(c.notes)}</p>`:""}
+    ${fl.length?`<h3 class="sect">Geschmacksprofil</h3>${radarSVG(avgF)}`:""}
+    ${notes.length?`<h3 class="sect">Rauchnotizen von ${esc(who)} <small class="muted">(${notes.length})</small></h3>${smokeCardsHTML(notes,true)}`:""}
+    <div class="acts dacts"><div><button type="button" class="btn" data-d="fwish">Auf meine Wunschliste</button></div><div><button type="button" class="btn pri" data-d="close">Schließen</button></div></div>`;
+  if(!$("dDetail").open)$("dDetail").showModal();$("dDetail").scrollTop=0;requestAnimationFrame(()=>{$("dDetail").scrollTop=0});
+}
+function openFriendSmoke(id){
+  const s=(S.friendSmokes||[]).find(x=>x.id===id);if(!s)return;
+  detailId=null;detailSmoke=null;
+  const pool=S.friendAll||[],c=smokeCigar(s,pool),name=(s.brand||"")+(s.line?" "+s.line:""),p=smokePrice(s,pool);
+  const f=friendOf(s.uid),who=f.name||"@"+f.tag;
+  const linked=s.cigarId&&pool.some(x=>x.id===s.cigarId);
+  fDetail={...c,brand:s.brand,line:s.line,strength:s.strength,price:p||null,country:smokeCountry(s)};
+  const sc=s.scores||{};
+  const scoreRows=SCORES.filter(([k])=>sc[k]).map(([k,l])=>`<div class="hb"><span>${esc(l)}</span><div class="tr"><span style="width:${(sc[k]/5*100).toFixed(0)}%"></span></div><em>${fmtR(sc[k])}</em></div>`).join("");
+  const facts=[["Format",s.format||c.format],["Maße",c.length&&c.ring?c.length+" mm × "+c.ring:""],["Herkunft",smokeCountry(s)],["Stärke",s.strength],["Deckblatt",c.wrapper],["Banderole",c.band],["Dauer",s.duration?s.duration+" Min.":""],["Schnitt",s.cut],["Preis",p?eur(p):""],["Getränk",s.drink]].filter(x=>x[1]);
+  const fl=s.flavors&&Object.keys(s.flavors).length;
+  const me=S.user&&S.user.id,withMe=(s.with||[]).includes(me);
+  $("detailBody").innerHTML=`
+    <div class="dhero"><div class="dcig">${cigarHTML(c,Math.max(170,c.length||0))}</div></div>
+    <div class="dhead"><div><h2>${esc(name)}</h2><p class="muted">Rauchnotiz von ${esc(who)} · ${esc(fmtD(s.date))}${withMe?" · mit dir":""}</p></div>${s.rating?`<div class="total">${stars(s.rating)}<b>${fmt1(s.rating)}</b></div>`:""}</div>
+    <dl class="facts">${facts.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
+    ${scoreRows?`<h3 class="sect">Bewertung</h3><div class="dscores">${scoreRows}</div>`:""}
+    ${fl?`<h3 class="sect">Geschmacksprofil</h3>${radarSVG(s.flavors)}`:""}
+    ${s.notes?`<h3 class="sect">Notizen</h3><p class="dnotes">${esc(s.notes)}</p>`:""}
+    <div class="acts dacts"><div>${linked?`<button type="button" class="btn" data-d="fcig" data-id="${esc(s.cigarId)}">Zur Zigarre</button>`:""}<button type="button" class="btn" data-d="fwish">Auf meine Wunschliste</button></div><div><button type="button" class="btn pri" data-d="close">Schließen</button></div></div>`;
+  if(!$("dDetail").open)$("dDetail").showModal();$("dDetail").scrollTop=0;requestAnimationFrame(()=>{$("dDetail").scrollTop=0});
+}
 /* ---------- Empfehlen ---------- */
 let recCigar=null;
 function openRec(c){
@@ -672,7 +722,7 @@ function cardsHTML(list,ro,wish){
     const purl=c.photo&&S.photoUrls[c.photo];
     const ag=!wish&&!ro?ageInfo(c):null;
     const sub=[c.country,ag?ag.txt:""].filter(Boolean).join(" · ");
-    return`<article class="ccard ${ro?"ro":""}" ${ro?"":`tabindex="0" data-act="editCigar" data-id="${esc(c.id)}"`}>
+    return`<article class="ccard ${ro?"ro":""}" tabindex="0" ${ro?`data-fr="fcig"`:`data-act="editCigar"`} data-id="${esc(c.id)}">
       <div class="ctop">${purl?`<img class="cthumb" src="${esc(purl)}" alt="" loading="lazy">`:""}<div class="cname"><b title="${esc(name)}">${esc(name)}</b><small>${esc(sub)||"&nbsp;"}</small></div>${wish?`<div class="qty wq">${c.wantQty||1}×<small>${c.price?esc(eur(c.price)):"&nbsp;"}</small></div>`:`<div class="qty">${c.qty||0}<small>${ag&&ag.ready?`<span class="ripe">reif</span>`:"&nbsp;"}</small></div>`}</div>
       <div class="tray">${cigarHTML(c,maxL)}</div>
       <div class="cfoot"><div class="cmeta"><div class="dim">${esc(dims)||"&nbsp;"}</div><div class="rate">${c._r?stars(c._r):"&nbsp;"}</div></div>${ro?"":wish?`<button class="btn sm pri" data-act="bought" data-id="${esc(c.id)}">Gekauft</button>`:`<button class="btn sm" data-act="smoke" data-id="${esc(c.id)}" ${c.qty>0?"":"disabled"}>Geraucht</button>`}</div>
@@ -687,23 +737,24 @@ function renderLog(){
   return jt+smokeCardsHTML(list);
 }
 function smokeCardsHTML(list,ro){
-  const maxL=Math.max(180,...list.map(s=>smokeCigar(s).length||0));
+  const pool=ro?S.friendAll:null;
+  const maxL=Math.max(180,...list.map(s=>smokeCigar(s,pool).length||0));
   return `<div class="cards">`+list.map(s=>{
     const name=(s.brand||"")+(s.line?" "+s.line:"");
-    const sp=smokePrice(s);const meta=[s.format,s.duration?s.duration+" Min.":"",sp?eur(sp):"",s.cut,s.drink?"mit "+s.drink:"",withNames(s)].filter(Boolean).join(" · ");
+    const sp=smokePrice(s,pool);const meta=[s.format,s.duration?s.duration+" Min.":"",sp?eur(sp):"",s.cut,s.drink?"mit "+s.drink:"",ro?"":withNames(s)].filter(Boolean).join(" · ");
     const fl=s.flavors&&Object.keys(s.flavors).length;
-    return `<article class="ccard lcard ${fl?"hasw":""} ${ro?"ro":""}" ${ro?"":`tabindex="0" data-act="editSmoke" data-id="${esc(s.id)}"`}>
+    return `<article class="ccard lcard ${fl?"hasw":""} ${ro?"ro":""}" tabindex="0" ${ro?`data-fr="fsmoke"`:`data-act="editSmoke"`} data-id="${esc(s.id)}">
       <div class="ctop"><div class="cname"><b title="${esc(name)}">${esc(name)}</b><small>${esc(fmtD(s.date))}</small></div>${fl?`<div class="lwheel">${radarSVG(s.flavors,{labels:false})}</div>`:""}</div>
       <div class="rate">${s.rating?stars(s.rating)+` <small>${fmt1(s.rating)}</small>`:"&nbsp;"}</div>
       <div class="dim">${esc(meta)||"&nbsp;"}</div>
       <p class="lnotes">${esc(s.notes||"")}</p>
-      <div class="tray ltray">${cigarHTML(smokeCigar(s),maxL)}</div>
+      <div class="tray ltray">${cigarHTML(smokeCigar(s,pool),maxL)}</div>
     </article>`}).join("")+`</div>`;
 }
 // Zigarrendaten einer Notiz (eigene Angaben, sonst aus dem Humidor, sonst aus dem Format)
-function smokeCigar(s){const c=S.cigars.find(x=>x.id===s.cigarId)||{};const o={};["format","shape","length","ring","wrapper","band","bandAccent","band2Color","bandPos","band2Pos","bandText","band2Text","country"].forEach(k=>o[k]=s[k]||c[k]||"");o.band2=s.band2!=null?s.band2:!!c.band2;o.band2Plain=s.band2Plain!=null?s.band2Plain:!!c.band2Plain;if(!o.length){const f=FORMATS.find(x=>x[0]===o.format);if(f&&f[1]){o.length=f[1];o.ring=o.ring||f[2]}}return o}
+function smokeCigar(s,pool){const c=(pool||S.cigars).find(x=>x.id===s.cigarId)||{};const o={};["format","shape","length","ring","wrapper","band","bandAccent","band2Color","bandPos","band2Pos","bandText","band2Text","country"].forEach(k=>o[k]=s[k]||c[k]||"");o.band2=s.band2!=null?s.band2:!!c.band2;o.band2Plain=s.band2Plain!=null?s.band2Plain:!!c.band2Plain;if(!o.length){const f=FORMATS.find(x=>x[0]===o.format);if(f&&f[1]){o.length=f[1];o.ring=o.ring||f[2]}}return o}
 // Preis einer Rauchnotiz: eigener Preis, sonst Preis der Zigarre im Humidor
-function smokePrice(s){if(s.price!=null&&s.price!=="")return +s.price||0;const c=S.cigars.find(x=>x.id===s.cigarId);return c&&c.price?+c.price:0}
+function smokePrice(s,pool){if(s.price!=null&&s.price!=="")return +s.price||0;const c=(pool||S.cigars).find(x=>x.id===s.cigarId);return c&&c.price?+c.price:0}
 function smokeCountry(s){const c=smokeCigar(s).country;if(c)return c;const b=BRANDS.find(x=>norm(x[0])===norm(s.brand));return b?b[1]:""}
 function bars(title,rows,fmt,cls){
   if(!rows.length)return"";const m=Math.max(...rows.map(r=>r[1]));
@@ -1104,6 +1155,8 @@ function wireUi(){
       e.preventDefault();const a=fr.dataset.fr,id=fr.dataset.id;
       if(a==="back"){S.friendView=null;render();return}
       if(a==="fsub"){S.friendSub=id;animNext=true;render();return}
+      if(a==="fcig"){openFriendCigar(id);return}
+      if(a==="fsmoke"){openFriendSmoke(id);return}
       if(a==="jointRate"){const j=S.friendSmokes.find(x=>x.id===id);if(j)rateJoint(j);return}
       if(a==="jointHide"){hideJoint(id);render();return}
       if(a==="profile"){$("acctBtn").click();return}
@@ -1139,7 +1192,7 @@ function wireUi(){
     try{S.friendMsg=await Friends.add($("friendTag").value);if(/gesendet/.test(S.friendMsg))$("friendTag").value=""}catch(err){S.friendMsg="Das hat nicht geklappt."}
     btn.disabled=false;render();
   });
-  $("view").onkeydown=e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("article[data-act]")){e.preventDefault();act(e)}};
+  $("view").onkeydown=e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("article[data-act],article[data-fr],li[data-fr]")){e.preventDefault();act(e)}};
 
   setupAccount();setupDetail();setupRec();
   $("a-out").onclick=async()=>{$("dAcct").close();await sb.auth.signOut()};
