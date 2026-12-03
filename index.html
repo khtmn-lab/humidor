@@ -9,9 +9,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Humidor">
-<link rel="manifest" href="manifest.webmanifest?v=37">
-<link rel="icon" href="icons/icon-192.png?v=37">
-<link rel="apple-touch-icon" href="icons/icon-180.png?v=37">
+<link rel="manifest" href="manifest.webmanifest?v=38">
+<link rel="icon" href="icons/icon-192.png?v=38">
+<link rel="apple-touch-icon" href="icons/icon-180.png?v=38">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link id="fontLink" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <script>
@@ -19,15 +19,15 @@
 (function(){try{var t=localStorage.getItem("hum-theme");if(t&&/^[A-H]$/.test(t))document.documentElement.setAttribute("data-theme",t)}catch(e){}})();
 </script>
 <!-- ?v=… bei jeder Veröffentlichung hochzählen (gleiche Zahl wie APP_V in app.js und version.json) -->
-<link rel="stylesheet" href="style.css?v=37">
+<link rel="stylesheet" href="style.css?v=38">
 </head>
 <body>
-<div class="splash" id="splash" aria-hidden="true"><div class="splash-in"><div class="sp-icon"><img src="icons/icon-192.png?v=37" alt=""><span class="sp-glow"></span><svg class="sp-wisp" viewBox="0 0 100 160" aria-hidden="true"><path d="M19 107 C 15 95, 25 88, 20 76 S 13 58, 21 46 S 27 26, 19 12 S 18 -8, 23 -22"/><path class="w2" d="M20 107 C 24 96, 15 86, 21 74 S 27 57, 18 44 S 13 25, 22 10"/><path class="w3" d="M21 107 C 17 98, 26 90, 22 80 S 15 64, 23 52 S 29 34, 21 20"/></svg></div><div class="sp-title">Mein Humidor</div></div></div>
+<div class="splash" id="splash" aria-hidden="true"><div class="splash-in"><div class="sp-icon"><img src="icons/icon-192.png?v=38" alt=""><span class="sp-glow"></span><svg class="sp-wisp" viewBox="0 0 100 160" aria-hidden="true"><path d="M19 107 C 15 95, 25 88, 20 76 S 13 58, 21 46 S 27 26, 19 12 S 18 -8, 23 -22"/><path class="w2" d="M20 107 C 24 96, 15 86, 21 74 S 27 57, 18 44 S 13 25, 22 10"/><path class="w3" d="M21 107 C 17 98, 26 90, 22 80 S 15 64, 23 52 S 29 34, 21 20"/></svg></div><div class="sp-title">Mein Humidor</div></div></div>
 
 <!-- Anmeldung -->
 <section id="login" class="login" hidden>
   <form id="fLogin" class="login-card">
-    <img src="icons/icon-192.png?v=37" alt="" width="72" height="72" class="login-logo">
+    <img src="icons/icon-192.png?v=38" alt="" width="72" height="72" class="login-logo">
     <h1>Mein Humidor</h1>
     <label>E-Mail<input id="l-mail" type="email" autocomplete="username" required></label>
     <label>Passwort<input id="l-pass" type="password" autocomplete="current-password" minlength="6" required></label>
@@ -159,16 +159,34 @@
     <label>Länge (mm)<input id="c-length" type="number" min="50" max="300" inputmode="numeric"></label>
     <label>Ringmaß<input id="c-ring" type="number" min="20" max="80" inputmode="numeric"></label>
     <div class="full"><span class="lbl" id="c-wrapperL">Deckblatt-Farbe</span><div class="swatches" id="c-wrapperSw" role="radiogroup" aria-labelledby="c-wrapperL"></div><input type="hidden" id="c-wrapper"></div>
-    <div class="full"><span class="lbl" id="c-bandL">Banderole</span><div class="swatches" id="c-bandSw" role="radiogroup" aria-labelledby="c-bandL"></div><input type="hidden" id="c-band"></div>
-    <div class="full"><span class="lbl" id="c-accL">Medaillon und Zierkanten</span><div class="swatches" id="c-accSw" role="radiogroup" aria-labelledby="c-accL"></div><input type="hidden" id="c-bandAccent"></div>
-    <label class="full">Text auf der Banderole<input id="c-bandText" maxlength="14" autocomplete="off" placeholder="z. B. COHIBA"></label>
-    <div class="full"><span class="lbl">Position der Banderole</span><div class="posrow"><small class="hint">Fuß</small><input type="range" id="c-bandPos" min="4" max="96" step="1" aria-label="Position der Banderole"><small class="hint">Kopf</small><button type="button" class="btn sm" data-reset="c-bandPos">Standard</button></div></div>
-    <label class="full check"><input type="checkbox" id="c-band2"> Zweite Banderole am Fuß</label>
-    <div class="full b2opts" id="c-b2opts" hidden>
-      <span class="lbl" id="c-b2L">Farbe der zweiten Banderole</span><div class="swatches" id="c-b2Sw" role="radiogroup" aria-labelledby="c-b2L"></div><input type="hidden" id="c-band2Color">
+    <div class="full b2opts bandbox" >
+      <span class="bbh">Banderole 1</span>
+      <span class="lbl" id="c-bandSwL">Farbe</span><div class="swatches" id="c-bandSw" role="radiogroup" aria-labelledby="c-bandSwL"></div><input type="hidden" id="c-band">
+      <span class="lbl" id="c-accSwL">Medaillon und Zierkanten</span><div class="swatches" id="c-accSw" role="radiogroup" aria-labelledby="c-accSwL"></div><input type="hidden" id="c-bandAccent">
+      <label class="check"><input type="checkbox" id="c-bandPlain"> Einfarbig (ohne Zierkanten)</label>
+      <label>Text<input id="c-bandText" maxlength="14" autocomplete="off" placeholder="z. B. COHIBA"></label>
+      <span class="lbl">Position</span><div class="posrow"><small class="hint">Fuß</small><input type="range" id="c-bandPos" min="4" max="96" step="1" aria-label="Position"><small class="hint">Kopf</small><button type="button" class="btn sm" data-reset="c-bandPos">Standard</button></div>
+      <span class="lbl">Dicke</span><div class="posrow"><small class="hint">schmal</small><input type="range" id="c-bandW" min="40" max="250" step="5" aria-label="Dicke"><small class="hint">breit</small><button type="button" class="btn sm" data-reset="c-bandW">Standard</button></div>
+    </div>
+    <label class="full check bandtoggle"><input type="checkbox" id="c-band2"> Banderole 2</label>
+    <div class="full b2opts bandbox" id="c-b2opts" hidden>
+      
+      <span class="lbl" id="c-b2SwL">Farbe</span><div class="swatches" id="c-b2Sw" role="radiogroup" aria-labelledby="c-b2SwL"></div><input type="hidden" id="c-band2Color">
+      <span class="lbl" id="c-b2AccSwL">Zierkanten</span><div class="swatches" id="c-b2AccSw" role="radiogroup" aria-labelledby="c-b2AccSwL"></div><input type="hidden" id="c-band2Accent">
       <label class="check"><input type="checkbox" id="c-band2Plain"> Einfarbig (ohne Zierkanten)</label>
-      <label>Text auf der zweiten Banderole<input id="c-band2Text" maxlength="14" autocomplete="off" placeholder="z. B. BEHIKE"></label>
-      <span class="lbl">Position</span><div class="posrow"><small class="hint">Fuß</small><input type="range" id="c-band2Pos" min="4" max="96" step="1" aria-label="Position der zweiten Banderole"><small class="hint">Kopf</small><button type="button" class="btn sm" data-reset="c-band2Pos">Standard</button></div>
+      <label>Text<input id="c-band2Text" maxlength="14" autocomplete="off" placeholder="z. B. BEHIKE"></label>
+      <span class="lbl">Position</span><div class="posrow"><small class="hint">Fuß</small><input type="range" id="c-band2Pos" min="4" max="96" step="1" aria-label="Position"><small class="hint">Kopf</small><button type="button" class="btn sm" data-reset="c-band2Pos">Standard</button></div>
+      <span class="lbl">Dicke</span><div class="posrow"><small class="hint">schmal</small><input type="range" id="c-band2W" min="40" max="250" step="5" aria-label="Dicke"><small class="hint">breit</small><button type="button" class="btn sm" data-reset="c-band2W">Standard</button></div>
+    </div>
+    <label class="full check bandtoggle"><input type="checkbox" id="c-band3"> Banderole 3</label>
+    <div class="full b2opts bandbox" id="c-b3opts" hidden>
+      
+      <span class="lbl" id="c-b3SwL">Farbe</span><div class="swatches" id="c-b3Sw" role="radiogroup" aria-labelledby="c-b3SwL"></div><input type="hidden" id="c-band3Color">
+      <span class="lbl" id="c-b3AccSwL">Zierkanten</span><div class="swatches" id="c-b3AccSw" role="radiogroup" aria-labelledby="c-b3AccSwL"></div><input type="hidden" id="c-band3Accent">
+      <label class="check"><input type="checkbox" id="c-band3Plain"> Einfarbig (ohne Zierkanten)</label>
+      <label>Text<input id="c-band3Text" maxlength="14" autocomplete="off" placeholder="z. B. EDICIÓN LIMITADA"></label>
+      <span class="lbl">Position</span><div class="posrow"><small class="hint">Fuß</small><input type="range" id="c-band3Pos" min="4" max="96" step="1" aria-label="Position"><small class="hint">Kopf</small><button type="button" class="btn sm" data-reset="c-band3Pos">Standard</button></div>
+      <span class="lbl">Dicke</span><div class="posrow"><small class="hint">schmal</small><input type="range" id="c-band3W" min="40" max="250" step="5" aria-label="Dicke"><small class="hint">breit</small><button type="button" class="btn sm" data-reset="c-band3W">Standard</button></div>
     </div>
   </div>
   <div class="acts"><span></span><div><button class="btn pri" value="ok">Fertig</button></div></div>
@@ -188,16 +206,34 @@
     <label>Länge (mm)<input id="s-length" type="number" min="50" max="300" inputmode="numeric"></label>
     <label>Ringmaß<input id="s-ring" type="number" min="20" max="80" inputmode="numeric"></label>
     <div class="full"><span class="lbl" id="s-wrapperL">Deckblatt-Farbe</span><div class="swatches" id="s-wrapperSw" role="radiogroup" aria-labelledby="s-wrapperL"></div><input type="hidden" id="s-wrapper"></div>
-    <div class="full"><span class="lbl" id="s-bandL">Banderole</span><div class="swatches" id="s-bandSw" role="radiogroup" aria-labelledby="s-bandL"></div><input type="hidden" id="s-band"></div>
-    <div class="full"><span class="lbl" id="s-accL">Medaillon und Zierkanten</span><div class="swatches" id="s-accSw" role="radiogroup" aria-labelledby="s-accL"></div><input type="hidden" id="s-bandAccent"></div>
-    <label class="full">Text auf der Banderole<input id="s-bandText" maxlength="14" autocomplete="off" placeholder="z. B. COHIBA"></label>
-    <div class="full"><span class="lbl">Position der Banderole</span><div class="posrow"><small class="hint">Fuß</small><input type="range" id="s-bandPos" min="4" max="96" step="1" aria-label="Position der Banderole"><small class="hint">Kopf</small><button type="button" class="btn sm" data-reset="s-bandPos">Standard</button></div></div>
-    <label class="full check"><input type="checkbox" id="s-band2"> Zweite Banderole am Fuß</label>
-    <div class="full b2opts" id="s-b2opts" hidden>
-      <span class="lbl" id="s-b2L">Farbe der zweiten Banderole</span><div class="swatches" id="s-b2Sw" role="radiogroup" aria-labelledby="s-b2L"></div><input type="hidden" id="s-band2Color">
+    <div class="full b2opts bandbox" >
+      <span class="bbh">Banderole 1</span>
+      <span class="lbl" id="s-bandSwL">Farbe</span><div class="swatches" id="s-bandSw" role="radiogroup" aria-labelledby="s-bandSwL"></div><input type="hidden" id="s-band">
+      <span class="lbl" id="s-accSwL">Medaillon und Zierkanten</span><div class="swatches" id="s-accSw" role="radiogroup" aria-labelledby="s-accSwL"></div><input type="hidden" id="s-bandAccent">
+      <label class="check"><input type="checkbox" id="s-bandPlain"> Einfarbig (ohne Zierkanten)</label>
+      <label>Text<input id="s-bandText" maxlength="14" autocomplete="off" placeholder="z. B. COHIBA"></label>
+      <span class="lbl">Position</span><div class="posrow"><small class="hint">Fuß</small><input type="range" id="s-bandPos" min="4" max="96" step="1" aria-label="Position"><small class="hint">Kopf</small><button type="button" class="btn sm" data-reset="s-bandPos">Standard</button></div>
+      <span class="lbl">Dicke</span><div class="posrow"><small class="hint">schmal</small><input type="range" id="s-bandW" min="40" max="250" step="5" aria-label="Dicke"><small class="hint">breit</small><button type="button" class="btn sm" data-reset="s-bandW">Standard</button></div>
+    </div>
+    <label class="full check bandtoggle"><input type="checkbox" id="s-band2"> Banderole 2</label>
+    <div class="full b2opts bandbox" id="s-b2opts" hidden>
+      
+      <span class="lbl" id="s-b2SwL">Farbe</span><div class="swatches" id="s-b2Sw" role="radiogroup" aria-labelledby="s-b2SwL"></div><input type="hidden" id="s-band2Color">
+      <span class="lbl" id="s-b2AccSwL">Zierkanten</span><div class="swatches" id="s-b2AccSw" role="radiogroup" aria-labelledby="s-b2AccSwL"></div><input type="hidden" id="s-band2Accent">
       <label class="check"><input type="checkbox" id="s-band2Plain"> Einfarbig (ohne Zierkanten)</label>
-      <label>Text auf der zweiten Banderole<input id="s-band2Text" maxlength="14" autocomplete="off" placeholder="z. B. BEHIKE"></label>
-      <span class="lbl">Position</span><div class="posrow"><small class="hint">Fuß</small><input type="range" id="s-band2Pos" min="4" max="96" step="1" aria-label="Position der zweiten Banderole"><small class="hint">Kopf</small><button type="button" class="btn sm" data-reset="s-band2Pos">Standard</button></div>
+      <label>Text<input id="s-band2Text" maxlength="14" autocomplete="off" placeholder="z. B. BEHIKE"></label>
+      <span class="lbl">Position</span><div class="posrow"><small class="hint">Fuß</small><input type="range" id="s-band2Pos" min="4" max="96" step="1" aria-label="Position"><small class="hint">Kopf</small><button type="button" class="btn sm" data-reset="s-band2Pos">Standard</button></div>
+      <span class="lbl">Dicke</span><div class="posrow"><small class="hint">schmal</small><input type="range" id="s-band2W" min="40" max="250" step="5" aria-label="Dicke"><small class="hint">breit</small><button type="button" class="btn sm" data-reset="s-band2W">Standard</button></div>
+    </div>
+    <label class="full check bandtoggle"><input type="checkbox" id="s-band3"> Banderole 3</label>
+    <div class="full b2opts bandbox" id="s-b3opts" hidden>
+      
+      <span class="lbl" id="s-b3SwL">Farbe</span><div class="swatches" id="s-b3Sw" role="radiogroup" aria-labelledby="s-b3SwL"></div><input type="hidden" id="s-band3Color">
+      <span class="lbl" id="s-b3AccSwL">Zierkanten</span><div class="swatches" id="s-b3AccSw" role="radiogroup" aria-labelledby="s-b3AccSwL"></div><input type="hidden" id="s-band3Accent">
+      <label class="check"><input type="checkbox" id="s-band3Plain"> Einfarbig (ohne Zierkanten)</label>
+      <label>Text<input id="s-band3Text" maxlength="14" autocomplete="off" placeholder="z. B. EDICIÓN LIMITADA"></label>
+      <span class="lbl">Position</span><div class="posrow"><small class="hint">Fuß</small><input type="range" id="s-band3Pos" min="4" max="96" step="1" aria-label="Position"><small class="hint">Kopf</small><button type="button" class="btn sm" data-reset="s-band3Pos">Standard</button></div>
+      <span class="lbl">Dicke</span><div class="posrow"><small class="hint">schmal</small><input type="range" id="s-band3W" min="40" max="250" step="5" aria-label="Dicke"><small class="hint">breit</small><button type="button" class="btn sm" data-reset="s-band3W">Standard</button></div>
     </div>
   </div>
   <div class="acts"><span></span><div><button class="btn pri" value="ok">Fertig</button></div></div>
@@ -234,6 +270,7 @@
 <dialog id="dDetail" class="detail"><div id="detailBody"></div></dialog>
 
 <!-- Vergleich zweier Zigarren -->
+<dialog id="dLink" class="detail"><div id="linkBody"></div></dialog>
 <dialog id="dCompare" class="detail"><div id="cmpBody" class="cmpbody"></div></dialog>
 
 <!-- Empfehlen -->
@@ -264,7 +301,7 @@
 <datalist id="countries"><option>Kuba</option><option>Dominikanische Republik</option><option>Nicaragua</option><option>Honduras</option><option>Mexiko</option><option>Ecuador</option><option>Brasilien</option><option>Costa Rica</option><option>Kanaren</option><option>USA</option><option>Schweiz</option><option>Niederlande</option><option>Großbritannien</option><option>Deutschland</option><option>Belgien</option><option>Italien</option><option>Philippinen</option><option>Panama</option><option>Peru</option><option>Indonesien</option><option>Kamerun</option></datalist>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=37"></script>
-<script src="app.js?v=37"></script>
+<script src="config.js?v=38"></script>
+<script src="app.js?v=38"></script>
 </body>
 </html>

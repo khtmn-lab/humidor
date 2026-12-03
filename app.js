@@ -1,7 +1,7 @@
 "use strict";
 /* Versionsnummer: bei jeder Veröffentlichung hier, in version.json und bei ?v= in index.html gleich hochzählen.
    Die App prüft beim Öffnen version.json und lädt sich selbst neu, wenn es eine neuere Version gibt. */
-const APP_V=37;
+const APP_V=38;
 async function checkUpdate(){
   try{
     if(!location.protocol.startsWith("http"))return;
@@ -16,7 +16,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdat
    Daten liegen in Supabase in zwei Tabellen: "cigars" (Bestand) und "smokes" (Rauchnotizen).
    Jede Zeile hat eine Spalte "data" mit allen Feldern der Zigarre bzw. Notiz. */
 
-const FORMATS=[["Cigarillo",100,26],["Half Corona",89,44],["Petit Robusto",102,50],["Rothschild",114,50],["Petit Corona",117,42],["Petit Belicoso",125,52],["Robusto",124,50],["Short Churchill",124,48],["Perfecto",127,48],["Corona",142,42],["Corona Gorda",143,46],["Culebra",146,39],["Robusto Extra",140,50],["Belicoso",140,52],["Cañonazo",150,52],["Panatela",152,34],["Toro",152,52],["Gran Toro",152,56],["Gordo",152,60],["Torpedo",156,52],["Pirámide",156,52],["Lonsdale",165,42],["Churchill",178,47],["Salomón",184,57],["Lancero",192,38],["Double Corona",194,49],["Presidente",203,50],["Diadema",210,55],["Gigante",229,60],["Gran Corona",235,47],["Sonstiges",null,null]];
+const FORMATS=[["Mini Cigarillo",82,20],["Half Corona",89,44],["Cigarillo",100,26],["Demi Tasse",100,30],["Entreacto",100,30],["Petit Robusto",102,50],["Minuto",110,42],["Petit Edmundo",110,52],["Rothschild",114,50],["Petit Corona",117,42],["Short Churchill",124,48],["Robusto",124,50],["Petit Belicoso",125,52],["Petit Panatela",127,30],["Perfecto",127,48],["Petit Pirámide",127,50],["Gordito",127,58],["Mareva",129,42],["Edmundo",135,52],["Robusto Extra",140,50],["Belicoso",140,52],["Campana",140,52],["Corona",142,42],["Corona Gorda",143,46],["Corona Extra",143,46],["Culebra",146,39],["Cañonazo",150,52],["Figurado",150,52],["Panatela",152,34],["Toro",152,52],["Gran Toro",152,56],["Gordo",152,60],["Double Toro",152,60],["Corona Grande",155,42],["Torpedo",156,52],["Pirámide",156,52],["Magnum",160,50],["Lonsdale",165,42],["Dalia",170,43],["Churchill",178,47],["Gran Churchill",178,54],["Salomón",184,57],["Lancero",192,38],["Double Corona",194,49],["Presidente",203,50],["Diadema",210,55],["Gigante",229,60],["Gran Corona",235,47],["Sonstiges",null,null]];
 // Deckblatt: [Name, Farbe, Beschreibung]
 const WRAPPERS=[["Claro","#c79a62","hell"],["Connecticut","#b98852","hellbraun"],["Natural","#a26d3d","mittelbraun"],["Colorado","#8b4f2a","rotbraun"],["Habano","#7a4426","braun"],["Corojo","#74401f","kräftig braun"],["Maduro","#4b2c1a","dunkelbraun"],["Oscuro","#2c1b12","fast schwarz"]];
 const WCOL=Object.fromEntries(WRAPPERS.map(w=>[w[0],w[1]]));
@@ -26,7 +26,7 @@ const BCOL=Object.fromEntries(BANDS);
 // Farbe von Medaillon und Zierkanten der Banderole
 const ACCENTS=[["Gold","#c9a24a"],["Silber","#c3c7cc"],["Bronze","#a8743a"],["Weiß","#efe9dc"],["Schwarz","#1f1c1a"],["Rot","#b3302f"],["Blau","#2f4f86"],["Grün","#2f6b4f"]];
 const ACOL=Object.fromEntries(ACCENTS);
-const SHAPE_BY_FORMAT={Torpedo:"torpedo","Pirámide":"torpedo",Belicoso:"belicoso","Petit Belicoso":"belicoso",Perfecto:"perfecto","Salomón":"perfecto",Diadema:"perfecto"};
+const SHAPE_BY_FORMAT={Torpedo:"torpedo","Pirámide":"torpedo",Belicoso:"belicoso","Petit Belicoso":"belicoso",Perfecto:"perfecto","Salomón":"perfecto",Diadema:"perfecto","Petit Pirámide":"torpedo",Campana:"belicoso",Figurado:"perfecto"};
 // Bekannte Marken: [Name, Herstellungsland]. Leer = in mehreren Ländern gefertigt (z. B. Villiger).
 const BRANDS=[["Acid","Nicaragua"],["Aganorsa Leaf","Nicaragua"],["Aging Room","Dominikanische Republik"],["Agio","Niederlande"],["AJ Fernandez","Nicaragua"],["Alec Bradley","Honduras"],["Alonso Menendez","Brasilien"],["Arnold André","Deutschland"],["Arturo Fuente","Dominikanische Republik"],["Ashton","Dominikanische Republik"],["Atabey","Dominikanische Republik"],["Avo","Dominikanische Republik"],["Baccarat","Honduras"],["Backwoods","USA"],["Balmoral","Dominikanische Republik"],["Bauza","Dominikanische Republik"],["Belinda","Kuba"],["Black & Mild","USA"],["Black Label Trading","Nicaragua"],["Bolívar","Kuba"],["Brick House","Nicaragua"],["Byron","Costa Rica"],["Cabañas","Kuba"],["Cain","Nicaragua"],["Camacho","Honduras"],["CAO","Nicaragua"],["Casa de Garcia","Dominikanische Republik"],["Casa Magna","Nicaragua"],["Casa Turrent","Mexiko"],["CLE","Honduras"],["Clubmaster","Deutschland"],["Cohiba","Kuba"],["Cuaba","Kuba"],["Cuesta-Rey","Dominikanische Republik"],["Cusano","Dominikanische Republik"],["Dannemann","Brasilien"],["Davidoff","Dominikanische Republik"],["Diamond Crown","Dominikanische Republik"],["Diesel","Nicaragua"],["Diplomáticos","Kuba"],["Don Diego","Dominikanische Republik"],["Don Pepín García","Nicaragua"],["Don Tomás","Honduras"],["Drew Estate","Nicaragua"],["Dunbarton Tobacco & Trust","Nicaragua"],["Dunhill","Dominikanische Republik"],["Dutch Masters","USA"],["E.P. Carrillo","Dominikanische Republik"],["Eiroa","Honduras"],["El Rey del Mundo","Kuba"],["Espinosa","Nicaragua"],["Excalibur","Honduras"],["Flor de Copán","Honduras"],["Flor de las Antillas","Nicaragua"],["Flor de Selva","Honduras"],["Fonseca","Kuba"],["Foundation","Nicaragua"],["Fuente Fuente OpusX","Dominikanische Republik"],["Garcia y Vega","USA"],["Gispert","Kuba"],["Gran Habano","Honduras"],["Griffin's","Dominikanische Republik"],["Guantanamera","Kuba"],["Gurkha","Dominikanische Republik"],["H. Upmann","Kuba"],["Handelsgold","Deutschland"],["Henri Wintermans","Niederlande"],["Herrera Estelí","Nicaragua"],["Hoyo de Monterrey","Kuba"],["HVC","Nicaragua"],["Illusione","Nicaragua"],["J. Cortès","Belgien"],["José L. Piedra","Kuba"],["Joya de Nicaragua","Nicaragua"],["Juan Clemente","Dominikanische Republik"],["Juan López","Kuba"],["Kafie 1901","Honduras"],["Kentucky Fire Cured","Nicaragua"],["Kristoff","Dominikanische Republik"],["La Aroma de Cuba","Nicaragua"],["La Aurora","Dominikanische Republik"],["La Flor de Cano","Kuba"],["La Flor Dominicana","Dominikanische Republik"],["La Galera","Dominikanische Republik"],["La Gloria Cubana","Kuba"],["León Jimenes","Dominikanische Republik"],["Licenciados","Dominikanische Republik"],["Liga Privada","Nicaragua"],["Los Statos de Luxe","Kuba"],["Macanudo","Dominikanische Republik"],["Maria Mancini","Honduras"],["Matilde","Dominikanische Republik"],["Mehari's","Niederlande"],["Mi Querida","Nicaragua"],["Montecristo","Kuba"],["Montesino","Dominikanische Republik"],["My Father","Nicaragua"],["New World","Nicaragua"],["Nub","Nicaragua"],["Oliva","Nicaragua"],["Oscar Valladares","Honduras"],["Padrón","Nicaragua"],["Partagás","Kuba"],["Peñamil","Kanaren"],["Perdomo","Nicaragua"],["Pinar del Rio","Dominikanische Republik"],["Plasencia","Nicaragua"],["Por Larrañaga","Kuba"],["Punch","Kuba"],["Puros Indios","Honduras"],["Quai d'Orsay","Kuba"],["Quesada","Dominikanische Republik"],["Quintero","Kuba"],["Quorum","Nicaragua"],["Rafael González","Kuba"],["Ramón Allones","Kuba"],["Rocky Patel","Honduras"],["Roma Craft","Nicaragua"],["Romeo y Julieta","Kuba"],["Saint Luis Rey","Kuba"],["San Cristóbal de la Habana","Kuba"],["San Lotano","Nicaragua"],["Sancho Panza","Kuba"],["Santa Clara","Mexiko"],["Santa Damiana","Dominikanische Republik"],["Southern Draw","Nicaragua"],["Suerdieck","Brasilien"],["Swisher Sweets","USA"],["Tabacalera","Philippinen"],["Tabak Especial","Dominikanische Republik"],["Tatuaje","Nicaragua"],["Te-Amo","Mexiko"],["Toraño","Nicaragua"],["Toscano","Italien"],["Trinidad","Kuba"],["Troya","Kuba"],["Undercrown","Nicaragua"],["Vegafina","Dominikanische Republik"],["Vegas Robaina","Kuba"],["Vegueros","Kuba"],["Viaje","Nicaragua"],["Villiger",""],["Warped","Nicaragua"],["White Owl","USA"],["Willem II","Niederlande"],["Zino","Dominikanische Republik"]];
 
@@ -275,14 +275,15 @@ function leafTexture(id,L,D,col,seed){
 }
 // Banderole mit Zierlinien und Medaillon
 // zweite, schmalere Banderole am Fuß (ohne Medaillon)
-/* Lage der Banderolen; Position in % der Länge (0 = Fuß, 100 = Kopf), leer = Standard */
+/* Lage und Dicke der Banderolen; Position in % der Länge (0 = Fuß, 100 = Kopf), Dicke in % der Standarddicke, leer = Standard */
 function bandGeom(c){
   const L=c.length||140,D=(c.ring||46)*.397,shape=c.shape||SHAPE_BY_FORMAT[c.format]||"parejo";
-  const bw=Math.min(14,Math.max(8,D*.7)),w2=bw*.75,ok=x=>x!==""&&x!=null&&isFinite(x),cl=(x,w)=>Math.max(1,Math.min(L-w-1,x));
-  let bx=L-Math.min(L*.28,D*(shape==="parejo"?2.1:3.1))-bw/2,x2=Math.max(3,L*.07);
-  const bandPos=(bx+bw/2)/L*100,band2Pos=(x2+w2/2)/L*100;
-  if(ok(c.bandPos))bx=L*c.bandPos/100-bw/2;if(ok(c.band2Pos))x2=L*c.band2Pos/100-w2/2;
-  return{bw,bx:cl(bx,bw),w2,x2:cl(x2,w2),bandPos,band2Pos};
+  const ok=x=>x!==""&&x!=null&&isFinite(x),cl=(x,w)=>Math.max(1,Math.min(L-w-1,x)),wf=v=>ok(v)?Math.max(.3,Math.min(3,v/100)):1;
+  const base=Math.min(14,Math.max(8,D*.7));
+  const bw=base*wf(c.bandW),w2=base*.75*wf(c.band2W),w3=base*.6*wf(c.band3W);
+  const m1=L-Math.min(L*.28,D*(shape==="parejo"?2.1:3.1)),m2=Math.max(3,L*.07)+base*.375,m3=Math.max(base,m1-base*.8-D*.18);
+  const c1=ok(c.bandPos)?L*c.bandPos/100:m1,c2=ok(c.band2Pos)?L*c.band2Pos/100:m2,c3=ok(c.band3Pos)?L*c.band3Pos/100:m3;
+  return{bw,bx:cl(c1-bw/2,bw),w2,x2:cl(c2-w2/2,w2),w3,x3:cl(c3-w3/2,w3),bandPos:m1/L*100,band2Pos:m2/L*100,band3Pos:m3/L*100};
 }
 /* Schriftzug auf der Banderole (läuft wie bei echten Banderolen um die Zigarre, daher hochkant) */
 function bandLabel(cx,D,bw,band,acc,text){
@@ -291,9 +292,10 @@ function bandLabel(cx,D,bw,band,acc,text){
   const fs=bw*.4,tl=Math.min(D*.84,text.length*fs*.7),f=n=>n.toFixed(2);
   return`<text transform="translate(${f(cx)} ${f(D/2)}) rotate(-90)" text-anchor="middle" dominant-baseline="central" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="${f(fs)}" textLength="${f(tl)}" lengthAdjust="spacingAndGlyphs" fill="${mix(base,"#ffffff",.35)}" stroke="${mix(base,"#000000",.5)}" stroke-width="${f(fs*.05)}" paint-order="stroke">${esc(text)}</text>`;
 }
-function footBand(G,D,band,acc,id,plain,text){
-  const f=n=>n.toFixed(2),w2=G.w2,x2=G.x2;
-  return`<defs><linearGradient id="${id}b2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mix(band,"#ffffff",.3)}"/><stop offset=".45" stop-color="${band}"/><stop offset="1" stop-color="${mix(band,"#000000",.4)}"/></linearGradient></defs><rect x="${f(x2)}" y="0" width="${f(w2)}" height="${f(D)}" fill="url(#${id}b2)"/><rect x="${f(x2)}" y="0" width="${f(w2)}" height="${f(D*.1)}" fill="#000" opacity=".18"/><rect x="${f(x2)}" y="${f(D*.9)}" width="${f(w2)}" height="${f(D*.1)}" fill="#000" opacity=".18"/>`+(plain?"":bandDeco(x2,w2,D,band,id+"f",acc,true))+bandLabel(x2+w2/2,D,w2,band,acc,text);
+/* Eine Banderole an Stelle x mit Breite w; plain = einfarbig, medal = mit Medaillon (nur Hauptbanderole) */
+function bandAt(x,w,D,band,acc,id,plain,text,medal){
+  const f=n=>n.toFixed(2);
+  return`<defs><linearGradient id="${id}bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mix(band,"#ffffff",.3)}"/><stop offset=".45" stop-color="${band}"/><stop offset="1" stop-color="${mix(band,"#000000",.4)}"/></linearGradient></defs><rect x="${f(x)}" y="0" width="${f(w)}" height="${f(D)}" fill="url(#${id}bg)"/><rect x="${f(x)}" y="0" width="${f(w)}" height="${f(D*.1)}" fill="#000" opacity=".18"/><rect x="${f(x)}" y="${f(D*.9)}" width="${f(w)}" height="${f(D*.1)}" fill="#000" opacity=".18"/>`+(plain?bandLabel(x+w/2,D,w,band,acc,text):bandDeco(x,w,D,band,id+"d",acc,!medal,text));
 }
 function bandDeco(bx,bw,D,band,id,acc,plain,text){
   // Banderole: Goldkanten links/rechts, feine Zierlinie, Goldmedaillon mit farbigem Kern, leichter Glanz
@@ -342,8 +344,7 @@ function cigarHTML(c,scale){
 <clipPath id="${id}c"><path d="${path}"/></clipPath>${tex.defs}</defs>
 <path d="${path}" fill="url(#${id}w)"/>
 <g clip-path="url(#${id}c)">${tex.body}<rect x="0" y="0" width="1.3" height="${D.toFixed(2)}" fill="${mix(col,"#000000",.35)}" opacity=".7"/>
-<rect x="${bx.toFixed(2)}" y="0" width="${bw.toFixed(2)}" height="${D.toFixed(2)}" fill="url(#${id}b)"/>
-<rect x="${bx.toFixed(2)}" y="0" width="${bw.toFixed(2)}" height="${(D*.1).toFixed(2)}" fill="#000" opacity=".18"/><rect x="${bx.toFixed(2)}" y="${(D*.9).toFixed(2)}" width="${bw.toFixed(2)}" height="${(D*.1).toFixed(2)}" fill="#000" opacity=".18"/>${bandDeco(bx,bw,D,band,id,acc,false,c.bandText)}${c.band2?footBand(G,D,BCOL[c.band2Color]||band,acc,id,c.band2Plain,c.band2Text):""}</g>
+${c.band2?bandAt(G.x2,G.w2,D,BCOL[c.band2Color]||band,ACOL[c.band2Accent]||acc,id+"n2",c.band2Plain,c.band2Text,false):""}${c.band3?bandAt(G.x3,G.w3,D,BCOL[c.band3Color]||band,ACOL[c.band3Accent]||acc,id+"n3",c.band3Plain,c.band3Text,false):""}${bandAt(bx,bw,D,band,acc,id+"n1",c.bandPlain,c.bandText,true)}</g>
 </svg>`;
 }
 /* Reifung: seit wann im Humidor, Wunschalter */
@@ -474,6 +475,7 @@ function setupDetail(){
     else if(a==="smokeWish"){const sm=S.smokes.find(x=>x.id===detailSmoke);if(!sm)return;$("dDetail").close();addToWish({...smokeCigar(sm),brand:sm.brand,line:sm.line,strength:sm.strength,price:smokePrice(sm)||null,country:smokeCountry(sm)})}
     else if(a==="compare"){$("dDetail").close();openCompare("c:"+c.id)}
     else if(a==="smokeCompare"){const sm=S.smokes.find(x=>x.id===detailSmoke);if(!sm)return;$("dDetail").close();openCompare(smokeCmpId(sm))}
+    else if(a==="link"){const sm=S.smokes.find(x=>x.id===detailSmoke);if(!sm)return;$("dDetail").close();openLink(sm)}
     else if(a==="smokeEdit"){const sm=S.smokes.find(x=>x.id===detailSmoke);$("dDetail").close();openSmoke(sm)}
     else if(a==="toCigar"){const sm=S.smokes.find(x=>x.id===detailSmoke);if(sm&&sm.cigarId&&S.cigars.some(x=>x.id===sm.cigarId))openDetail(sm.cigarId)}
   });
@@ -487,7 +489,7 @@ function hideJoint(id){try{localStorage.setItem("hum-joint-hide",JSON.stringify(
 function pendingJoint(){
   const me=S.user&&S.user.id;if(!me||!S.friendSmokes)return[];
   const done=new Set(S.smokes.map(s=>s.jointOf&&s.jointOf.id).filter(Boolean)),hid=new Set(jointHidden());
-  return S.friendSmokes.filter(x=>(x.with||[]).includes(me)&&!done.has(x.id)&&!hid.has(x.id));
+  return S.friendSmokes.filter(x=>(x.with||[]).includes(me)&&!done.has(x.id)&&!hid.has(x.id)&&!(x.jointOf&&x.jointOf.uid===me));
 }
 function jointHTML(){
   const p=pendingJoint();if(!p.length)return"";
@@ -495,7 +497,7 @@ function jointHTML(){
     return`<li><div class="person"><div class="pav">${u?`<img src="${esc(u)}" alt="">`:esc(initials(f.name||f.tag)||"?")}</div><div class="pname"><b>${esc(f.name||"@"+f.tag)} hat mit dir geraucht</b><small>${esc([name,fmtD(x.date)].filter(Boolean).join(" · "))}</small></div><div class="pbtns"><button class="btn sm pri" data-fr="jointRate" data-id="${esc(x.id)}">Bewerten</button><button class="btn sm" data-fr="jointHide" data-id="${esc(x.id)}">Ausblenden</button></div></div></li>`}).join("")+`</ul>`;
 }
 function rateJoint(x){
-  const keep=["brand","line","format","date","shape","length","ring","wrapper","band","bandAccent","band2","band2Plain","band2Color","bandPos","band2Pos","bandText","band2Text","country","strength","price","cut","duration"];
+  const keep=["brand","line","format","date","shape","length","ring","wrapper","band","bandAccent","band2","band2Plain","band2Color","bandPos","band2Pos","bandText","band2Text","bandPlain","bandW","band2Accent","band2W","band3","band3Color","band3Accent","band3Plain","band3Text","band3Pos","band3W","country","strength","price","cut","duration"];
   const v={with:[x.uid],jointOf:{uid:x.uid,id:x.id}};keep.forEach(k=>{if(x[k]!=null&&x[k]!=="")v[k]=x[k]});
   openSmoke(null,null,v);
 }
@@ -525,7 +527,7 @@ function addToWish(c){
   const k=x=>norm(x.brand)+"|"+norm(x.line)+"|"+norm(x.format);
   const ex=S.cigars.find(x=>x.wish&&k(x)===k(c));
   if(ex){openCigar(ex,{title:"Schon auf der Wunschliste"});return}
-  const keep=["brand","line","format","shape","length","ring","wrapper","band","bandAccent","band2","band2Plain","band2Color","bandPos","band2Pos","bandText","band2Text","country","strength","price","shop"];
+  const keep=["brand","line","format","shape","length","ring","wrapper","band","bandAccent","band2","band2Plain","band2Color","bandPos","band2Pos","bandText","band2Text","bandPlain","bandW","band2Accent","band2W","band3","band3Color","band3Accent","band3Plain","band3Text","band3Pos","band3W","country","strength","price","shop"];
   const v={wish:true,qty:0,wantQty:1};keep.forEach(x=>{if(c[x]!=null&&c[x]!=="")v[x]=c[x]});
   openCigar(v,{wish:true,title:"Auf die Wunschliste"});
 }
@@ -592,15 +594,53 @@ function renderCompare(){
   $("cmpSelB").onchange=e=>{cmpB=e.target.value;renderCompare()};
   $("cmpBody").querySelector("[data-close]").onclick=()=>$("dCompare").close();
 }
-/* ---------- Anzünden: kurze Animation, bevor die Rauchnotiz aufgeht ---------- */
+/* Anzünden: Die Zigarre brennt vom Fuß her etwa ein Drittel ab. Die Asche folgt genau der Form der Zigarre
+   (gleicher Umriss als Clip), danach fällt sie ab, und die Zigarre wandert ins Tagebuch. Antippen überspringt. */
 function lightUp(c,then){
   if(!c||matchMedia("(prefers-reduced-motion: reduce)").matches){then();return}
-  const phone=matchMedia("(max-width:760px)").matches,T=phone?2600:2000;
+  const L=c.length||140,D=(c.ring||46)*.397,NS="http://www.w3.org/2000/svg",f=n=>n.toFixed(2);
   const d=document.createElement("div");d.className="lightup";d.setAttribute("aria-hidden","true");
-  d.innerHTML=`<div class="lu-in"><div class="lu-cig">${cigarHTML(c,c.length||140)}<span class="lu-ash"></span><span class="lu-glow"></span><svg class="lu-wisp" viewBox="0 0 60 160"><path d="M30 158 C20 130 40 112 28 86 C18 62 40 44 30 10"/><path class="w2" d="M32 158 C44 132 24 116 36 90 C46 66 26 48 36 20"/></svg></div></div>`;
-  d.style.setProperty("--T",T+"ms");document.body.appendChild(d);
-  let done=false;const fin=()=>{if(done)return;done=true;d.classList.add("out");setTimeout(()=>d.remove(),400);then()};
-  d.onclick=fin;setTimeout(fin,T);
+  d.innerHTML=`<div class="lu-in"><div class="lu-cig">${cigarHTML(c,L)}<svg class="lu-wisp" viewBox="0 0 60 160"><path d="M30 158 C20 130 40 112 28 86 C18 62 40 44 30 10"/><path class="w2" d="M32 158 C44 132 24 116 36 90 C46 66 26 48 36 20"/></svg></div></div>`;
+  d.style.setProperty("--T","2600ms");document.body.appendChild(d);
+  const svg=d.querySelector("svg.cigsvg"),cid=svg.querySelector("clipPath").id,id=cid.slice(0,-1);
+  svg.style.overflow="visible";
+  // alles Bisherige nur rechts der Glut zeigen
+  const keep=document.createElementNS(NS,"clipPath");keep.id=id+"k";keep.innerHTML=`<rect x="-1" y="-${f(D)}" width="${f(L+2)}" height="${f(D*3)}"/>`;
+  svg.querySelector("defs").appendChild(keep);const kr=keep.firstChild;
+  const body=document.createElementNS(NS,"g");body.setAttribute("clip-path",`url(#${id}k)`);[...svg.childNodes].filter(n=>n.nodeName!=="defs").forEach(n=>body.appendChild(n));svg.appendChild(body);
+  // Asche: Ringe, Rillen, nach unten dunkler; Glut: glühender Rand
+  const defs=svg.querySelector("defs"),ring=Math.max(1.4,D*.32);
+  defs.insertAdjacentHTML("beforeend",`<linearGradient id="${id}ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cbc6bc"/><stop offset=".45" stop-color="#96918a"/><stop offset="1" stop-color="#5a5651"/></linearGradient>
+<pattern id="${id}ar" width="${f(ring)}" height="${f(D)}" patternUnits="userSpaceOnUse"><rect width="${f(ring)}" height="${f(D)}" fill="url(#${id}ag)"/><rect x="${f(ring*.78)}" width="${f(ring*.22)}" height="${f(D)}" fill="#000" opacity=".16"/><path d="M0 ${f(D*.3)}h${f(ring)}M0 ${f(D*.62)}h${f(ring)}" stroke="#fff" stroke-opacity=".1" stroke-width="${f(D*.03)}"/></pattern>
+<linearGradient id="${id}em" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5a1d06" stop-opacity="0"/><stop offset=".45" stop-color="#ff5a12"/><stop offset=".75" stop-color="#ffc061"/><stop offset="1" stop-color="#7a2a0a" stop-opacity="0"/></linearGradient>
+<filter id="${id}gl" x="-100%" y="-50%" width="300%" height="200%"><feGaussianBlur stdDeviation="${f(D*.08)}"/></filter>`);
+  const ash=document.createElementNS(NS,"g");ash.setAttribute("class","lu-ashg");
+  ash.innerHTML=`<g clip-path="url(#${cid})"><rect class="ar" x="0" y="0" width="0" height="${f(D)}" fill="url(#${id}ar)"/></g>`;
+  const ember=document.createElementNS(NS,"g");
+  ember.innerHTML=`<g clip-path="url(#${cid})"><rect class="em" x="0" y="0" width="${f(D*.22)}" height="${f(D)}" fill="url(#${id}em)"/></g><rect class="emg" x="0" y="${f(D*.05)}" width="${f(D*.18)}" height="${f(D*.9)}" fill="#ff7a2a" opacity="0" filter="url(#${id}gl)"/>`;
+  svg.appendChild(ash);svg.appendChild(ember);
+  const ar=ash.querySelector(".ar"),em=ember.querySelector(".em"),emg=ember.querySelector(".emg"),wisp=d.querySelector(".lu-wisp");
+  const burn=L/3,T0=performance.now(),TB=1900,TP=350,TF=750,TT=650;let raf,done=false;
+  const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+  function frame(now){
+    const t=now-T0-300;
+    if(t<TB){const x=burn*ease(Math.max(0,t)/TB);ar.setAttribute("width",f(x));kr.setAttribute("x",f(x-.2));em.setAttribute("x",f(x-D*.11));emg.setAttribute("x",f(x-D*.09));emg.setAttribute("opacity",(.55+.25*Math.sin(now/90)).toFixed(2));wisp.style.left=(x/L*100)+"%";wisp.style.opacity=t>200?1:0}
+    else if(t<TB+TP){ar.setAttribute("width",f(burn));emg.setAttribute("opacity",(.6+.2*Math.sin(now/90)).toFixed(2))}
+    else if(t<TB+TP+TF){const k=(t-TB-TP)/TF;ash.style.transform=`translate(${f(-burn*.06*k)}px,${f(D*5*k*k)}px) rotate(${f(-12*k)}deg)`;ash.style.opacity=String(1-k*k);emg.setAttribute("opacity",(.5*(1-k)+.15).toFixed(2))}
+    else if(t<TB+TP+TF+TT){if(!d.classList.contains("fly"))flyToLog();}
+    else{fin();return}
+    raf=requestAnimationFrame(frame);
+  }
+  ash.style.transformBox="fill-box";ash.style.transformOrigin="50% 0";
+  function flyToLog(){
+    d.classList.add("fly");const tab=document.querySelector('#tabs [data-tab="log"]'),inn=d.querySelector(".lu-in");
+    if(!tab){inn.style.opacity="0";return}
+    const a=inn.getBoundingClientRect(),b=tab.getBoundingClientRect();
+    inn.animate([{transform:"none",opacity:1},{transform:`translate(${f(b.left+b.width/2-(a.left+a.width/2))}px,${f(b.top+b.height/2-(a.top+a.height/2))}px) scale(.08)`,opacity:.2}],{duration:TT,easing:"cubic-bezier(.55,0,.75,.4)",fill:"forwards"});
+    tab.animate([{transform:"scale(1)"},{transform:"scale(1.18)",offset:.85},{transform:"scale(1)"}],{duration:TT+250,easing:"ease-out"});
+  }
+  function fin(){if(done)return;done=true;cancelAnimationFrame(raf);d.classList.add("out");setTimeout(()=>d.remove(),350);then()}
+  d.onclick=fin;raf=requestAnimationFrame(frame);
 }
 /* ---------- Zusammenfassung einer Rauchnotiz ---------- */
 let detailSmoke=null;
@@ -620,7 +660,7 @@ function openSmokeDetail(id){
     ${fl?`<h3 class="sect">Geschmacksprofil</h3>${radarSVG(s.flavors)}`:""}
     ${s.notes?`<h3 class="sect">Notizen</h3><p class="dnotes">${esc(s.notes)}</p>`:""}
     ${jointDetailHTML(s)}
-    <div class="acts dacts"><div>${inHum?'<button type="button" class="btn" data-d="toCigar">Zur Zigarre</button>':""}<button type="button" class="btn" data-d="smokeWish">Auf Wunschliste</button>${cmpItems().length>1?'<button type="button" class="btn" data-d="smokeCompare">Vergleichen</button>':""}</div><div><button type="button" class="btn" data-d="close">Schließen</button><button type="button" class="btn pri" data-d="smokeEdit">Bearbeiten</button></div></div>`;
+    <div class="acts dacts"><div>${inHum?'<button type="button" class="btn" data-d="toCigar">Zur Zigarre</button>':""}<button type="button" class="btn" data-d="smokeWish">Auf Wunschliste</button>${cmpItems().length>1?'<button type="button" class="btn" data-d="smokeCompare">Vergleichen</button>':""}${S.friends.length?'<button type="button" class="btn" data-d="link">Mit Freund verknüpfen</button>':""}</div><div><button type="button" class="btn" data-d="close">Schließen</button><button type="button" class="btn pri" data-d="smokeEdit">Bearbeiten</button></div></div>`;
   if(!$("dDetail").open)$("dDetail").showModal();$("dDetail").scrollTop=0;requestAnimationFrame(()=>{$("dDetail").scrollTop=0});
 }
 /* ---------- Zigarren und Rauchnotizen von Freunden ansehen (nur lesen) ---------- */
@@ -670,6 +710,43 @@ function openFriendSmoke(id){
     <div class="acts dacts"><div>${linked?`<button type="button" class="btn" data-d="fcig" data-id="${esc(s.cigarId)}">Zur Zigarre</button>`:""}<button type="button" class="btn" data-d="fwish">Auf meine Wunschliste</button></div><div><button type="button" class="btn pri" data-d="close">Schließen</button></div></div>`;
   if(!$("dDetail").open)$("dDetail").showModal();$("dDetail").scrollTop=0;requestAnimationFrame(()=>{$("dDetail").scrollTop=0});
 }
+/* ---------- Nachträglich verknüpfen: eigene Rauchnotiz gehört zu der eines Freundes ----------
+   Die eigene Notiz merkt sich data.jointOf = {uid, id}; der Freund sieht die Verknüpfung automatisch mit,
+   weil beide Seiten in jointPartners() in beide Richtungen gesucht werden. */
+let linkSmoke=null;
+function linkCandidates(s){
+  const day=x=>new Date(x||0).getTime()/864e5,bk=norm(s.brand)+"|"+norm(s.line);
+  return(S.friendSmokes||[]).map(x=>({x,sc:((norm(x.brand)+"|"+norm(x.line))===bk?0:60)+Math.min(Math.abs(day(x.date)-day(s.date)),365)})).sort((a,b)=>a.sc-b.sc).slice(0,40).map(o=>o.x);
+}
+function openLink(s){
+  linkSmoke=s.id;const list=linkCandidates(s),cur=s.jointOf&&s.jointOf.id;
+  const isOn=x=>x.id===cur||(x.jointOf&&x.jointOf.id===s.id);
+  $("linkBody").innerHTML=`<h2>Gemeinsam geraucht</h2><p class="muted">Wähle die Rauchnotiz deines Freundes, die zu deiner gehört. Danach seht ihr beide die Bewertung des anderen.</p>`+
+    (list.length?`<ul class="plist feed linklist">`+list.map(x=>{const f=friendOf(x.uid),u=f.avatar&&S.photoUrls[f.avatar],name=(x.brand||"")+(x.line?" "+x.line:"");
+      return`<li class="friend ${isOn(x)?"on":""}" data-link="${esc(x.id)}" tabindex="0"><div class="person"><div class="pav">${u?`<img src="${esc(u)}" alt="">`:esc(initials(f.name||f.tag)||"?")}</div><div class="pname"><b title="${esc(name)}">${esc(name)}</b><small>${esc(f.name||"@"+f.tag)} · ${esc(fmtD(x.date))}</small></div><div class="frate">${isOn(x)?'<small class="linked">verknüpft</small>':x.rating?stars(x.rating)+` <small>${fmt1(x.rating)}</small>`:""}</div></div></li>`}).join("")+`</ul>`
+    :`<div class="empty">Deine Freunde haben noch keine Rauchnotizen.</div>`)+
+    `<div class="acts"><span>${cur?'<button type="button" class="btn" data-unlink>Verknüpfung lösen</button>':""}</span><div><button type="button" class="btn" data-lclose>Abbrechen</button></div></div>`;
+  $("dLink").showModal();$("dLink").scrollTop=0;
+}
+async function setLink(s,x){
+  const d={...s};delete d.id;
+  if(x){d.jointOf={uid:x.uid,id:x.id};d.with=[...new Set([...(d.with||[]),x.uid])]}else d.jointOf=null;
+  d.updatedAt=Date.now();
+  try{await DB.save("smokes",s.id,d);await refresh();toast(x?"Verknüpft":"Verknüpfung gelöst");openSmokeDetail(s.id)}catch(err){fail(err)}
+}
+function setupLink(){
+  const go=e=>{
+    const s=S.smokes.find(x=>x.id===linkSmoke);
+    if(e.target===$("dLink")||e.target.closest("[data-lclose]")){$("dLink").close();if(s)openSmokeDetail(s.id);return}
+    if(!s)return;
+    if(e.target.closest("[data-unlink]")){$("dLink").close();setLink(s,null);return}
+    const li=e.target.closest("[data-link]");if(!li)return;
+    const x=(S.friendSmokes||[]).find(y=>y.id===li.dataset.link);if(!x)return;
+    $("dLink").close();setLink(s,x);
+  };
+  $("dLink").addEventListener("click",go);
+  $("dLink").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-link]")){e.preventDefault();go(e)}});
+}
 /* ---------- Empfehlen ---------- */
 let recCigar=null;
 function openRec(c){
@@ -696,7 +773,7 @@ function smokePuff(){
 }
 function renderHumidor(){
   const seg0=`<div class="seg subseg" role="group" aria-label="Ansicht"><button class="segb ${S.humView==="wish"?"":"on"}" data-hv="stock">Humidor</button><button class="segb ${S.humView==="wish"?"on":""}" data-hv="wish">Wunschliste${wishList().length?` <small>${wishList().length}</small>`:""}</button></div>`;
-  const seg=`<div class="humbar">${seg0}${S.humView==="wish"?"":`<div class="seg subseg" role="group" aria-label="Darstellung"><button class="segb ${S.boxView?"":"on"}" data-bv="0">Karten</button><button class="segb ${S.boxView?"on":""}" data-bv="1">Kiste</button></div>`}</div>`;
+  const seg=`<div class="humbar">${seg0}${S.humView==="wish"?"":`<div class="seg subseg" role="group" aria-label="Darstellung"><button class="segb ${S.boxView?"":"on"}" data-bv="0">Karten</button><button class="segb ${S.boxView?"on":""}" data-bv="1">Humidor</button></div>`}</div>`;
   if(S.humView==="wish"){const w=wishList().filter(match).sort(byName);return seg+(w.length?cardsHTML(w,false,true):`<div class="empty"><h2>Die Wunschliste ist leer</h2><button class="btn pri" data-act="addWish">+ Wunsch</button></div>`)}
   if(!inStock().length)return seg+`<div class="empty">${cigarHTML({length:124,ring:50,wrapper:"Colorado"},124*1.6)}<h2>Der Humidor ist leer</h2><button class="btn pri" data-act="addCigar">+ Erste Zigarre</button></div>`;
   const list=inStock().filter(match).map(c=>({...c,_r:ratingOf(c.id)})).filter(passesFilter);
@@ -705,12 +782,29 @@ function renderHumidor(){
   return seg+(S.boxView?boxHTML(list):cardsHTML(list));
 }
 /* Kistenansicht: der Humidor als Zigarrenkiste, je Zigarre ein Fach mit so vielen Zigarren wie vorhanden (max. 6 gezeichnet) */
+/* Humidor-Ansicht: offener Humidor leicht von oben, Deckel hinten aufgeklappt, innen Zedernholz.
+   Jede Sorte liegt als Reihe nebeneinander; Antippen hebt die oberste Zigarre heraus und zeigt das Datenblatt. */
 function boxHTML(list){
-  const maxL=Math.max(...list.map(c=>c.length||140));
-  return`<div class="cbox"><div class="cbox-lid">Mein Humidor</div><div class="cbox-in">`+list.map(c=>{
-    const q=c.qty||0,n=Math.min(q,6),name=(c.brand||"")+(c.line?" "+c.line:"");
-    return`<button type="button" class="slot" data-act="editCigar" data-id="${esc(c.id)}" aria-label="${esc(name+", "+q+" Stück")}"><div class="stack">${Array.from({length:n},(_,i)=>`<div class="sc">${cigarHTML({...c,id:String(c.id)+"#"+i},maxL)}</div>`).join("")}</div><div class="slabel"><b title="${esc(name)}">${esc(name)}</b><span>${q}×</span></div></button>`;
-  }).join("")+`</div></div>`;
+  const maxL=Math.max(...list.map(c=>c.length||140)),total=list.reduce((a,c)=>a+(c.qty||0),0);
+  return`<div class="hum3d"><div class="hum">
+  <div class="hum-lid"><div class="hum-lid-in"><div class="hygro" aria-hidden="true"><i></i></div><div class="plate">Mein Humidor<small>${total} ${total===1?"Zigarre":"Zigarren"}</small></div></div></div>
+  <div class="hum-box"><div class="hum-tray">`+list.map(c=>{
+    const q=c.qty||0,n=Math.min(q,8),name=(c.brand||"")+(c.line?" "+c.line:"");
+    return`<div class="hslot"><button type="button" class="hstack" data-act="boxPick" data-id="${esc(c.id)}" aria-label="${esc(name+", "+q+" Stück")}">${Array.from({length:n},(_,i)=>`<div class="hc">${cigarHTML({...c,id:String(c.id)+"#"+i},maxL)}</div>`).join("")}</button><div class="htag"><b title="${esc(name)}">${esc(name)}</b><span>${q}×</span></div></div>`;
+  }).join("")+`</div></div></div></div>`;
+}
+/* Zigarre aus dem Humidor nehmen: anheben, leicht drehen, zur Mitte schweben, dann Datenblatt */
+function liftOut(el,then){
+  if(!el||matchMedia("(prefers-reduced-motion: reduce)").matches){then();return}
+  const r=el.getBoundingClientRect(),g=el.cloneNode(true);g.className="liftghost";
+  Object.assign(g.style,{left:r.left+"px",top:r.top+"px",width:r.width+"px",height:r.height+"px"});
+  document.body.appendChild(g);el.style.visibility="hidden";
+  const dx=innerWidth/2-(r.left+r.width/2),dy=innerHeight*.32-(r.top+r.height/2),sc=Math.min(2.2,innerWidth*.7/r.width);
+  g.animate([{transform:"none",filter:"drop-shadow(0 2px 1.5px rgba(0,0,0,.45))"},
+    {transform:"translateY(-18px) rotate(-3deg) scale(1.06)",filter:"drop-shadow(0 16px 12px rgba(0,0,0,.5))",offset:.4},
+    {transform:`translate(${dx}px,${dy}px) scale(${sc})`,filter:"drop-shadow(0 26px 18px rgba(0,0,0,.4))",opacity:0}],
+    {duration:750,easing:"cubic-bezier(.35,.6,.3,1)",fill:"forwards"});
+  setTimeout(()=>{then();setTimeout(()=>{g.remove();el.style.visibility=""},250)},620);
 }
 /* Einheitliche Kästen: jede Karte hat feste Höhe und feste Zeilen; zu lange Texte enden mit „…“ */
 function cardsHTML(list,ro,wish){
@@ -752,7 +846,7 @@ function smokeCardsHTML(list,ro){
     </article>`}).join("")+`</div>`;
 }
 // Zigarrendaten einer Notiz (eigene Angaben, sonst aus dem Humidor, sonst aus dem Format)
-function smokeCigar(s,pool){const c=(pool||S.cigars).find(x=>x.id===s.cigarId)||{};const o={};["format","shape","length","ring","wrapper","band","bandAccent","band2Color","bandPos","band2Pos","bandText","band2Text","country"].forEach(k=>o[k]=s[k]||c[k]||"");o.band2=s.band2!=null?s.band2:!!c.band2;o.band2Plain=s.band2Plain!=null?s.band2Plain:!!c.band2Plain;if(!o.length){const f=FORMATS.find(x=>x[0]===o.format);if(f&&f[1]){o.length=f[1];o.ring=o.ring||f[2]}}return o}
+function smokeCigar(s,pool){const c=(pool||S.cigars).find(x=>x.id===s.cigarId)||{};const o={};["format","shape","length","ring","wrapper","band","bandAccent","band2Color","bandPos","band2Pos","bandText","band2Text","bandW","band2Accent","band2W","band3Color","band3Accent","band3Text","band3Pos","band3W","country"].forEach(k=>o[k]=s[k]||c[k]||"");o.band2=s.band2!=null?s.band2:!!c.band2;o.band2Plain=s.band2Plain!=null?s.band2Plain:!!c.band2Plain;["bandPlain","band3","band3Plain"].forEach(k=>o[k]=s[k]!=null?s[k]:!!c[k]);if(!o.length){const f=FORMATS.find(x=>x[0]===o.format);if(f&&f[1]){o.length=f[1];o.ring=o.ring||f[2]}}return o}
 // Preis einer Rauchnotiz: eigener Preis, sonst Preis der Zigarre im Humidor
 function smokePrice(s,pool){if(s.price!=null&&s.price!=="")return +s.price||0;const c=(pool||S.cigars).find(x=>x.id===s.cigarId);return c&&c.price?+c.price:0}
 function smokeCountry(s){const c=smokeCigar(s).country;if(c)return c;const b=BRANDS.find(x=>norm(x[0])===norm(s.brand));return b?b[1]:""}
@@ -939,10 +1033,10 @@ async function drawMap(){
 function fillSelects(){
   const fo=FORMATS.map(f=>`<option value="${esc(f[0])}">${esc(f[0])}${f[1]?` (${f[1]} × ${f[2]})`:""}</option>`).join("");
   $("c-format").innerHTML='<option value="">–</option>'+fo;$("s-format").innerHTML='<option value="">–</option>'+fo;
-  buildSwatches("c-wrapperSw","c-wrapper",WRAPPERS);buildSwatches("c-bandSw","c-band",BANDS);buildSwatches("s-wrapperSw","s-wrapper",WRAPPERS,prevSmoke);buildSwatches("s-bandSw","s-band",BANDS,prevSmoke);buildSwatches("c-accSw","c-bandAccent",ACCENTS);buildSwatches("s-accSw","s-bandAccent",ACCENTS,prevSmoke);["c","s"].forEach(p=>{const pv=p==="c"?prevCigar:prevSmoke;buildSwatches(p+"-b2Sw",p+"-band2Color",BANDS,pv);[p+"-band2",p+"-band2Plain"].forEach(id=>$(id).addEventListener("change",pv));
-    [p+"-bandPos",p+"-band2Pos"].forEach(id=>$(id).addEventListener("input",()=>{$(id).dataset.set="1";pv()}));
+  buildSwatches("c-wrapperSw","c-wrapper",WRAPPERS);buildSwatches("c-bandSw","c-band",BANDS);buildSwatches("s-wrapperSw","s-wrapper",WRAPPERS,prevSmoke);buildSwatches("s-bandSw","s-band",BANDS,prevSmoke);buildSwatches("c-accSw","c-bandAccent",ACCENTS);buildSwatches("s-accSw","s-bandAccent",ACCENTS,prevSmoke);["c","s"].forEach(p=>{const pv=p==="c"?prevCigar:prevSmoke;buildSwatches(p+"-b2Sw",p+"-band2Color",BANDS,pv);buildSwatches(p+"-b2AccSw",p+"-band2Accent",ACCENTS,pv);buildSwatches(p+"-b3Sw",p+"-band3Color",BANDS,pv);buildSwatches(p+"-b3AccSw",p+"-band3Accent",ACCENTS,pv);[p+"-bandPlain",p+"-band2",p+"-band2Plain",p+"-band3",p+"-band3Plain"].forEach(id=>$(id).addEventListener("change",pv));
+    BAND_SLIDERS.map(k=>p+"-"+k).forEach(id=>$(id).addEventListener("input",()=>{$(id).dataset.set="1";pv()}));
     $(p+"-look").addEventListener("click",e=>{const b=e.target.closest("[data-reset]");if(b){$(b.dataset.reset).dataset.set="";pv()}});
-    $(p+"-copyFrom").onchange=()=>copyLook(p);[p+"-bandText",p+"-band2Text"].forEach(id=>$(id).addEventListener("input",pv));
+    $(p+"-copyFrom").onchange=()=>copyLook(p);[p+"-bandText",p+"-band2Text",p+"-band3Text"].forEach(id=>$(id).addEventListener("input",pv));
     $(p+"-lookBtn").onclick=()=>{fillCopy(p);$(p+"-look").showModal();$(p+"-look").scrollTop=0;pv()};
     $(p+"-look").addEventListener("close",pv)});
   $("s-scores").innerHTML=SCORES.map(([k,l])=>`<div class="srow"><span class="slab">${esc(l)}</span><div class="stars" data-k="${k}" tabindex="0" role="slider" aria-label="${esc(l)}" aria-valuemin="0" aria-valuemax="5">${[1,2,3,4,5].map(i=>`<button type="button" class="star" data-r="${i}" tabindex="-1" aria-hidden="true">★</button>`).join("")}</div><span class="sval" data-v="${k}"></span></div>`).join("");
@@ -1004,14 +1098,24 @@ function showPhotoPreview(src){
 }
 const SMOKE_CIGAR=["shape","country","length","ring","wrapper","band","strength"];
 /* Aussehen-Fenster: gemeinsame Logik für Humidor ("c") und Tagebuch ("s") */
-function lookOf(p){const g=id=>$(p+"-"+id),pos=id=>g(id).dataset.set?+g(id).value:"";return{length:num(g("length").value),ring:num(g("ring").value),wrapper:g("wrapper").value,band:g("band").value,bandAccent:g("bandAccent").value,band2:g("band2").checked,band2Plain:g("band2Plain").checked,band2Color:g("band2Color").value,bandPos:pos("bandPos"),band2Pos:pos("band2Pos"),bandText:g("bandText").value.trim(),band2Text:g("band2Text").value.trim(),shape:g("shape").value,format:g("format").value}}
-function lookSave(p){const c=lookOf(p);return{band2Plain:c.band2Plain,band2Color:c.band2Color,bandPos:c.bandPos,band2Pos:c.band2Pos,bandText:c.bandText,band2Text:c.band2Text}}
-function renderLook(p){const c=lookOf(p),d=bandGeom(c);["bandPos","band2Pos"].forEach(k=>{const el=$(p+"-"+k);if(!el.dataset.set)el.value=Math.round(d[k])});$(p+"-b2opts").hidden=!c.band2;$(p+"-prev").innerHTML=cigarHTML(c,220);if($(p+"-look").open)$(p+"-prevBig").innerHTML=cigarHTML(c,Math.max(150,c.length||140))}
-function setLook(p,v){setSwatch(p+"-b2Sw",p+"-band2Color",v.band2Color||"");$(p+"-bandText").value=v.bandText||"";$(p+"-band2Text").value=v.band2Text||"";$(p+"-band2Plain").checked=!!v.band2Plain;["bandPos","band2Pos"].forEach(k=>{const el=$(p+"-"+k),x=v[k];if(x!==""&&x!=null&&isFinite(x)){el.value=x;el.dataset.set="1"}else el.dataset.set=""})}
+const BAND_SLIDERS=["bandPos","band2Pos","band3Pos","bandW","band2W","band3W"];
+function lookOf(p){const g=id=>$(p+"-"+id),pos=id=>g(id).dataset.set?+g(id).value:"";return{length:num(g("length").value),ring:num(g("ring").value),wrapper:g("wrapper").value,band:g("band").value,bandAccent:g("bandAccent").value,bandPlain:g("bandPlain").checked,
+  band2:g("band2").checked,band2Plain:g("band2Plain").checked,band2Color:g("band2Color").value,band2Accent:g("band2Accent").value,
+  band3:g("band3").checked,band3Plain:g("band3Plain").checked,band3Color:g("band3Color").value,band3Accent:g("band3Accent").value,
+  bandPos:pos("bandPos"),band2Pos:pos("band2Pos"),band3Pos:pos("band3Pos"),bandW:pos("bandW"),band2W:pos("band2W"),band3W:pos("band3W"),
+  bandText:g("bandText").value.trim(),band2Text:g("band2Text").value.trim(),band3Text:g("band3Text").value.trim(),shape:g("shape").value,format:g("format").value}}
+function lookSave(p){const c=lookOf(p),o={};["bandPlain","band2","band2Plain","band2Color","band2Accent","band3","band3Plain","band3Color","band3Accent","bandText","band2Text","band3Text",...BAND_SLIDERS].forEach(k=>o[k]=c[k]);return o}
+function renderLook(p){const c=lookOf(p),d=bandGeom(c);BAND_SLIDERS.forEach(k=>{const el=$(p+"-"+k);if(!el.dataset.set)el.value=/W$/.test(k)?100:Math.round(d[k])});$(p+"-b2opts").hidden=!c.band2;$(p+"-b3opts").hidden=!c.band3;$(p+"-prev").innerHTML=cigarHTML(c,220);if($(p+"-look").open)$(p+"-prevBig").innerHTML=cigarHTML(c,Math.max(150,c.length||140))}
+function setLook(p,v){
+  setSwatch(p+"-b2Sw",p+"-band2Color",v.band2Color||"");setSwatch(p+"-b2AccSw",p+"-band2Accent",v.band2Accent||"");
+  setSwatch(p+"-b3Sw",p+"-band3Color",v.band3Color||"");setSwatch(p+"-b3AccSw",p+"-band3Accent",v.band3Accent||"");
+  ["bandText","band2Text","band3Text"].forEach(k=>$(p+"-"+k).value=v[k]||"");
+  ["bandPlain","band2","band2Plain","band3","band3Plain"].forEach(k=>$(p+"-"+k).checked=!!v[k]);
+  BAND_SLIDERS.forEach(k=>{const el=$(p+"-"+k),x=v[k];if(x!==""&&x!=null&&isFinite(x)){el.value=x;el.dataset.set="1"}else el.dataset.set=""})}
 function prevSmoke(){renderLook("s")}
 function fillCopy(p){
   const self=p==="c"&&editC?editC.id:null;
-  const list=S.cigars.filter(c=>c.id!==self&&(c.wrapper||c.band||c.bandAccent||c.band2||c.bandText)).sort((a,b)=>((a.brand||"")+(a.line||"")+(a.format||"")).localeCompare((b.brand||"")+(b.line||"")+(b.format||""),"de"));
+  const list=S.cigars.filter(c=>c.id!==self&&(c.wrapper||c.band||c.bandAccent||c.band2||c.band3||c.bandText)).sort((a,b)=>((a.brand||"")+(a.line||"")+(a.format||"")).localeCompare((b.brand||"")+(b.line||"")+(b.format||""),"de"));
   $(p+"-copyFrom").innerHTML=`<option value="">Zigarre wählen …</option>`+list.map(c=>`<option value="${esc(c.id)}">${esc(c.brand+(c.line?" "+c.line:"")+(c.format?" · "+c.format:""))}</option>`).join("");
   $(p+"-copyL").hidden=!list.length;
 }
@@ -1182,6 +1286,7 @@ function wireUi(){
     if(a==="addCigar")openCigar();else if(a==="addSmoke")openSmoke();else if(a==="addWish")openCigar(null,{wish:true});
     else if(a==="bought"){const c=S.cigars.find(x=>x.id===id);if(c)openCigar({...c,wish:false,qty:c.wantQty||1,bought:today()},{title:"Gekauft: in den Humidor"})}
     else if(a==="editCigar")openDetail(id);
+    else if(a==="boxPick")liftOut(b.querySelector(".hc"),()=>openDetail(id));
     else if(a==="smoke")lightUp(S.cigars.find(x=>x.id===id),()=>openSmoke(null,id));
     else if(a==="editSmoke")openSmokeDetail(id);
   };
@@ -1194,7 +1299,7 @@ function wireUi(){
   });
   $("view").onkeydown=e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("article[data-act],article[data-fr],li[data-fr]")){e.preventDefault();act(e)}};
 
-  setupAccount();setupDetail();setupRec();
+  setupAccount();setupDetail();setupRec();setupLink();
   $("a-out").onclick=async()=>{$("dAcct").close();await sb.auth.signOut()};
   $("a-export").onclick=()=>{
     const blob=new Blob([JSON.stringify({exportiert:new Date().toISOString(),cigars:S.cigars,smokes:S.smokes},null,2)],{type:"application/json"});
