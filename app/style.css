@@ -750,3 +750,10 @@ dialog.acct form{padding:0}
 .linklist li{cursor:pointer}
 .linklist li.on{box-shadow:inset 0 0 0 2px var(--brass)}
 .linked{color:var(--brass);font-weight:600}
+
+/* Bewertung mit Freund vergleichen */
+.cmptab td.jh{font-weight:700;color:var(--ink)}
+.jnotes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.jnotes div{padding:10px 12px;border:1px solid var(--line);border-radius:10px}
+.jnotes p{margin:4px 0 0;white-space:pre-wrap}
+@media (max-width:520px){.jnotes{grid-template-columns:1fr}}
