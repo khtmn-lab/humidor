@@ -278,7 +278,7 @@ svg.cigsvg{display:block;height:auto;overflow:visible;filter:drop-shadow(0 2px 2
 .pcount{text-align:right}
 .pcount b{display:block;font:500 28px/1 var(--serif);color:var(--brass)}
 .pcount small{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
-.ccard.ro{cursor:default}
+.ccard.ro{cursor:pointer}
 .sect small{font:400 15px var(--sans)}
 
 /* Statistik oben: Karte + Markenliste */
@@ -711,4 +711,6 @@ dialog.acct form{padding:0}
 /* Gemeinsam rauchen */
 .plist.joint{margin-bottom:16px}
 .plist.joint li{border-color:var(--brass);background:linear-gradient(135deg,color-mix(in srgb,var(--brass) 12%,var(--card)),var(--card) 60%)}
-.lcard.ro{cursor:default}
+.lcard.ro{cursor:pointer}
+
+.plist.feed li[data-fr]{cursor:pointer}
