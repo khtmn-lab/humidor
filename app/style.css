@@ -707,3 +707,8 @@ dialog.acct form{padding:0}
 .acct-links{display:flex;gap:14px}
 .acct .acts{margin-top:12px}
 @media (max-width:420px){.acct .themes{gap:4px}.acct .theme{padding:8px 1px}.tname{font-size:10.5px;overflow-wrap:normal;hyphens:auto;-webkit-hyphens:auto}.acct-body{padding:12px 14px 16px}}
+
+/* Gemeinsam rauchen */
+.plist.joint{margin-bottom:16px}
+.plist.joint li{border-color:var(--brass);background:linear-gradient(135deg,color-mix(in srgb,var(--brass) 12%,var(--card)),var(--card) 60%)}
+.lcard.ro{cursor:default}
