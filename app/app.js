@@ -1,7 +1,7 @@
 "use strict";
 /* Versionsnummer: bei jeder Veröffentlichung hier, in version.json und bei ?v= in index.html gleich hochzählen.
    Die App prüft beim Öffnen version.json und lädt sich selbst neu, wenn es eine neuere Version gibt. */
-const APP_V=44;
+const APP_V=45;
 async function checkUpdate(){
   try{
     if(!location.protocol.startsWith("http"))return;
@@ -808,6 +808,18 @@ function smokePuff(){
   d.innerHTML='<svg viewBox="0 0 120 220"><path d="M60 210 C40 170 80 150 60 110 C42 75 78 55 62 15"/><path d="M52 210 C30 175 66 160 46 118 C30 85 58 70 44 35"/><path d="M68 210 C88 172 56 150 78 112 C96 80 70 60 84 28"/></svg>';
   document.body.appendChild(d);setTimeout(()=>d.remove(),4200);
 }
+/* Gut bewertete Zigarre (ab 4 Sternen) nur noch 1× im Humidor: Hinweis mit „Auf Wunschliste“ */
+const LOW_KEY="hum-lowhide";
+const lowHidden=()=>{try{return JSON.parse(localStorage.getItem(LOW_KEY)||"[]")}catch(e){return[]}};
+const lowKey=c=>c.id+":"+(c.updatedAt||0);
+function lowStock(){
+  const hid=lowHidden(),k=x=>norm((x.brand||"")+" "+(x.line||""));
+  return inStock().filter(c=>c.qty===1).map(c=>({c,r:ratingOf(c.id)})).filter(x=>x.r>=4&&!hid.includes(lowKey(x.c))&&!wishList().some(w=>k(w)===k(x.c))).sort((a,b)=>b.r-a.r);
+}
+function lowStockHTML(){
+  const l=lowStock();if(!l.length)return"";
+  return`<section class="lowbox" aria-label="Fast aufgebraucht">`+l.slice(0,3).map(({c,r})=>{const n=(c.brand||"")+(c.line?" "+c.line:"");return`<div class="lowrow"><div class="lowtxt"><b>Nur noch eine ${esc(n)}</b><small>${stars(r)} ${fmt1(r)} · eine deiner besten</small></div><div class="lowbtns"><button class="btn sm pri" data-act="lowWish" data-id="${esc(c.id)}">Auf Wunschliste</button><button class="btn sm" data-act="lowHide" data-id="${esc(c.id)}" aria-label="Hinweis ausblenden">Später</button></div></div>`}).join("")+`</section>`;
+}
 function renderHumidor(){
   const seg0=`<div class="seg subseg" role="group" aria-label="Ansicht"><button class="segb ${S.humView==="wish"?"":"on"}" data-hv="stock">Humidor</button><button class="segb ${S.humView==="wish"?"on":""}" data-hv="wish">Wunschliste${wishList().length?` <small>${wishList().length}</small>`:""}</button></div>`;
   const seg=`<div class="humbar">${seg0}${S.humView==="wish"?"":`<div class="seg subseg" role="group" aria-label="Darstellung"><button class="segb ${S.boxView?"":"on"}" data-bv="0">Karten</button><button class="segb ${S.boxView?"on":""}" data-bv="1">Humidor</button></div>`}</div>`;
@@ -816,7 +828,7 @@ function renderHumidor(){
   const list=inStock().filter(match).map(c=>({...c,_r:ratingOf(c.id)})).filter(passesFilter);
   list.sort(SORTS[S.sort]||SORTS.brand);
   if(!list.length)return seg+`<div class="empty"><h2>Keine Treffer</h2><p class="muted">Zu deiner Suche oder deinen Filtern passt nichts.</p><button class="btn" data-act="clearFilter">Suche und Filter zurücksetzen</button></div>`;
-  return seg+(S.boxView?boxHTML(list):cardsHTML(list));
+  return seg+(S.q||filterCount()?"":lowStockHTML())+(S.boxView?boxHTML(list):cardsHTML(list));
 }
 /* Kistenansicht: der Humidor als Zigarrenkiste, je Zigarre ein Fach mit so vielen Zigarren wie vorhanden (max. 6 gezeichnet) */
 /* Humidor-Ansicht: offener Humidor leicht von oben, Deckel hinten aufgeklappt, innen Zedernholz.
@@ -892,15 +904,16 @@ function bars(title,rows,fmt,cls){
   return`<div class="card ${cls||""}"><h3>${title}</h3>`+rows.map(r=>`<div class="hb"><span>${esc(r[0])}</span><div class="tr"><span style="width:${(r[1]/m*100).toFixed(1)}%"></span></div><em>${esc(fmt?fmt(r[1]):r[1])}</em></div>`).join("")+`</div>`;
 }
 function renderStats(){
+  if(S.q.trim()&&(S.cigars.length||S.smokes.length))return statSearchHTML(S.q.trim());
   if(!S.cigars.length&&!S.smokes.length)return`<div class="empty"><h2>Noch keine Statistik</h2><p class="muted">Sobald Zigarren im Humidor liegen oder du Rauchnotizen schreibst, siehst du hier deine Auswertungen.</p><button class="btn pri" data-act="addCigar">+ Erste Zigarre</button></div>`;
   const md=mapMode,seg=`<div class="seg subseg statseg" role="group" aria-label="Statistik für"><button class="segb ${md==="stock"?"on":""}" data-mapmode="stock">Humidor</button><button class="segb ${md==="smoked"?"on":""}" data-mapmode="smoked">Geraucht</button><button class="segb ${md==="wish"?"on":""}" data-mapmode="wish">Wunschliste${wishList().length?` <small>${wishList().length}</small>`:""}</button></div>`;
-  const cv=countryHTML();
-  if(md==="wish")return seg+wishStatsHTML(cv);
+  const cv=countryHTML(),yr=yearHTML();
+  if(md==="wish")return yr+seg+wishStatsHTML(cv);
   const stock={};S.cigars.forEach(c=>{if(!c.wish&&c.qty>0)stock[c.brand]=(stock[c.brand]||0)+c.qty});
   const smk={};S.smokes.forEach(s=>{if(s.brand)smk[s.brand]=(smk[s.brand]||0)+1});
   const sm=md==="smoked";
   const brandCard=sm?donutCard("Geraucht nach Marke",smk,"geraucht"):donutCard("Bestand nach Marke",stock,"im Humidor");
-  return seg+`<div class="stats-top">${cv.card}${brandCard}</div>${cv.view}`+(sm?podiumHTML():"")+`<div class="stats">`+spentCard()+(sm?"":ripeCard())+reorderCard()+(sm?flavorStatsHTML()+countryRatingCard():"")+storageCard()+(sm?monthCard():"")+`</div>`;
+  return yr+seg+`<div class="stats-top">${cv.card}${brandCard}</div>${cv.view}`+(sm?podiumHTML():"")+`<div class="stats">`+spentCard()+(sm?"":ripeCard())+reorderCard()+(sm?flavorStatsHTML()+countryRatingCard():"")+storageCard()+(sm?monthCard():"")+`</div>`;
 }
 /* Geraucht pro Monat: Säulen ab dem Monat der ersten Notiz (höchstens 12 Monate) */
 function monthCard(){
@@ -910,6 +923,40 @@ function monthCard(){
   if(!keys.length)return"";
   const cnt={};ds.forEach(k=>cnt[k]=(cnt[k]||0)+1);const max=Math.max(1,...keys.map(k=>cnt[k]||0));
   return`<div class="card monthcard"><h3>Geraucht pro Monat</h3><div class="cols" style="--n:${keys.length}">`+keys.map(k=>{const v=cnt[k]||0;return`<div class="col" title="${mn[+k.slice(5)-1]} ${k.slice(0,4)}: ${v}"><em>${v||""}</em><span class="bar"><i style="height:${(v/max*100).toFixed(1)}%"></i></span><small>${mn[+k.slice(5)-1]}${k.slice(5)==="01"||k===keys[0]?" "+k.slice(2,4):""}</small></div>`}).join("")+`</div></div>`;
+}
+/* Suche in der Statistik: alles zu einer Marke oder Serie auf einen Blick */
+function statSearchHTML(q){
+  const nq=norm(q),hit=o=>norm([o.brand,o.line,o.country].filter(Boolean).join(" ")).includes(nq);
+  const sm=S.smokes.filter(s=>hit({...s,country:smokeCountry(s)})).sort(byDate),st=inStock().filter(hit).sort(byName),wi=wishList().filter(hit).sort(byName);
+  if(!sm.length&&!st.length&&!wi.length)return`<div class="empty"><h2>Nichts zu „${esc(q)}“</h2><p class="muted">Such nach einer Marke, einer Serie oder einem Land.</p><button class="btn" data-act="clearFilter">Suche zurücksetzen</button></div>`;
+  const rated=sm.filter(s=>s.rating),avg=rated.length?rated.reduce((a,s)=>a+s.rating,0)/rated.length:0;
+  const spent=sm.reduce((a,s)=>a+smokePrice(s),0),dur=sm.filter(s=>s.duration),best=rated.slice().sort((a,b)=>b.rating-a.rating)[0];
+  const last=sm.find(s=>s.date);
+  const fig=(v,l)=>`<div class="sfig"><b>${v}</b><span>${l}</span></div>`;
+  const head=`<section class="card ssum"><h3>„${esc(q)}“</h3><div class="sfigs">${fig(sm.length,"geraucht")}${avg?fig(fmt1(avg)+" ★","Ø Bewertung"):""}${fig(st.reduce((a,c)=>a+(c.qty||0),0),"im Humidor")}${wi.length?fig(wi.length,"auf Wunschliste"):""}${spent?fig(esc(eur(spent)),"ausgegeben"):""}${dur.length?fig(Math.round(dur.reduce((a,s)=>a+ +s.duration,0)/dur.length)+" Min.","Ø Dauer"):""}</div>${best||last?`<p class="ksub">${best?`Am besten: <b>${esc((best.brand||"")+(best.line?" "+best.line:""))}</b> mit ${fmt1(best.rating)} ★`:""}${best&&last?" · ":""}${last?`zuletzt am ${esc(fmtD(last.date))}`:""}</p>`:""}</section>`;
+  const fl=sm.filter(s=>s.flavors&&Object.keys(s.flavors).length),avgF={};
+  if(fl.length)FLAVORS.forEach(([k])=>{avgF[k]=fl.reduce((a,s)=>a+(s.flavors[k]||0),0)/fl.length});
+  return head+(fl.length?`<div class="stats"><div class="card"><h3>Geschmacksprofil</h3>${radarSVG(avgF)}</div></div>`:"")
+    +(sm.length?`<h3 class="sect">Rauchnotizen <small class="muted">(${sm.length})</small></h3>${smokeCardsHTML(sm)}`:"")
+    +(st.length?`<h3 class="sect">Im Humidor</h3>${cardsHTML(st)}`:"")
+    +(wi.length?`<h3 class="sect">Auf der Wunschliste</h3>${cardsHTML(wi,false,true)}`:"");
+}
+/* Jahresrückblick: im Dezember für das laufende Jahr, im Januar für das Vorjahr */
+function yearHTML(){
+  const now=new Date(),m=now.getMonth();if(m!==11&&m!==0)return"";
+  const y=String(m===11?now.getFullYear():now.getFullYear()-1),sm=S.smokes.filter(s=>(s.date||"").startsWith(y));
+  if(!sm.length)return"";
+  const nm=s=>(s.brand||"")+(s.line?" "+s.line:"");
+  const cnt=f=>{const o={};sm.forEach(s=>{const k=f(s);if(k)o[k]=(o[k]||0)+1});return Object.entries(o).sort((a,b)=>b[1]-a[1])[0]};
+  const g={};sm.filter(s=>s.rating).forEach(s=>{const k=norm(nm(s));(g[k]=g[k]||{n:nm(s),r:[]}).r.push(s.rating)});
+  const fav=Object.values(g).map(e=>({n:e.n,r:e.r.reduce((a,b)=>a+b,0)/e.r.length,c:e.r.length})).sort((a,b)=>b.r-a.r||b.c-a.c)[0];
+  const brand=cnt(s=>s.brand),land=cnt(s=>smokeCountry(s)),mon=cnt(s=>(s.date||"").slice(5,7));
+  const spent=sm.reduce((a,s)=>a+smokePrice(s),0),mins=sm.reduce((a,s)=>a+(+s.duration||0),0);
+  const MN=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+  const it=(l,v,sub)=>v?`<div class="yit"><span>${l}</span><b>${v}</b>${sub?`<small>${sub}</small>`:""}</div>`:"";
+  return`<section class="card yearcard"><div class="yhead"><span class="ykick">Dein Jahr</span><h3>${y}</h3></div><div class="ybig"><div><b>${sm.length}</b><span>${sm.length===1?"Zigarre":"Zigarren"} geraucht</span></div>${spent?`<div><b>${esc(eur(spent))}</b><span>verraucht</span></div>`:""}${mins>=60?`<div><b>${Math.round(mins/60)} Std.</b><span>Rauchzeit</span></div>`:""}</div><div class="ygrid">`
+    +it("Lieblingszigarre",fav&&esc(fav.n),fav&&`${fmt1(fav.r)} ★`)+it("Häufigste Marke",brand&&esc(brand[0]),brand&&brand[1]+"×")+it("Häufigstes Land",land&&esc(land[0]),land&&land[1]+"×")+it("Stärkster Monat",mon&&MN[+mon[0]-1],mon&&mon[1]+(mon[1]===1?" Zigarre":" Zigarren"))
+    +`</div></section>`;
 }
 /* Wunschliste: was fehlt noch, was kostet es, woher kommt es */
 function wishStatsHTML(cv){
@@ -1012,7 +1059,7 @@ function render(){
   renderFigs();
   document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===S.tab));
   moveTabIndicator(render.tabAnim);render.tabAnim=false;
-  $("bar").hidden=S.tab==="stats"||S.tab==="friends";$("filterBtn").hidden=S.tab!=="humidor"&&S.tab!=="log";
+  $("bar").hidden=S.tab==="friends";$("q").placeholder=S.tab==="stats"?"Marke, Serie oder Land suchen":"Suchen";$("filterBtn").hidden=S.tab!=="humidor"&&S.tab!=="log";
   $("fab").hidden=S.tab==="stats"||S.tab==="friends";
   const fc=filterCount();$("filterBadge").hidden=!fc;$("filterBadge").textContent=fc;$("filterBtn").classList.toggle("on",!!fc);
   $("msg").innerHTML=S.err?`<div class="warn">${esc(S.err)}</div>`:"";
@@ -1360,6 +1407,7 @@ function wireUi(){
       if(take){const c=S.cigars.find(x=>x.id===cid);if(c&&c.qty>0)await DB.save("cigars",cid,{...c,qty:c.qty-1,updatedAt:Date.now()})}
       S.err=null;if(!editS){S.tab="log";saveUi();animNext=true;smokePuff()}
       await refresh();
+      if(take){const c=S.cigars.find(x=>x.id===cid),r=c&&ratingOf(c.id);if(c&&c.qty===1&&r>=4)setTimeout(()=>toast("Nur noch eine "+(c.brand||"")+(c.line?" "+c.line:"")+" im Humidor"),900)}
     }catch(err){fail(err)}
   };
   $("s-del").onclick=()=>confirmBtn($("s-del"),async()=>{$("dSmoke").close();try{await DB.remove("smokes",editS.id);await refresh()}catch(err){fail(err)}});
@@ -1403,6 +1451,8 @@ function wireUi(){
     else if(a==="boxPick")liftOut(b.querySelector(".hc"),()=>openDetail(id));
     else if(a==="smoke")lightUp(S.cigars.find(x=>x.id===id),()=>openSmoke(null,id));
     else if(a==="editSmoke")openSmokeDetail(id);
+    else if(a==="lowWish"){const c=S.cigars.find(x=>x.id===id);if(c)addToWish(c)}
+    else if(a==="lowHide"){const c=S.cigars.find(x=>x.id===id);if(c){const h=lowHidden().slice(-50);h.push(lowKey(c));try{localStorage.setItem(LOW_KEY,JSON.stringify(h))}catch(err){}render()}}
     else if(a==="clearFilter"){const x=fctx();S[x.fk]={};S[x.sk]=x.def;S.q="";$("q").value="";saveUi();render()}
   };
   $("view").onclick=act;

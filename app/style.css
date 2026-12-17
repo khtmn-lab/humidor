@@ -821,3 +821,34 @@ dialog.acct form{padding:0}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 
 .stats-top .donutwrap{flex:0 0 auto;margin-top:8px}
+
+/* Hinweis: gute Zigarre fast aufgebraucht */
+.lowbox{display:grid;gap:8px;margin:0 0 16px}
+.lowrow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid color-mix(in srgb,var(--brass) 45%,var(--line));border-left:3px solid var(--brass);border-radius:10px;background:color-mix(in srgb,var(--brass) 7%,var(--card))}
+.lowtxt{display:grid;gap:3px;min-width:0}
+.lowtxt b{font:600 17px var(--serif)}
+.lowtxt small{color:var(--mute);font-size:13px}
+.lowbtns{display:flex;gap:6px}
+
+/* Suche in der Statistik */
+.ssum h3{font:600 26px var(--serif);margin-bottom:12px}
+.sfigs{display:flex;flex-wrap:wrap;gap:14px 30px;margin-bottom:6px}
+.sfig{display:grid}
+.sfig b{font:600 28px/1.1 var(--serif);color:var(--brass);font-variant-numeric:tabular-nums}
+.sfig span{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin-top:3px}
+
+/* Jahresrückblick */
+.yearcard{margin-bottom:16px;padding-top:20px;padding-bottom:20px;border-color:color-mix(in srgb,var(--brass) 40%,var(--line))}
+.yhead{display:flex;align-items:baseline;gap:12px;margin-bottom:10px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.ykick{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+.yhead h3{margin:0;font:600 30px var(--serif);color:var(--brass)}
+.ybig{display:flex;flex-wrap:wrap;gap:12px 40px;margin:6px 0 14px}
+.ybig>div{display:grid}
+.ybig b{font:600 38px/1.05 var(--serif);font-variant-numeric:tabular-nums}
+.ybig span{color:var(--mute);font-size:13px}
+.ygrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13em),1fr));gap:12px 20px;border-top:1px solid var(--line);padding-top:12px}
+.yit{display:grid;gap:2px;min-width:0}
+.yit span{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.yit b{font:600 19px var(--serif);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.yit small{color:var(--mute);font-size:13px}
+
