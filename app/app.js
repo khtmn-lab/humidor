@@ -1,7 +1,7 @@
 "use strict";
 /* Versionsnummer: bei jeder Veröffentlichung hier, in version.json und bei ?v= in index.html gleich hochzählen.
    Die App prüft beim Öffnen version.json und lädt sich selbst neu, wenn es eine neuere Version gibt. */
-const APP_V=42;
+const APP_V=43;
 async function checkUpdate(){
   try{
     if(!location.protocol.startsWith("http"))return;
@@ -1005,15 +1005,21 @@ function render(){
   const keepTag=S.tab==="friends"&&$("friendTag")?$("friendTag").value:"";
   $("view").innerHTML=S.tab==="humidor"?renderHumidor():S.tab==="log"?renderLog():S.tab==="friends"?renderFriends():renderStats();
   if(keepTag&&$("friendTag"))$("friendTag").value=keepTag;
+  if(S.tab==="stats")drawMap();
   if(animNext&&S.loaded){animNext=false;const v=$("view");v.classList.remove("enter");void v.offsetWidth;v.querySelectorAll(".ccard,.card,.plist>li,.empty").forEach((el,i)=>el.style.setProperty("--i",Math.min(i,10)));v.classList.add("enter");clearTimeout(render._t);render._t=setTimeout(()=>v.classList.remove("enter"),2400)}
 }
 
-/* ---------- Herkunftsländer (Statistik) ----------
-   Je nach Ansicht: Länder im Humidor, im Tagebuch oder auf der Wunschliste. Antippen zeigt die Zigarren. */
+/* ---------- Herkunftsländer mit Karte (Statistik) ----------
+   Karte zeigt nur die eigenen Länder (zoom- und verschiebbar). Je nach Ansicht: Länder im Humidor, im Tagebuch oder auf der Wunschliste. Antippen zeigt die Zigarren. */
+const COUNTRY_ISO={"kuba":"192","cuba":"192","dominikanische republik":"214","dom. rep.":"214","dom rep":"214","domrep":"214","dominican republic":"214","nicaragua":"558","honduras":"340","mexiko":"484","mexico":"484","ecuador":"218","brasilien":"076","brazil":"076","costa rica":"188","kanaren":"724","kanarische inseln":"724","spanien":"724","deutschland":"276","usa":"840","vereinigte staaten":"840","panama":"591","peru":"604","indonesien":"360","philippinen":"608","kamerun":"120","jamaika":"388","puerto rico":"630","schweiz":"756","großbritannien":"826","grossbritannien":"826","england":"826","vereinigtes königreich":"826","uk":"826","italien":"380","niederlande":"528","kolumbien":"170","guatemala":"320","dänemark":"208","belgien":"056","el salvador":"222","venezuela":"862","argentinien":"032","china":"156","indien":"356","japan":"392"};
+const MAP_LIBS=["https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js","https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"];
+const MAP_DATA="https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json";
+let WORLD=null,mapLoading=null;
+const isoOf=name=>COUNTRY_ISO[norm(String(name||"").trim())]||null;
 let mapMode="stock";
 function countryStock(){
   const m=new Map();
-  const add=(n,q)=>{n=(n||"").trim();if(!n)return;const k=norm(n);const e=m.get(k)||{name:n,qty:0,sorts:0};e.qty+=q;e.sorts++;m.set(k,e)};
+  const add=(n,q)=>{n=(n||"").trim();if(!n)return;const k=norm(n);const e=m.get(k)||{name:n,qty:0,sorts:0,iso:isoOf(n)};e.qty+=q;e.sorts++;m.set(k,e)};
   if(mapMode==="smoked")S.smokes.forEach(s=>add(smokeCountry(s),1));
   else if(mapMode==="wish")wishList().forEach(c=>add(c.country,c.wantQty||1));
   else inStock().forEach(c=>add(c.country,c.qty||0));
@@ -1025,7 +1031,7 @@ function countryHTML(){
   const title=md==="smoked"?"Geraucht nach Land":md==="wish"?"Wünsche nach Land":"Humidor nach Land";
   const max=Math.max(1,...list.map(e=>e.qty)),total=list.reduce((a,e)=>a+e.qty,0);
   const rows=list.map(e=>{const on=S.mapCountry&&norm(S.mapCountry)===norm(e.name);return`<button class="crow ${on?"on":""}" data-country="${on?"":esc(e.name)}" aria-pressed="${on}"><span class="cn">${esc(e.name)}</span><span class="tr"><span style="width:${(e.qty/max*100).toFixed(1)}%"></span></span><b>${e.qty}</b><small>${Math.round(e.qty/total*100)} %</small></button>`}).join("");
-  const card=`<section class="card countrycard"><h3>${title}</h3>${list.length?`<p class="ksub chead">${list.length} ${list.length===1?"Land":"Länder"} · ${total} ${unit}</p><div class="crows">${rows}</div>`:`<div class="empty">Noch keine Herkunft eingetragen.</div>`}</section>`;
+  const card=`<section class="card countrycard mapcard"><h3>${title}</h3>${list.length?`<div class="worldmap" id="worldmap"><div class="maploading">Karte wird geladen …</div></div><p class="ksub chead">${list.length} ${list.length===1?"Land":"Länder"} · ${total} ${unit}</p><div class="crows">${rows}</div>`:`<div class="empty">Noch keine Herkunft eingetragen.</div>`}</section>`;
   let view="";
   if(S.mapCountry){
     const k=norm(S.mapCountry);
@@ -1033,6 +1039,51 @@ function countryHTML(){
     view=`<section class="countryview"><div class="cvhead"><h3>${esc(S.mapCountry)}</h3><button class="btn sm" data-country="">Schließen</button></div>${sel.length?(md==="smoked"?smokeCardsHTML(sel):md==="wish"?cardsHTML(sel,false,true):cardsHTML(sel)):`<div class="empty">Keine Zigarren aus ${esc(S.mapCountry)}.</div>`}</section>`;
   }
   return{card,view};
+}
+
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=()=>rej(new Error("Laden fehlgeschlagen"));document.head.appendChild(s)})}
+async function ensureMap(){
+  if(WORLD)return;
+  if(!mapLoading)mapLoading=(async()=>{
+    for(const src of MAP_LIBS)await loadScript(src);
+    WORLD=await (await fetch(MAP_DATA)).json();
+  })().catch(e=>{mapLoading=null;throw e});
+  await mapLoading;
+}
+async function drawMap(){
+  const box=$("worldmap");if(!box)return;
+  try{await ensureMap()}catch(e){box.innerHTML=`<div class="maploading">Die Karte braucht eine Internetverbindung.</div>`;return}
+  if(!document.body.contains(box))return;
+  const d3=window.d3;
+  const feats=topojson.feature(WORLD,WORLD.objects.countries).features.filter(f=>f.id!=="010");
+  const stock=countryStock();const byIso=new Map();
+  stock.forEach(e=>{if(e.iso){const o=byIso.get(e.iso)||{name:e.name,qty:0};o.qty+=e.qty;byIso.set(e.iso,o)}});
+  const max=Math.max(1,...[...byIso.values()].map(o=>o.qty));
+  const css=getComputedStyle(document.documentElement);
+  const base=css.getPropertyValue("--line").trim()||"#2a4236",hot=css.getPropertyValue("--brass").trim()||"#b8925a";
+  const low=css.getPropertyValue("--maplow").trim()||"#4c5a45";
+  const fill=iso=>{const o=byIso.get(iso);if(!o)return base;const t=.2+.8*Math.sqrt(o.qty/max);return mix(low,hot,t)};
+  const W=box.clientWidth||600,H=Math.round(W*(W<600?.62:.5));
+  box.innerHTML="";
+  const svg=d3.select(box).append("svg").attr("viewBox",`0 0 ${W} ${H}`).attr("role","img").attr("aria-label","Karte nach Herkunft");
+  const proj=d3.geoNaturalEarth1().fitExtent([[4,4],[W-4,H-4]],{type:"FeatureCollection",features:feats});
+  const path=d3.geoPath(proj);
+  const g=svg.append("g");
+  const selIso=S.mapCountry?isoOf(S.mapCountry):null;
+  g.selectAll("path").data(feats).join("path")
+    .attr("d",path).attr("fill",f=>fill(f.id))
+    .attr("class",f=>(byIso.has(f.id)?"has":"")+(f.id===selIso?" sel":""))
+    .on("click",(ev,f)=>{const o=byIso.get(f.id);if(o){S.mapCountry=o.name;render();const cv=document.querySelector(".countryview");if(cv)setTimeout(()=>cv.scrollIntoView({behavior:"smooth",block:"start"}),50)}})
+    .append("title").text(f=>{const o=byIso.get(f.id);return o?`${o.name}: ${o.qty} ${mapMode==="smoked"?"geraucht":mapMode==="wish"?"gewünscht":"Stück"}`:(f.properties&&f.properties.name)||""});
+  const zoom=d3.zoom().scaleExtent([1,12]).translateExtent([[0,0],[W,H]]).on("zoom",ev=>g.attr("transform",ev.transform));
+  svg.call(zoom);
+  const mine=feats.filter(f=>byIso.has(f.id));
+  if(mine.length){
+    const [[x0,y0],[x1,y1]]=path.bounds({type:"FeatureCollection",features:mine});
+    const pad=W*.035,k=Math.min(12,.9/Math.max((x1-x0+pad)/W,(y1-y0+pad)/H));
+    const t=d3.zoomIdentity.translate(W/2,H/2).scale(Math.max(1,k)).translate(-(x0+x1)/2,-(y0+y1)/2);
+    svg.call(zoom.transform,t);
+  }
 }
 
 /* ---------- Formulare ---------- */
