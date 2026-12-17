@@ -1,7 +1,7 @@
 "use strict";
 /* Versionsnummer: bei jeder Veröffentlichung hier, in version.json und bei ?v= in index.html gleich hochzählen.
    Die App prüft beim Öffnen version.json und lädt sich selbst neu, wenn es eine neuere Version gibt. */
-const APP_V=43;
+const APP_V=44;
 async function checkUpdate(){
   try{
     if(!location.protocol.startsWith("http"))return;
@@ -233,7 +233,7 @@ function renderFriends(){
     ${reqIn?`<h3 class="sect">Anfragen an dich</h3><ul class="plist">${reqIn}</ul>`:""}
     ${recsHTML()}${feedHTML()}
     <h3 class="sect">Deine Freunde${S.friends.length?` <small class="muted">(${S.friends.length})</small>`:""}</h3>
-    ${friends?`<ul class="plist">${friends}</ul>`:`<div class="empty">Noch keine Freunde.</div>`}
+    ${friends?`<ul class="plist">${friends}</ul>`:`<div class="empty"><p class="muted">Noch keine Freunde. Gib oben den Usertag eines Freundes ein und schick eine Anfrage.</p></div>`}
     ${reqOut?`<h3 class="sect">Gesendete Anfragen</h3><ul class="plist">${reqOut}</ul>`:""}`;
 }
 function fail(e){console.error(e);S.err="Speichern hat nicht geklappt"+(e&&e.message?" ("+e.message+")":"")+". Bitte noch einmal versuchen.";render()}
@@ -458,9 +458,19 @@ function openDetail(id){
     ${fl.length?`<h3 class="sect">Geschmacksprofil</h3>${radarSVG(avgF)}`:""}
     ${notes.length?`<h3 class="sect">Rauchnotizen <small class="muted">(${notes.length})</small></h3>${smokeCardsHTML(notes)}`:""}
     ${friendRatingsHTML(c)}
-    <div class="acts dacts"><div>${S.friends.length?'<button type="button" class="btn" data-d="rec">Empfehlen</button>':""}${cmpItems().length>1?'<button type="button" class="btn" data-d="compare">Vergleichen</button>':""}${c.wish?"":'<button type="button" class="btn" data-d="wish">Auf Wunschliste</button>'}</div><div><button type="button" class="btn" data-d="close">Schließen</button><button type="button" class="btn" data-d="edit">Bearbeiten</button>${c.wish?'<button type="button" class="btn pri" data-d="bought">Gekauft</button>':`<button type="button" class="btn pri" data-d="smoke" ${c.qty>0?"":"disabled"}>Geraucht</button>`}</div></div>`;
+    <div class="acts dacts"><div>${moreMenu((S.friends.length?'<button type="button" class="btn" data-d="rec">Empfehlen</button>':"")+(cmpItems().length>1?'<button type="button" class="btn" data-d="compare">Vergleichen</button>':"")+(c.wish?"":'<button type="button" class="btn" data-d="wish">Auf Wunschliste</button>'))}</div><div><button type="button" class="btn" data-d="close">Schließen</button><button type="button" class="btn" data-d="edit">Bearbeiten</button>${c.wish?'<button type="button" class="btn pri" data-d="bought">Gekauft</button>':`<button type="button" class="btn pri" data-d="smoke" ${c.qty>0?"":"disabled"}>Geraucht</button>`}</div></div>`;
   if(!$("dDetail").open)$("dDetail").showModal();$("dDetail").scrollTop=0;requestAnimationFrame(()=>{$("dDetail").scrollTop=0});
 }
+/* Seltene Aktionen in Detailfenstern: ab zwei Knöpfen hinter „…“ */
+function moreMenu(html){
+  const n=(html.match(/<button/g)||[]).length;if(n<2)return html;
+  return`<div class="more"><button type="button" class="btn moreb" aria-haspopup="menu" aria-expanded="false" aria-label="Weitere Aktionen">…</button><div class="moremenu" role="menu" hidden>${html.replace(/class="btn"/g,'class="mi" role="menuitem"')}</div></div>`;
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest(".moreb");
+  document.querySelectorAll(".moremenu").forEach(m=>{if(!b||m!==b.nextElementSibling){m.hidden=true;const t=m.previousElementSibling;if(t)t.setAttribute("aria-expanded","false")}});
+  if(b){const m=b.nextElementSibling;m.hidden=!m.hidden;b.setAttribute("aria-expanded",String(!m.hidden))}
+},true);
 function setupDetail(){
   $("dDetail").addEventListener("click",e=>{
     if(e.target===$("dDetail")){$("dDetail").close();return}
@@ -687,7 +697,7 @@ function openSmokeDetail(id){
     ${fl?`<h3 class="sect">Geschmacksprofil</h3>${radarSVG(s.flavors)}`:""}
     ${s.notes?`<h3 class="sect">Notizen</h3><p class="dnotes">${esc(s.notes)}</p>`:""}
     ${jointDetailHTML(s)}
-    <div class="acts dacts"><div>${inHum?'<button type="button" class="btn" data-d="toCigar">Zur Zigarre</button>':""}<button type="button" class="btn" data-d="smokeWish">Auf Wunschliste</button>${cmpItems().length>1?'<button type="button" class="btn" data-d="smokeCompare">Vergleichen</button>':""}${jointPartners(s).length?'<button type="button" class="btn" data-d="jcmp">Bewertung vergleichen</button>':""}${S.friends.length?'<button type="button" class="btn" data-d="link">Mit Freund verknüpfen</button>':""}</div><div><button type="button" class="btn" data-d="close">Schließen</button><button type="button" class="btn pri" data-d="smokeEdit">Bearbeiten</button></div></div>`;
+    <div class="acts dacts"><div>${moreMenu((inHum?'<button type="button" class="btn" data-d="toCigar">Zur Zigarre</button>':"")+'<button type="button" class="btn" data-d="smokeWish">Auf Wunschliste</button>'+(cmpItems().length>1?'<button type="button" class="btn" data-d="smokeCompare">Vergleichen</button>':"")+(jointPartners(s).length?'<button type="button" class="btn" data-d="jcmp">Bewertung vergleichen</button>':"")+(S.friends.length?'<button type="button" class="btn" data-d="link">Mit Freund verknüpfen</button>':""))}</div><div><button type="button" class="btn" data-d="close">Schließen</button><button type="button" class="btn pri" data-d="smokeEdit">Bearbeiten</button></div></div>`;
   if(!$("dDetail").open)$("dDetail").showModal();$("dDetail").scrollTop=0;requestAnimationFrame(()=>{$("dDetail").scrollTop=0});
 }
 /* ---------- Zigarren und Rauchnotizen von Freunden ansehen (nur lesen) ---------- */
@@ -801,11 +811,11 @@ function smokePuff(){
 function renderHumidor(){
   const seg0=`<div class="seg subseg" role="group" aria-label="Ansicht"><button class="segb ${S.humView==="wish"?"":"on"}" data-hv="stock">Humidor</button><button class="segb ${S.humView==="wish"?"on":""}" data-hv="wish">Wunschliste${wishList().length?` <small>${wishList().length}</small>`:""}</button></div>`;
   const seg=`<div class="humbar">${seg0}${S.humView==="wish"?"":`<div class="seg subseg" role="group" aria-label="Darstellung"><button class="segb ${S.boxView?"":"on"}" data-bv="0">Karten</button><button class="segb ${S.boxView?"on":""}" data-bv="1">Humidor</button></div>`}</div>`;
-  if(S.humView==="wish"){const w=wishList().filter(match).sort(byName);return seg+(w.length?cardsHTML(w,false,true):`<div class="empty"><h2>Die Wunschliste ist leer</h2><button class="btn pri" data-act="addWish">+ Wunsch</button></div>`)}
-  if(!inStock().length)return seg+`<div class="empty">${cigarHTML({length:124,ring:50,wrapper:"Colorado"},124*1.6)}<h2>Der Humidor ist leer</h2><button class="btn pri" data-act="addCigar">+ Erste Zigarre</button></div>`;
+  if(S.humView==="wish"){const w=wishList().filter(match).sort(byName);return seg+(w.length?cardsHTML(w,false,true):`<div class="empty"><h2>Die Wunschliste ist leer</h2><p class="muted">Hier landen Zigarren, die du noch kaufen oder probieren möchtest.</p><button class="btn pri" data-act="addWish">+ Wunsch</button></div>`)}
+  if(!inStock().length)return seg+`<div class="empty">${cigarHTML({length:124,ring:50,wrapper:"Colorado"},124*1.6)}<h2>Der Humidor ist leer</h2><p class="muted">Leg deine erste Zigarre an, mit Marke, Format und Anzahl.</p><button class="btn pri" data-act="addCigar">+ Erste Zigarre</button></div>`;
   const list=inStock().filter(match).map(c=>({...c,_r:ratingOf(c.id)})).filter(passesFilter);
   list.sort(SORTS[S.sort]||SORTS.brand);
-  if(!list.length)return seg+`<div class="empty">Keine Treffer.</div>`;
+  if(!list.length)return seg+`<div class="empty"><h2>Keine Treffer</h2><p class="muted">Zu deiner Suche oder deinen Filtern passt nichts.</p><button class="btn" data-act="clearFilter">Suche und Filter zurücksetzen</button></div>`;
   return seg+(S.boxView?boxHTML(list):cardsHTML(list));
 }
 /* Kistenansicht: der Humidor als Zigarrenkiste, je Zigarre ein Fach mit so vielen Zigarren wie vorhanden (max. 6 gezeichnet) */
@@ -850,11 +860,11 @@ function cardsHTML(list,ro,wish){
     </article>`}).join("")+`</div>`;
 }
 function renderLog(){
-  if(!S.smokes.length)return jointHTML()+`<div class="empty"><h2>Noch keine Rauchnotizen</h2><button class="btn pri" data-act="addSmoke">+ Rauchnotiz</button></div>`;
+  if(!S.smokes.length)return jointHTML()+`<div class="empty"><h2>Noch keine Rauchnotizen</h2><p class="muted">Halte fest, was du geraucht hast und wie sie dir geschmeckt hat.</p><button class="btn pri" data-act="addSmoke">+ Rauchnotiz</button></div>`;
   const list=S.smokes.filter(match).map(smokeRow).filter(c=>passesFilter(c,S.logFilter));
   list.sort(LOG_SORTS[S.logSort]||LOG_SORTS.new);
   const jt=jointHTML();
-  if(!list.length)return jt+`<div class="empty">Keine Treffer.</div>`;
+  if(!list.length)return jt+`<div class="empty"><h2>Keine Treffer</h2><p class="muted">Zu deiner Suche oder deinen Filtern passt nichts.</p><button class="btn" data-act="clearFilter">Suche und Filter zurücksetzen</button></div>`;
   return jt+smokeCardsHTML(list);
 }
 function smokeCardsHTML(list,ro){
@@ -882,24 +892,29 @@ function bars(title,rows,fmt,cls){
   return`<div class="card ${cls||""}"><h3>${title}</h3>`+rows.map(r=>`<div class="hb"><span>${esc(r[0])}</span><div class="tr"><span style="width:${(r[1]/m*100).toFixed(1)}%"></span></div><em>${esc(fmt?fmt(r[1]):r[1])}</em></div>`).join("")+`</div>`;
 }
 function renderStats(){
-  if(!S.cigars.length&&!S.smokes.length)return`<div class="empty">Noch keine Daten.</div>`;
+  if(!S.cigars.length&&!S.smokes.length)return`<div class="empty"><h2>Noch keine Statistik</h2><p class="muted">Sobald Zigarren im Humidor liegen oder du Rauchnotizen schreibst, siehst du hier deine Auswertungen.</p><button class="btn pri" data-act="addCigar">+ Erste Zigarre</button></div>`;
   const md=mapMode,seg=`<div class="seg subseg statseg" role="group" aria-label="Statistik für"><button class="segb ${md==="stock"?"on":""}" data-mapmode="stock">Humidor</button><button class="segb ${md==="smoked"?"on":""}" data-mapmode="smoked">Geraucht</button><button class="segb ${md==="wish"?"on":""}" data-mapmode="wish">Wunschliste${wishList().length?` <small>${wishList().length}</small>`:""}</button></div>`;
   const cv=countryHTML();
   if(md==="wish")return seg+wishStatsHTML(cv);
   const stock={};S.cigars.forEach(c=>{if(!c.wish&&c.qty>0)stock[c.brand]=(stock[c.brand]||0)+c.qty});
-  const months={};const now=new Date();for(let i=11;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);months[d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")]=0}
-  S.smokes.forEach(s=>{const k=(s.date||"").slice(0,7);if(k in months)months[k]++});
-  const mn=["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","Dez"];
-  const mrows=Object.entries(months).map(([k,v])=>[mn[+k.slice(5)-1]+" "+k.slice(2,4),v]);
   const smk={};S.smokes.forEach(s=>{if(s.brand)smk[s.brand]=(smk[s.brand]||0)+1});
   const sm=md==="smoked";
   const brandCard=sm?donutCard("Geraucht nach Marke",smk,"geraucht"):donutCard("Bestand nach Marke",stock,"im Humidor");
-  return seg+`<div class="stats-top">${cv.card}${brandCard}</div>${cv.view}`+(sm?podiumHTML():"")+`<div class="stats">`+spentCard()+(sm?"":ripeCard())+reorderCard()+(sm?flavorStatsHTML()+countryRatingCard():"")+storageCard()+(sm&&S.smokes.length&&mrows.some(r=>r[1])?bars("Geraucht pro Monat",mrows,null):"")+`</div>`;
+  return seg+`<div class="stats-top">${cv.card}${brandCard}</div>${cv.view}`+(sm?podiumHTML():"")+`<div class="stats">`+spentCard()+(sm?"":ripeCard())+reorderCard()+(sm?flavorStatsHTML()+countryRatingCard():"")+storageCard()+(sm?monthCard():"")+`</div>`;
+}
+/* Geraucht pro Monat: Säulen ab dem Monat der ersten Notiz (höchstens 12 Monate) */
+function monthCard(){
+  const ds=S.smokes.map(s=>(s.date||"").slice(0,7)).filter(Boolean).sort();if(!ds.length)return"";
+  const now=new Date(),mn=["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","Dez"],keys=[];
+  for(let i=11;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1),k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");if(k>=ds[0])keys.push(k)}
+  if(!keys.length)return"";
+  const cnt={};ds.forEach(k=>cnt[k]=(cnt[k]||0)+1);const max=Math.max(1,...keys.map(k=>cnt[k]||0));
+  return`<div class="card monthcard"><h3>Geraucht pro Monat</h3><div class="cols" style="--n:${keys.length}">`+keys.map(k=>{const v=cnt[k]||0;return`<div class="col" title="${mn[+k.slice(5)-1]} ${k.slice(0,4)}: ${v}"><em>${v||""}</em><span class="bar"><i style="height:${(v/max*100).toFixed(1)}%"></i></span><small>${mn[+k.slice(5)-1]}${k.slice(5)==="01"||k===keys[0]?" "+k.slice(2,4):""}</small></div>`}).join("")+`</div></div>`;
 }
 /* Wunschliste: was fehlt noch, was kostet es, woher kommt es */
 function wishStatsHTML(cv){
   const w=wishList();
-  if(!w.length)return`<div class="empty"><h2>Die Wunschliste ist leer</h2><p class="muted">Wünsche legst du im Humidor unter „Wunschliste“ an.</p></div>`;
+  if(!w.length)return`<div class="empty"><h2>Die Wunschliste ist leer</h2><p class="muted">Merk dir Zigarren, die du noch probieren willst. Hier siehst du dann, was sie kosten und woher sie kommen.</p><button class="btn pri" data-act="addWish">+ Wunsch</button></div>`;
   const nm=c=>c.brand+(c.line?" "+c.line:"");
   const n=w.reduce((a,c)=>a+(c.wantQty||1),0),priced=w.filter(c=>c.price),cost=priced.reduce((a,c)=>a+(c.wantQty||1)*c.price,0);
   const br={};w.forEach(c=>{if(c.brand)br[c.brand]=(br[c.brand]||0)+(c.wantQty||1)});
@@ -1031,7 +1046,7 @@ function countryHTML(){
   const title=md==="smoked"?"Geraucht nach Land":md==="wish"?"Wünsche nach Land":"Humidor nach Land";
   const max=Math.max(1,...list.map(e=>e.qty)),total=list.reduce((a,e)=>a+e.qty,0);
   const rows=list.map(e=>{const on=S.mapCountry&&norm(S.mapCountry)===norm(e.name);return`<button class="crow ${on?"on":""}" data-country="${on?"":esc(e.name)}" aria-pressed="${on}"><span class="cn">${esc(e.name)}</span><span class="tr"><span style="width:${(e.qty/max*100).toFixed(1)}%"></span></span><b>${e.qty}</b><small>${Math.round(e.qty/total*100)} %</small></button>`}).join("");
-  const card=`<section class="card countrycard mapcard"><h3>${title}</h3>${list.length?`<div class="worldmap" id="worldmap"><div class="maploading">Karte wird geladen …</div></div><p class="ksub chead">${list.length} ${list.length===1?"Land":"Länder"} · ${total} ${unit}</p><div class="crows">${rows}</div>`:`<div class="empty">Noch keine Herkunft eingetragen.</div>`}</section>`;
+  const card=`<section class="card countrycard mapcard"><h3>${title}</h3>${list.length?`<div class="worldmap" id="worldmap"><div class="maploading">Karte wird geladen …</div></div><p class="ksub chead">${list.length} ${list.length===1?"Land":"Länder"} · ${total} ${unit}</p><div class="crows">${rows}</div>`:`<div class="empty"><p class="muted">Noch keine Herkunft eingetragen. Trag bei deinen Zigarren das Land ein, dann erscheint es hier auf der Karte.</p></div>`}</section>`;
   let view="";
   if(S.mapCountry){
     const k=norm(S.mapCountry);
@@ -1232,6 +1247,16 @@ function brandOptions(){
   own.forEach(b=>{if(!known.has(norm(b)))known.set(norm(b),[b,""])});
   return[...known.values()].sort((a,b)=>a[0].localeCompare(b[0],"de"));
 }
+/* Herkunft: feste Länderliste. Ältere Einträge mit anderer Schreibweise bleiben erhalten (eigene Option). */
+const COUNTRIES=["Kuba","Dominikanische Republik","Nicaragua","Honduras","Mexiko","Ecuador","Brasilien","Costa Rica","Panama","Peru","Kolumbien","Guatemala","El Salvador","Jamaika","Puerto Rico","USA","Kanaren","Spanien","Deutschland","Niederlande","Belgien","Schweiz","Italien","Großbritannien","Dänemark","Philippinen","Indonesien","Kamerun","Mosambik","Indien","China","Japan","Argentinien","Venezuela"];
+function setupCountrySelect(id){
+  const el=$(id),all=[...new Set(COUNTRIES.concat(BRANDS.map(b=>b[1]).filter(Boolean)))].sort((a,b)=>a.localeCompare(b,"de"));
+  el.innerHTML=`<option value="">–</option>`+all.map(c=>`<option>${esc(c)}</option>`).join("")+`<option value="__other">Anderes Land …</option>`;
+  const d=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,"value");
+  const add=v=>{if(v&&![...el.options].some(o=>o.value===v)){const o=new Option(v,v);el.add(o,el.options[el.options.length-1])}};
+  Object.defineProperty(el,"value",{configurable:true,get(){const v=d.get.call(el);return v==="__other"?"":v},set(v){v=v==null?"":String(v).trim();add(v);d.set.call(el,v);el.dataset.last=v}});
+  el.addEventListener("change",()=>{if(d.get.call(el)!=="__other"){el.dataset.last=el.value;return}const v=(prompt("Welches Land?")||"").trim();el.value=v||el.dataset.last||""});
+}
 function setupBrandCombo(inputId,listId,countryId){
   const inp=$(inputId),list=$(listId);let items=[],active=-1;
   const close=()=>{list.hidden=true;inp.setAttribute("aria-expanded","false");active=-1};
@@ -1285,6 +1310,7 @@ function wireUi(){
   $("c-format").onchange=()=>{const f=FORMATS.find(x=>x[0]===$("c-format").value);if(f&&f[1]){$("c-length").value=f[1];$("c-ring").value=f[2]}prevCigar()};
   ["c-length","c-ring"].forEach(id=>$(id).addEventListener("input",prevCigar));
   $("c-shape").addEventListener("change",prevCigar);
+  setupCountrySelect("c-country");setupCountrySelect("s-country");
   closeBrandCombo=setupBrandCombo("c-brand","c-brandList","c-country");
   $("s-cigar").onchange=fromCigar;
   $("s-with").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;const id=b.dataset.id;smokeWith=smokeWith.includes(id)?smokeWith.filter(x=>x!==id):[...smokeWith,id];drawWith()};
@@ -1377,8 +1403,21 @@ function wireUi(){
     else if(a==="boxPick")liftOut(b.querySelector(".hc"),()=>openDetail(id));
     else if(a==="smoke")lightUp(S.cigars.find(x=>x.id===id),()=>openSmoke(null,id));
     else if(a==="editSmoke")openSmokeDetail(id);
+    else if(a==="clearFilter"){const x=fctx();S[x.fk]={};S[x.sk]=x.def;S.q="";$("q").value="";saveUi();render()}
   };
   $("view").onclick=act;
+  /* Handy: nach links/rechts wischen wechselt den Bereich */
+  let sw=null;
+  document.querySelector("main.wrap").addEventListener("touchstart",e=>{
+    if(e.touches.length!==1||!matchMedia("(max-width:760px)").matches||e.target.closest(".worldmap,input,textarea,select,.seg,.hbox,[data-noswipe]")){sw=null;return}
+    const t=e.touches[0];sw={x:t.clientX,y:t.clientY,t:Date.now()};
+  },{passive:true});
+  document.querySelector("main.wrap").addEventListener("touchend",e=>{
+    if(!sw)return;const t=e.changedTouches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y,dt=Date.now()-sw.t;sw=null;
+    if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.8||dt>700)return;
+    const tabs=[...document.querySelectorAll("#tabs button")],i=tabs.findIndex(b=>b.dataset.tab===S.tab),n=tabs[i+(dx<0?1:-1)];
+    if(n)n.click();
+  },{passive:true});
   $("view").addEventListener("submit",async e=>{
     if(e.target.id!=="fAddFriend")return;e.preventDefault();
     const btn=e.target.querySelector("button");btn.disabled=true;

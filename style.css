@@ -779,3 +779,45 @@ dialog.acct form{padding:0}
 .worldmap svg{position:absolute;inset:0;width:100%;height:100%}
 
 .countrycard .worldmap{margin:8px 0 14px}
+
+/* Aussehen: Position und Dicke eingeklappt */
+.bmore{grid-column:1/-1;margin-top:4px}
+.bmore summary{cursor:pointer;color:var(--mute);font:500 13px var(--sans);padding:6px 0;list-style:none}
+.bmore summary::-webkit-details-marker{display:none}
+.bmore summary::before{content:"›";display:inline-block;margin-right:8px;transition:transform .2s}
+.bmore[open] summary::before{transform:rotate(90deg)}
+.bmore summary:hover{color:var(--ink)}
+.bmore[open]{display:grid;gap:6px}
+
+/* „…“-Menü in Detailfenstern */
+.more{position:relative}
+.moreb{min-width:44px;font-size:18px;line-height:1;letter-spacing:1px}
+.moremenu{position:absolute;bottom:calc(100% + 8px);left:0;z-index:5;display:grid;min-width:220px;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.moremenu[hidden]{display:none}
+.moremenu .mi{display:block;width:100%;text-align:left;background:transparent;border:0;border-radius:6px;padding:10px 12px;color:var(--ink);font:500 14px var(--sans);cursor:pointer}
+.moremenu .mi:hover,.moremenu .mi:focus-visible{background:var(--soft);outline:none}
+
+/* Geraucht pro Monat: Säulen */
+.cols{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px;align-items:end;height:150px;margin-top:8px}
+.col{display:grid;grid-template-rows:auto 1fr auto;height:100%;text-align:center;gap:4px;min-width:0}
+.col em{font-style:normal;font-size:12px;color:var(--ink);font-variant-numeric:tabular-nums;min-height:1em}
+.col .bar{position:relative;display:block;background:var(--line);border-radius:4px;overflow:hidden;max-width:34px;width:100%;margin:0 auto}
+.col .bar i{position:absolute;left:0;right:0;bottom:0;background:var(--brass);border-radius:4px 4px 0 0}
+.col small{font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:clip}
+
+/* Leere Seiten */
+.empty p.muted{max-width:34em;margin:6px auto 14px;line-height:1.5}
+
+/* Statistik: Balken und Ringe wachsen beim Öffnen */
+@media(prefers-reduced-motion:no-preference){
+  .enter .tr span,.enter .hb .tr span{animation:barIn .9s cubic-bezier(.2,.7,.2,1) .15s both;transform-origin:left}
+  .enter .col .bar i{animation:colIn .9s cubic-bezier(.2,.7,.2,1) .2s both;transform-origin:bottom}
+  .enter .donut{animation:donutIn 1s cubic-bezier(.2,.7,.2,1) .1s both}
+  .enter .worldmap svg{animation:fadeIn .8s ease .2s both}
+}
+@keyframes barIn{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes colIn{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes donutIn{from{transform:rotate(-40deg) scale(.92);opacity:0}to{transform:none;opacity:1}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+.stats-top .donutwrap{flex:0 0 auto;margin-top:8px}
