@@ -761,3 +761,21 @@ dialog.acct form{padding:0}
 .crow small{color:var(--mute);font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
 .crow:focus-visible{outline:2px solid var(--brass);outline-offset:-2px}
 @media(max-width:520px){.crow{grid-template-columns:minmax(0,10em) minmax(0,1fr) 2em;gap:10px}.crow small{display:none}.crow .cn{white-space:normal;line-height:1.25}}
+
+/* Karte der Herkunftsländer */
+.worldmap{position:relative;border-radius:8px;overflow:hidden;background:var(--mapbg);border:1px solid var(--line);touch-action:none}
+.worldmap svg{display:block;width:100%;height:auto;cursor:grab}
+.worldmap path{stroke:var(--mapbg);stroke-width:.6;vector-effect:non-scaling-stroke}
+.worldmap path.has{cursor:pointer}
+.worldmap path.has:hover{filter:brightness(1.15)}
+.worldmap path.sel{stroke:var(--ink);stroke-width:1.6}
+.maploading{padding:60px 16px;text-align:center;color:var(--mute);font-size:14px}
+.mapscale{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute);margin:10px 0 4px}
+.mapscale i{width:120px;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--maplow),var(--brass))}
+.mapcard{container-type:inline-size}
+.worldmap{aspect-ratio:2/1}
+@container (max-width:601px){.worldmap{aspect-ratio:1/.62}}
+.worldmap .maploading{position:absolute;inset:0;display:grid;place-items:center;padding:0}
+.worldmap svg{position:absolute;inset:0;width:100%;height:100%}
+
+.countrycard .worldmap{margin:8px 0 14px}
